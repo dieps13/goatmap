@@ -8,3 +8,8 @@ build/
 *.egg-info/
 .vibe/logs/
 .vibe/tmp/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
