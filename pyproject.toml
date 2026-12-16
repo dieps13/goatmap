@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vibe-harness"
+version = "0.1.0"
+description = "Deterministic agent-first harness CLI connecting coding-agent speed to clean software architecture."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+vibe = "vibe.cli:main"
+
+[project.optional-dependencies]
+dev = [
+  "ruff>=0.11",
+  "pyright>=1.1.390",
+  "pytest>=8.3",
+  "tach>=0.30",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vibe"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S602", "S604", "S605"]
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
+include = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

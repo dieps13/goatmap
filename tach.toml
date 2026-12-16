@@ -1,0 +1,33 @@
+source_roots = ["src"]
+exact = false
+forbid_circular_dependencies = true
+exclude = [
+  "**/__pycache__",
+  "tests/",
+  "docs/",
+  ".venv/",
+]
+
+[[modules]]
+path = "vibe"
+depends_on = []
+
+[[modules]]
+path = "vibe.core"
+depends_on = []
+
+[[modules]]
+path = "vibe.gates"
+depends_on = ["vibe.core"]
+
+[[modules]]
+path = "vibe.plugins"
+depends_on = ["vibe.core"]
+
+[[modules]]
+path = "vibe.cli"
+depends_on = [
+  "vibe.core",
+  "vibe.gates",
+  "vibe.plugins",
+]
