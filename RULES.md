@@ -24,8 +24,9 @@
 
 ## Context Budget and Decisions
 
-- Keep router files (`AGENTS.md`, `RULES.md`, `INDEX.md`) at `<= 200` lines and `< 20,000` bytes.
-- `docs/decisions/` is append-only; supersede old decisions with a new numbered ADR rather than rewriting history.
+- Keep router files (`AGENTS.md`, `RULES.md`, `INDEX.md`, `docs/rfcs/README.md`) at `<= 200` lines and `< 20,000` bytes.
+- `docs/rfcs/` is **non-normative**: never implement directly from an RFC; folder (`open/`, `parked/`, `promoted/`, `rejected/`) is the sole status (omit `Status:` inside RFC files) and normative docs may link only to `promoted/` or `rejected/`.
+- `docs/decisions/` is append-only; supersede old decisions with a new dated ADR (`YYYY-MM-DD-<slug>.md`) rather than rewriting history.
 - Keep all main repository prose, code, comments, and commit messages in English.
 
 ## Anti-Rationalization Rules

@@ -25,4 +25,5 @@ python -m venv .venv
 
 - Agent instructions: [AGENTS.md](AGENTS.md)
 - Mandatory rules: [RULES.md](RULES.md)
-- Architecture decisions: [docs/decisions/ADR-0001_v0_1_architecture_and_boundaries.md](docs/decisions/ADR-0001_v0_1_architecture_and_boundaries.md)
+- Architecture decisions: [docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md](docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md)
+- Active release spec: [docs/specs/releases/v0-1.md](docs/specs/releases/v0-1.md)

@@ -3,8 +3,10 @@
 ## Start a Session
 
 1. Read this file and [RULES.md](RULES.md).
-2. Read files in `docs/decisions/` or `docs/specs/` only when changing architecture or implementing a specified slice.
-3. Inspect existing code and test output before proposing edits; never assume docs outrank code.
+2. Active release spec: read [docs/specs/releases/v0-1.md](docs/specs/releases/v0-1.md) before planning or implementing any v0.1 slice, and open only the `docs/specs/features/` files needed for that slice.
+3. Read other files in `docs/decisions/` or `docs/specs/` only when changing architecture.
+4. Do **not** preload `docs/rfcs/` at session start; open an RFC only when explicitly requested.
+5. Inspect existing code and test output before proposing edits; never assume docs outrank code.
 
 ## Before You Write Code
 
