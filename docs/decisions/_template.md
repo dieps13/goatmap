@@ -1,4 +1,4 @@
-# ADR-0000: Title
+# ADR: Title
 
 - **Status:** Proposed | Accepted | Superseded
 - **Date:** YYYY-MM-DD

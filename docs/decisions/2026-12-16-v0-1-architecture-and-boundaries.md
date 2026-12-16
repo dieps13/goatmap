@@ -1,4 +1,4 @@
-# ADR-0001: v0.1 Zero-Dependency Core Architecture and Tach Boundaries
+# ADR: v0.1 Zero-Dependency Core Architecture and Tach Boundaries
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
