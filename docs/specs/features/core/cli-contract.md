@@ -30,7 +30,7 @@
   - `vibe check [--stage fast|full] [--gate <id>] [--base <ref>] [--allow-config-change]`:
     - `--stage fast` (target `< 10s`, pre-commit / inner loop): `doc-check`, `safety-scan`, `floor-guard`, `config-protection`, plus configured `[commands].fast` from [External Commands](../gates/external-commands.md).
     - `--stage full` (default for manual/CI runs): all `fast` gates plus `custom-checks` and configured `[commands].full`.
-  - `vibe doctor`: MUST validate `vibe.toml` (missing file exits `1` with `fix: vibe init`; malformed/unreadable file or legacy `[stacks]` exits `2`), detect SHA-256 drift in `.vibe/manifest.json`, check `git config core.hooksPath`, and verify executables configured under `[commands]`. Each failure MUST fit one line: `[FAIL] <check>: <reason> | fix: <cmd>`.
+  - `vibe doctor [--work]`: MUST validate `vibe.toml` (missing file exits `1` with `fix: vibe init`; malformed/unreadable file or legacy `[stacks]` exits `2`), detect SHA-256 drift in `.vibe/manifest.json`, check `git config core.hooksPath`, and verify executables configured under `[commands]`. When `--work` is passed, MUST instead inspect local `.vibe/work/**/plan.md` (flagging any `- **Status:**` line as `plan-has-status`) and derive `PENDING`, `IN_PROGRESS`, `STALE`, or `DONE` from the 7-line `runs/*.md` header plus `git cat-file -e`. Each failure MUST fit one line: `[FAIL] <check>: <reason> | fix: <cmd>`.
 - **Default text output:**
   ```text
   [FAIL] floor-guard src/app/foo.py:42 | new-suppression (# noqa) | fix: remove suppression and fix root cause

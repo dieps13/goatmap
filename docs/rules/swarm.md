@@ -20,7 +20,9 @@ Source policy: [RULES.md](../../RULES.md) and [AGENTS.md](../../AGENTS.md).
 
 ## 3. Handoff, Ledger & Cleanup
 
-- Lock `<main-repo>\.vibe\work\<release>\<work-id>\plan.md` before fan-out and record its SHA-256 `Plan-SHA` in every `<= 50`-line run summary under `runs/YYYY-MM-DD_<actor>.md`.
+- Lock `<main-repo>\.vibe\work\<release>\<work-id>\plan.md` before fan-out. `plan.md` is immutable after approval and MUST omit `- **Status:**`.
+- Record the 7-line header (`Plan`, `Plan-SHA`, `Member`, `Actor`, `Result`, `Commit`, `Checks`) with `Plan-SHA` = `sha256(plan.md)[:8]` in every `<= 50`-line run summary under `runs/YYYY-MM-DD_<actor>.md`.
+- Verify derived state (`PENDING`, `IN_PROGRESS`, `STALE`, `DONE`) with `.venv\Scripts\vibe.exe doctor --work` instead of editing `plan.md`.
 - Copy or integrate worker edits into `<main-repo>` before killing workers or running `git worktree remove <dir>`.
 - Run all active checks fresh plus a read-only Two-Stage Review on the merged tree.
 - Stop at the Human Review Gate; never run `git commit` or `git push` without explicit human approval.
