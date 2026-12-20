@@ -20,7 +20,7 @@
 
 > Maintainer scratchpad only — parallel contributors/agents should open a file in `open/` instead of appending here to avoid merge conflicts.
 
-- `[Open]` Dogfooding target #1 after v0.1: apply `vibe init` + `vibe add python` to an independent multi-module Python project (Modular Monolith).
+- `[Open]` Dogfooding target #1 after v0.1: apply `vibe init` + `[commands]` in `vibe.toml` to an independent multi-module Python project (Modular Monolith).
 - `[Parked]` Optional thin host-shim generator (`CLAUDE.md` `@AGENTS.md` pointer, `.cursor/rules/`) rendered from single canonical `AGENTS.md` (never hand-copied).
 - `[Parked]` Self-describing `.blocks/` reusable verification scripts (`# /// block` TOML header + JSON stdout, inspired by `caveman`).
 - `[Parked]` Three-arm agentic eval harness (`baseline` vs `terse` vs `vibe` in isolated temp dirs outside git) + prose ablation (`ponytail`/`caveman`/`pstack`).

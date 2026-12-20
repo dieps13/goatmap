@@ -1,13 +1,14 @@
 # Vibe
 
-Deterministic agent-first harness CLI: connects coding-agent speed to clean software architecture through mechanical gates instead of long prose rules.
+Deterministic, context-first agent harness CLI: attaches cleanly to any repository to manage context routing, file/git guardrails, and language-agnostic verification commands.
 
-> Status: `v0.1.0` private development (Slice 0 — Bootstrap & Constitution). `vibe` is the private CLI/repo name; `CLI_NAME` is centralized so public packaging can be finalized before open-sourcing.
+> Status: `v0.1.0` private development (Slices 0-2 complete; next: Slice 3). `vibe` is the private CLI/repo name; `CLI_NAME` is centralized so public packaging can be finalized before open-sourcing.
 
 ## Core Design
 
-- **Agent-agnostic:** Works with any coding agent via `AGENTS.md`, shell CLI (`vibe check`), and Git hooks/CI.
-- **Stack-pluggable:** Zero language assumptions in core; stack packs attach linters, typecheckers, tests, and module-boundary checks (Python v0.1 wraps `ruff`, `pyright`, `pytest`, and `tach`).
+- **Context-first & agent-agnostic:** Works with any coding agent via `AGENTS.md` (managed fence with embedded Harness Flow), shell CLI (`vibe init`, `vibe check`, `vibe doctor`), and Git hooks/CI.
+- **Plug-in & adapt:** Default `vibe init` scaffolds only Vibe's own footprint (`.vibe/`, `vibe.toml`, managed `AGENTS.md` block, `.githooks/pre-commit`); optional `--with-docs` scaffolds starter `RULES.md` and `docs/{decisions,specs,rfcs}/`, and `[paths]` adapts `doc-check` to existing layouts.
+- **Language-agnostic:** No stack plugins in Vibe; language intelligence stays with Skills, LSP, and MCP while any repo declares its own fast/full checks under `[commands]` in `vibe.toml`.
 - **Zero runtime dependencies in core:** Pure Python `>= 3.11` stdlib.
 
 ## Local Development Setup
@@ -25,5 +26,5 @@ python -m venv .venv
 
 - Agent instructions: [AGENTS.md](AGENTS.md)
 - Mandatory rules: [RULES.md](RULES.md)
-- Architecture decisions: [docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md](docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md)
+- Architecture decisions: [2026-12-16 Initial ADR](docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md), [2026-12-20 Context-First Adapter ADR](docs/decisions/2026-12-20-context-first-adapter-architecture.md)
 - Active release spec: [docs/specs/releases/v0-1.md](docs/specs/releases/v0-1.md)

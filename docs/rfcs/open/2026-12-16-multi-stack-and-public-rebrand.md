@@ -10,9 +10,8 @@
 
 ## Options & Trade-offs
 
-### Multi-Stack Plugins
-- **Declarative packs first (Rule of Three):** Add `typescript` (`biome`/`eslint`, `tsc --noEmit`, `vitest`, boundary plugin) and `go` (`gofmt`, `golangci-lint`, `go test`) as static bundled manifests using the 6-field contract in [Plugin Contract](../../specs/features/plugins/contract.md).
-- **Dynamic `importlib.metadata.entry_points`:** Defer until `>= 3` external stacks prove static packs are insufficient.
+### Multi-Stack Support
+- **Superseded:** Language-specific stack packs and `vibe.plugins` were dropped by [Context-First Plug-In & Adapt Architecture](../../decisions/2026-12-20-context-first-adapter-architecture.md). Any stack (Python, TypeScript, Go, Rust) configures its own commands and guard patterns directly under `[commands]`, `gates.protected_configs`, and `gates.floor_patterns` in `vibe.toml`, while language intelligence stays with LSP, MCP, and Skills.
 
 ### Pre-Public Naming
 - **Option A — Rebrand both package and CLI cleanly** using verified AI-free names checked during research (e.g., `onaxis`, `barlock`, `trivet`, `taut`, `ebb`, `brook`, `tendon`).
@@ -20,6 +19,5 @@
 
 ## Promotion Criteria
 
-- `vibe` v0.1 works cleanly on real multi-module Python projects outside this repository.
-- At least one real non-Python repo is ready to dogfood a second stack pack.
+- `vibe` v0.1 works cleanly on real multi-module repositories outside this repository.
 - Public name availability is re-verified on PyPI, GitHub, and `PATH` right before opening the repository; record final choice in an ADR.

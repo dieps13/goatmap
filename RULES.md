@@ -8,9 +8,9 @@
 
 ## Architecture and Boundaries
 
-- `vibe.core` must never import from `vibe.gates`, `vibe.plugins`, or `vibe.cli`.
-- `vibe.gates` and `vibe.plugins` may import only `vibe.core`.
-- `vibe.cli` orchestrates `core`, `gates`, and `plugins` through public package exports only.
+- `vibe.core` and `vibe.assets` have zero internal dependencies (`depends_on = []`).
+- `vibe.gates` may import only `vibe.core`.
+- `vibe.cli` orchestrates `assets`, `core`, and `gates` through public package exports only.
 - Never weaken `tach.toml`, `pyproject.toml` lint rules, or test assertions to make a failing check pass.
 
 ## Cross-Platform and Safety Invariants

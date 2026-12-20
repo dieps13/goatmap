@@ -21,7 +21,7 @@ Session Start:
 Enforcement:
   .githooks/pre-commit -> vibe check | vibe doctor
     reads/checks: vibe.toml, .vibe/manifest.json, .vibe/checks/*.py, tach.toml, docs/**
-    packages: vibe.cli -> {vibe.assets, vibe.core, vibe.gates, vibe.plugins} -> vibe.core
+    packages: vibe.cli -> {vibe.assets, vibe.core, vibe.gates} -> vibe.core
 ```
 
 ## Before You Write Code
@@ -54,7 +54,7 @@ Enforcement:
 | :--- | :--- |
 | Code style, imports, no `shell=True` (`S602–S605`) | `.venv\Scripts\ruff.exe check .` |
 | Strict static types across `src/` and `tests/` | `.venv\Scripts\pyright.exe` |
-| One-way package boundaries (`core` ← `gates`/`plugins` ← `cli`) | `.venv\Scripts\tach.exe check` |
+| One-way package boundaries (`core` <- `gates`, `assets` <- `cli`) | `.venv\Scripts\tach.exe check` |
 | Behavior & regression tests (`good` + `bad` fixtures) | `.venv\Scripts\pytest.exe -q` |
 | Self-hosted harness checks (active from Slice 3) | `.venv\Scripts\vibe.exe check` |
 
