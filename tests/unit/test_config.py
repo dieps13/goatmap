@@ -27,13 +27,18 @@ def _valid_toml() -> str:
         "[repo]\n"
         "router_max_lines = 180\n"
         "router_max_bytes = 15000\n\n"
+        "[paths]\n"
+        'routers = ["AGENTS.md", "CLAUDE.md"]\n'
+        'decisions_dir = "adr"\n'
+        'specs_dir = ""\n'
+        'rfcs_dir = "rfcs"\n\n'
         "[gates]\n"
         'enabled = ["doc-check", "safety-scan"]\n'
-        'protected_configs = ["vibe.toml"]\n\n'
-        "[stacks.python]\n"
-        "enabled = true\n"
-        'fast_commands = [{ id = "ruff", cmd = ["ruff", "check", "."] }]\n'
-        'full_commands = [{ id = "pytest", cmd = ["pytest", "-q"] }]\n'
+        'protected_configs = ["vibe.toml"]\n'
+        'floor_patterns = ["@ts-ignore"]\n\n'
+        "[commands]\n"
+        'fast = [{ id = "ruff", cmd = ["ruff", "check", "."] }]\n'
+        'full = [{ id = "pytest", cmd = ["pytest", "-q"] }]\n'
     )
 
 
@@ -45,9 +50,14 @@ def test_load_config_valid_and_utf8_bom(tmp_path: Path) -> None:
     assert cfg.version == 1
     assert cfg.repo.router_max_lines == 180
     assert cfg.repo.router_max_bytes == 15000
+    assert cfg.paths.routers == ("AGENTS.md", "CLAUDE.md")
+    assert cfg.paths.decisions_dir == "adr"
+    assert cfg.paths.specs_dir is None
+    assert cfg.paths.rfcs_dir == "rfcs"
     assert cfg.gates.enabled == ("doc-check", "safety-scan")
-    assert cfg.stacks["python"].enabled is True
-    assert cfg.stacks["python"].fast_commands[0].cmd == ("ruff", "check", ".")
+    assert cfg.gates.floor_patterns == ("@ts-ignore",)
+    assert cfg.commands.fast[0].cmd == ("ruff", "check", ".")
+    assert cfg.commands.full[0].cmd == ("pytest", "-q")
 
 
 def test_load_config_missing_raises_not_found(tmp_path: Path) -> None:
@@ -67,12 +77,14 @@ def test_load_config_missing_raises_not_found(tmp_path: Path) -> None:
         b"version = true\n",
         b"version = 1\n[repo]\nrouter_max_lines = 0\n",
         b"version = 1\n[repo]\nrouter_max_lines = true\n",
-        b"version = 1\n[stacks.rust]\nenabled = true\n",
-        b'version = 1\n[stacks.python]\nenabled = true\nfast_commands = [{ id = "x", cmd = [] }]\n',
-        (
-            b'version = 1\n[stacks.python]\nenabled = true\n'
-            b'fast_commands = [{ id = "", cmd = ["a"] }]\n'
-        ),
+        b"version = 1\n[stacks.python]\nenabled = true\n",
+        b'version = 1\n[paths]\ndecisions_dir = "../escape"\n',
+        b'version = 1\n[paths]\nspecs_dir = "/abs/path"\n',
+        b'version = 1\n[paths]\nrfcs_dir = "docs\\\\rfcs"\n',
+        b'version = 1\n[paths]\nrouters = ["../AGENTS.md"]\n',
+        b'version = 1\n[commands]\nfast = [{ id = "x", cmd = [] }]\n',
+        b'version = 1\n[commands]\nfast = [{ id = "", cmd = ["a"] }]\n',
+        b'version = 1\n[gates]\nfloor_patterns = [""]\n',
     ],
 )
 def test_load_config_invalid_cases_raise_config_error(

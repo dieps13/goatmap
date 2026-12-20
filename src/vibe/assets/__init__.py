@@ -13,20 +13,23 @@ class TemplateSpec:
     managed_fence: bool = False
 
 
-INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
+CORE_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("AGENTS.md", "AGENTS.md.tmpl", managed_fence=True),
-    TemplateSpec("RULES.md", "RULES.md.tmpl"),
     TemplateSpec("vibe.toml", "vibe.toml.tmpl"),
+    TemplateSpec(".vibe/.gitignore", "vibe_gitignore.tmpl"),
+    TemplateSpec(".githooks/pre-commit", "githooks_pre-commit.tmpl"),
+)
+
+DOCS_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
+    TemplateSpec("RULES.md", "RULES.md.tmpl"),
     TemplateSpec("docs/decisions/_template.md", "decisions_template.md.tmpl"),
     TemplateSpec("docs/specs/_feature_template.md", "specs_feature_template.md.tmpl"),
     TemplateSpec("docs/specs/_release_template.md", "specs_release_template.md.tmpl"),
     TemplateSpec("docs/rfcs/README.md", "rfcs_README.md.tmpl"),
     TemplateSpec("docs/rfcs/_template.md", "rfcs_template.md.tmpl"),
-    TemplateSpec(".vibe/.gitignore", "vibe_gitignore.tmpl"),
-    TemplateSpec(".githooks/pre-commit", "githooks_pre-commit.tmpl"),
 )
 
-INIT_EMPTY_DIRS: tuple[str, ...] = (
+DOCS_EMPTY_DIRS: tuple[str, ...] = (
     "docs/specs/releases",
     "docs/specs/features",
     "docs/rfcs/open",
@@ -34,6 +37,9 @@ INIT_EMPTY_DIRS: tuple[str, ...] = (
     "docs/rfcs/promoted",
     "docs/rfcs/rejected",
 )
+
+INIT_TEMPLATES: tuple[TemplateSpec, ...] = (*CORE_INIT_TEMPLATES, *DOCS_INIT_TEMPLATES)
+INIT_EMPTY_DIRS: tuple[str, ...] = DOCS_EMPTY_DIRS
 
 
 def load_template(template_name: str) -> str:
@@ -56,4 +62,12 @@ def load_template(template_name: str) -> str:
     )
 
 
-__all__ = ["INIT_EMPTY_DIRS", "INIT_TEMPLATES", "TemplateSpec", "load_template"]
+__all__ = [
+    "CORE_INIT_TEMPLATES",
+    "DOCS_EMPTY_DIRS",
+    "DOCS_INIT_TEMPLATES",
+    "INIT_EMPTY_DIRS",
+    "INIT_TEMPLATES",
+    "TemplateSpec",
+    "load_template",
+]

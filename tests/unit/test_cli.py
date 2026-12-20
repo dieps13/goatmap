@@ -22,16 +22,15 @@ def _create_valid_repo(repo_dir: Path, *, executable: str | None = None) -> Path
     agents = repo_dir / "AGENTS.md"
     agents.write_text("# Agents\n", encoding="utf-8")
 
-    stack_block = ""
+    commands_block = ""
     if executable is not None:
         exe_json = json.dumps(executable)
-        stack_block = (
-            "\n[stacks.python]\n"
-            "enabled = true\n"
-            f'fast_commands = [{{ id = "py", cmd = [{exe_json}, "--version"] }}]\n'
+        commands_block = (
+            "\n[commands]\n"
+            f'fast = [{{ id = "py", cmd = [{exe_json}, "--version"] }}]\n'
         )
     vibe_toml = repo_dir / CONFIG_FILENAME
-    vibe_toml.write_text(f"version = 1\n{stack_block}", encoding="utf-8")
+    vibe_toml.write_text(f"version = 1\n{commands_block}", encoding="utf-8")
 
     state_dir = repo_dir / STATE_DIR
     state_dir.mkdir(exist_ok=True)

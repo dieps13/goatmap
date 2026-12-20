@@ -6,16 +6,23 @@ from pathlib import Path
 
 import pytest
 
-from vibe.assets import INIT_EMPTY_DIRS, INIT_TEMPLATES
+from vibe.assets import CORE_INIT_TEMPLATES, DOCS_EMPTY_DIRS, INIT_TEMPLATES
 from vibe.cli import main
-from vibe.core import FENCE_END, FENCE_START, MANIFEST_FILENAME, STATE_DIR, get_hooks_path
+from vibe.core import (
+    CONFIG_FILENAME,
+    FENCE_END,
+    FENCE_START,
+    MANIFEST_FILENAME,
+    STATE_DIR,
+    get_hooks_path,
+)
 
 
 def _git_init(repo_dir: Path) -> None:
     subprocess.run(["git", "init"], cwd=repo_dir, shell=False, check=True, capture_output=True)
 
 
-def test_init_first_run_followed_by_doctor_passes(
+def test_init_default_is_non_invasive_and_passes_doctor(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -25,12 +32,36 @@ def test_init_first_run_followed_by_doctor_passes(
     init_out = capsys.readouterr().out
     assert init_code == 0
     assert "SUMMARY: PASS" in init_out
+    assert not (tmp_path / "RULES.md").exists()
+    assert not (tmp_path / "docs").exists()
+    assert get_hooks_path(tmp_path) is None
+
+    for spec in CORE_INIT_TEMPLATES:
+        assert (tmp_path / spec.rel_path).is_file()
+    assert (tmp_path / STATE_DIR / MANIFEST_FILENAME).is_file()
+
+    doctor_code = main(["doctor", "-C", str(tmp_path)])
+    doctor_out = capsys.readouterr().out
+    assert doctor_code == 0
+    assert "SUMMARY: PASS" in doctor_out
+
+
+def test_init_with_docs_scaffolds_templates_and_passes_doctor(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init(tmp_path)
+
+    init_code = main(["init", "-C", str(tmp_path), "--with-docs"])
+    init_out = capsys.readouterr().out
+    assert init_code == 0
+    assert "SUMMARY: PASS" in init_out
     assert not (tmp_path / "docs" / "README.md").exists()
     assert get_hooks_path(tmp_path) is None
 
     for spec in INIT_TEMPLATES:
         assert (tmp_path / spec.rel_path).is_file()
-    for rel_dir in INIT_EMPTY_DIRS:
+    for rel_dir in DOCS_EMPTY_DIRS:
         assert (tmp_path / rel_dir).is_dir()
     assert (tmp_path / STATE_DIR / MANIFEST_FILENAME).is_file()
 
@@ -101,7 +132,41 @@ def test_init_rerun_preserves_user_edits_outside_agents_fence(
     capsys.readouterr()
 
 
-def test_init_skips_unmanaged_and_modified_files_until_force(
+def test_init_skips_unmanaged_and_modified_core_file_until_force(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init(tmp_path)
+    config_path = tmp_path / CONFIG_FILENAME
+    config_path.write_text("version = 1\n# custom\n", encoding="utf-8")
+
+    assert main(["init", "-C", str(tmp_path)]) == 0
+    out_unmanaged = capsys.readouterr().out
+    assert f"[SKIP] files: Skipped modified or unmanaged file: {CONFIG_FILENAME}" in out_unmanaged
+    assert config_path.read_text(encoding="utf-8") == "version = 1\n# custom\n"
+
+    assert main(["init", "-C", str(tmp_path), "--force"]) == 0
+    capsys.readouterr()
+    assert "[commands]" in config_path.read_text(encoding="utf-8")
+    assert main(["doctor", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+
+    config_path.write_text("version = 1\n# edited\n", encoding="utf-8")
+    assert main(["init", "-C", str(tmp_path)]) == 0
+    out_modified = capsys.readouterr().out
+    assert f"[SKIP] files: Skipped modified or unmanaged file: {CONFIG_FILENAME}" in out_modified
+    assert config_path.read_text(encoding="utf-8") == "version = 1\n# edited\n"
+    assert main(["doctor", "-C", str(tmp_path)]) == 1
+    capsys.readouterr()
+
+    assert main(["init", "-C", str(tmp_path), "--force"]) == 0
+    capsys.readouterr()
+    assert "[commands]" in config_path.read_text(encoding="utf-8")
+    assert main(["doctor", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+
+
+def test_init_with_docs_skips_unmanaged_rules_until_force(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -109,26 +174,12 @@ def test_init_skips_unmanaged_and_modified_files_until_force(
     rules_path = tmp_path / "RULES.md"
     rules_path.write_text("# Custom Unmanaged Rules\n", encoding="utf-8")
 
-    assert main(["init", "-C", str(tmp_path)]) == 0
+    assert main(["init", "-C", str(tmp_path), "--with-docs"]) == 0
     out_unmanaged = capsys.readouterr().out
     assert "[SKIP] files: Skipped modified or unmanaged file: RULES.md" in out_unmanaged
     assert rules_path.read_text(encoding="utf-8") == "# Custom Unmanaged Rules\n"
 
-    assert main(["init", "-C", str(tmp_path), "--force"]) == 0
-    capsys.readouterr()
-    assert "# Mandatory Repository Rules" in rules_path.read_text(encoding="utf-8")
-    assert main(["doctor", "-C", str(tmp_path)]) == 0
-    capsys.readouterr()
-
-    rules_path.write_text("# Edited Managed Rules\n", encoding="utf-8")
-    assert main(["init", "-C", str(tmp_path)]) == 0
-    out_modified = capsys.readouterr().out
-    assert "[SKIP] files: Skipped modified or unmanaged file: RULES.md" in out_modified
-    assert rules_path.read_text(encoding="utf-8") == "# Edited Managed Rules\n"
-    assert main(["doctor", "-C", str(tmp_path)]) == 1
-    capsys.readouterr()
-
-    assert main(["init", "-C", str(tmp_path), "--force"]) == 0
+    assert main(["init", "-C", str(tmp_path), "--with-docs", "--force"]) == 0
     capsys.readouterr()
     assert "# Mandatory Repository Rules" in rules_path.read_text(encoding="utf-8")
     assert main(["doctor", "-C", str(tmp_path)]) == 0
@@ -157,7 +208,7 @@ def test_init_damaged_agents_fence_fails_closed_without_writes(
     err = capsys.readouterr().err
     assert code == 2
     assert "[ERR]" in err
-    assert not (tmp_path / "RULES.md").exists()
+    assert not (tmp_path / CONFIG_FILENAME).exists()
     assert not (tmp_path / STATE_DIR / MANIFEST_FILENAME).exists()
 
 
@@ -188,7 +239,7 @@ def test_init_install_hooks_behavior_and_non_git_error(
     assert "[PASS] hooks" in doctor_out
 
 
-@pytest.mark.parametrize("symlink_name", ["RULES.md", MANIFEST_FILENAME])
+@pytest.mark.parametrize("symlink_name", [CONFIG_FILENAME, MANIFEST_FILENAME])
 def test_init_refuses_symlinks_without_mutations(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -251,4 +302,4 @@ def test_init_manifest_invalid_path_fails_before_writes(
     assert code == 2
     assert "[ERR]" in err
     assert not (tmp_path / "AGENTS.md").exists()
-    assert not (tmp_path / "docs").exists()
+    assert not (tmp_path / CONFIG_FILENAME).exists()

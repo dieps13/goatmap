@@ -100,6 +100,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Overwrite modified or unmanaged files and regenerate an invalid manifest.",
     )
     init_parser.add_argument(
+        "--with-docs",
+        action="store_true",
+        help="Also scaffold starter RULES.md and docs/{decisions,specs,rfcs} templates.",
+    )
+    init_parser.add_argument(
         "--install-hooks",
         action="store_true",
         help="Set git core.hooksPath to .githooks.",
@@ -178,12 +183,14 @@ def main(argv: list[str] | None = None) -> int:
         target_dir = target_dir_obj if isinstance(target_dir_obj, Path) else Path.cwd()
         dry_run = bool(getattr(ns, "dry_run", False))
         force = bool(getattr(ns, "force", False))
+        with_docs = bool(getattr(ns, "with_docs", False))
         install_hooks = bool(getattr(ns, "install_hooks", False))
         try:
             exit_code, results = run_init(
                 target_dir,
                 dry_run=dry_run,
                 force=force,
+                with_docs=with_docs,
                 install_hooks=install_hooks,
             )
         except VibeError as exc:

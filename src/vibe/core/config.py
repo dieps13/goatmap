@@ -26,26 +26,39 @@ DEFAULT_ENABLED_GATES: tuple[str, ...] = (
     "custom-checks",
 )
 DEFAULT_PROTECTED_CONFIGS: tuple[str, ...] = (CONFIG_FILENAME, ".githooks/*")
-DEFAULT_KNOWN_STACKS: frozenset[str] = frozenset({"python"})
+DEFAULT_ROUTERS: tuple[str, ...] = (
+    "AGENTS.md",
+    "RULES.md",
+    "INDEX.md",
+    "docs/rfcs/README.md",
+)
 _HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
 
 
 @dataclass(frozen=True, slots=True)
 class CommandSpec:
-    """Declarative external command definition for a stack stage."""
+    """Declarative external command definition for a verification stage."""
 
     id: str
     cmd: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
-class StackConfig:
-    """Stack plugin configuration block inside vibe.toml."""
+class CommandsConfig:
+    """Language-agnostic fast and full verification commands from vibe.toml."""
 
-    name: str
-    enabled: bool
-    fast_commands: tuple[CommandSpec, ...] = ()
-    full_commands: tuple[CommandSpec, ...] = ()
+    fast: tuple[CommandSpec, ...] = ()
+    full: tuple[CommandSpec, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class PathsConfig:
+    """Repository path mappings allowing Vibe to adapt to existing layouts."""
+
+    routers: tuple[str, ...] = DEFAULT_ROUTERS
+    decisions_dir: str | None = "docs/decisions"
+    specs_dir: str | None = "docs/specs"
+    rfcs_dir: str | None = "docs/rfcs"
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,10 +71,11 @@ class RepoConfig:
 
 @dataclass(frozen=True, slots=True)
 class GatesConfig:
-    """Core gate activation and config-protection rules."""
+    """Core gate activation, config-protection, and floor-guard rules."""
 
     enabled: tuple[str, ...] = DEFAULT_ENABLED_GATES
     protected_configs: tuple[str, ...] = DEFAULT_PROTECTED_CONFIGS
+    floor_patterns: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,8 +84,9 @@ class VibeConfig:
 
     version: int
     repo: RepoConfig
+    paths: PathsConfig
     gates: GatesConfig
-    stacks: dict[str, StackConfig]
+    commands: CommandsConfig
 
 
 def _is_strict_int(value: object) -> TypeGuard[int]:
@@ -152,6 +167,93 @@ def _parse_repo_section(raw: object, *, fix: str) -> RepoConfig:
     return RepoConfig(router_max_lines=max_lines_obj, router_max_bytes=max_bytes_obj)
 
 
+def _validate_config_rel_path(
+    value: object,
+    *,
+    context: str,
+    fix: str,
+    allow_empty: bool,
+) -> str | None:
+    if not isinstance(value, str):
+        raise ConfigError(f"Expected string path for {context}.", fix=fix)
+    if allow_empty and value == "":
+        return None
+    if (
+        not value.strip()
+        or "\x00" in value
+        or "\\" in value
+        or value == "."
+        or Path(value).is_absolute()
+        or PurePosixPath(value).is_absolute()
+        or ".." in PurePosixPath(value).parts
+    ):
+        raise ConfigError(
+            f"Invalid relative path '{value}' for {context}.",
+            fix="Use a normalized POSIX relative path without '..' or backslashes.",
+        )
+    return value
+
+
+def _parse_paths_section(raw: object, *, fix: str) -> PathsConfig:
+    if raw is None:
+        return PathsConfig()
+    table = _expect_str_dict(raw, context="[paths]", fix=fix)
+    if "routers" in table:
+        raw_routers = _expect_non_empty_str_tuple(
+            table["routers"], context="paths.routers", fix=fix
+        )
+        routers: list[str] = []
+        for idx, entry in enumerate(raw_routers):
+            validated = _validate_config_rel_path(
+                entry,
+                context=f"paths.routers[{idx}]",
+                fix=fix,
+                allow_empty=False,
+            )
+            if validated is not None:
+                routers.append(validated)
+        routers_tuple = tuple(routers)
+    else:
+        routers_tuple = DEFAULT_ROUTERS
+
+    decisions_dir = (
+        _validate_config_rel_path(
+            table["decisions_dir"],
+            context="paths.decisions_dir",
+            fix=fix,
+            allow_empty=True,
+        )
+        if "decisions_dir" in table
+        else "docs/decisions"
+    )
+    specs_dir = (
+        _validate_config_rel_path(
+            table["specs_dir"],
+            context="paths.specs_dir",
+            fix=fix,
+            allow_empty=True,
+        )
+        if "specs_dir" in table
+        else "docs/specs"
+    )
+    rfcs_dir = (
+        _validate_config_rel_path(
+            table["rfcs_dir"],
+            context="paths.rfcs_dir",
+            fix=fix,
+            allow_empty=True,
+        )
+        if "rfcs_dir" in table
+        else "docs/rfcs"
+    )
+    return PathsConfig(
+        routers=routers_tuple,
+        decisions_dir=decisions_dir,
+        specs_dir=specs_dir,
+        rfcs_dir=rfcs_dir,
+    )
+
+
 def _parse_gates_section(raw: object, *, fix: str) -> GatesConfig:
     if raw is None:
         return GatesConfig()
@@ -170,64 +272,40 @@ def _parse_gates_section(raw: object, *, fix: str) -> GatesConfig:
         if "protected_configs" in table
         else DEFAULT_PROTECTED_CONFIGS
     )
-    return GatesConfig(enabled=enabled, protected_configs=protected)
+    floor_patterns = (
+        _expect_non_empty_str_tuple(
+            table["floor_patterns"],
+            context="gates.floor_patterns",
+            fix=fix,
+        )
+        if "floor_patterns" in table
+        else ()
+    )
+    return GatesConfig(
+        enabled=enabled,
+        protected_configs=protected,
+        floor_patterns=floor_patterns,
+    )
 
 
-def _parse_stacks_section(
-    raw: object, *, known_stacks: frozenset[str], fix: str
-) -> dict[str, StackConfig]:
+def _parse_commands_section(raw: object, *, fix: str) -> CommandsConfig:
     if raw is None:
-        return {}
-    stacks_table = _expect_str_dict(raw, context="[stacks]", fix=fix)
-    stacks: dict[str, StackConfig] = {}
-    for stack_name, stack_raw in stacks_table.items():
-        if stack_name not in known_stacks:
-            known_list = ", ".join(sorted(known_stacks))
-            raise ConfigError(
-                f"Unknown stack '[stacks.{stack_name}]'.",
-                fix=f"Use a supported stack ({known_list}) or remove '[stacks.{stack_name}]'.",
-            )
-        stack_table = _expect_str_dict(
-            stack_raw, context=f"[stacks.{stack_name}]", fix=fix
-        )
-        enabled_obj = stack_table.get("enabled", True)
-        if not isinstance(enabled_obj, bool):
-            raise ConfigError(
-                f"Invalid 'stacks.{stack_name}.enabled': expected boolean.",
-                fix=fix,
-            )
-        fast_cmds = (
-            _parse_commands(
-                stack_table["fast_commands"],
-                context=f"stacks.{stack_name}.fast_commands",
-                fix=fix,
-            )
-            if "fast_commands" in stack_table
-            else ()
-        )
-        full_cmds = (
-            _parse_commands(
-                stack_table["full_commands"],
-                context=f"stacks.{stack_name}.full_commands",
-                fix=fix,
-            )
-            if "full_commands" in stack_table
-            else ()
-        )
-        stacks[stack_name] = StackConfig(
-            name=stack_name,
-            enabled=enabled_obj,
-            fast_commands=fast_cmds,
-            full_commands=full_cmds,
-        )
-    return stacks
+        return CommandsConfig()
+    table = _expect_str_dict(raw, context="[commands]", fix=fix)
+    fast_cmds = (
+        _parse_commands(table["fast"], context="commands.fast", fix=fix)
+        if "fast" in table
+        else ()
+    )
+    full_cmds = (
+        _parse_commands(table["full"], context="commands.full", fix=fix)
+        if "full" in table
+        else ()
+    )
+    return CommandsConfig(fast=fast_cmds, full=full_cmds)
 
 
-def load_config(
-    repo_root: Path,
-    *,
-    known_stacks: frozenset[str] = DEFAULT_KNOWN_STACKS,
-) -> VibeConfig:
+def load_config(repo_root: Path) -> VibeConfig:
     """Load and validate vibe.toml from repo_root."""
     fix_config = (
         f"Fix {CONFIG_FILENAME} syntax/schema or regenerate with '{CLI_NAME} init --force'."
@@ -259,18 +337,22 @@ def load_config(
             fix=fix_config,
         )
 
+    if "stacks" in root_table:
+        raise ConfigError(
+            "Legacy '[stacks]' section is not supported.",
+            fix=f"Move fast/full commands into '[commands]' in {CONFIG_FILENAME}.",
+        )
+
     repo_cfg = _parse_repo_section(root_table.get("repo"), fix=fix_config)
+    paths_cfg = _parse_paths_section(root_table.get("paths"), fix=fix_config)
     gates_cfg = _parse_gates_section(root_table.get("gates"), fix=fix_config)
-    stacks_cfg = _parse_stacks_section(
-        root_table.get("stacks"),
-        known_stacks=known_stacks,
-        fix=fix_config,
-    )
+    commands_cfg = _parse_commands_section(root_table.get("commands"), fix=fix_config)
     return VibeConfig(
         version=version,
         repo=repo_cfg,
+        paths=paths_cfg,
         gates=gates_cfg,
-        stacks=stacks_cfg,
+        commands=commands_cfg,
     )
 
 

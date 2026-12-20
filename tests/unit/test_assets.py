@@ -4,10 +4,18 @@ from pathlib import Path
 
 import pytest
 
-from vibe.assets import INIT_EMPTY_DIRS, INIT_TEMPLATES, load_template
+from vibe.assets import (
+    CORE_INIT_TEMPLATES,
+    DOCS_EMPTY_DIRS,
+    DOCS_INIT_TEMPLATES,
+    INIT_EMPTY_DIRS,
+    INIT_TEMPLATES,
+    load_template,
+)
 from vibe.core import (
     DEFAULT_ENABLED_GATES,
     DEFAULT_PROTECTED_CONFIGS,
+    DEFAULT_ROUTERS,
     FENCE_END,
     FENCE_START,
     load_config,
@@ -23,9 +31,18 @@ def test_init_templates_and_empty_dirs_contract() -> None:
         "docs/rfcs/promoted",
         "docs/rfcs/rejected",
     )
+    assert DOCS_EMPTY_DIRS == expected_dirs
     assert INIT_EMPTY_DIRS == expected_dirs
+    assert len(CORE_INIT_TEMPLATES) == 4
+    assert len(DOCS_INIT_TEMPLATES) == 6
     assert len(INIT_TEMPLATES) == 10
     assert "docs/README.md" not in {spec.rel_path for spec in INIT_TEMPLATES}
+    assert {spec.rel_path for spec in CORE_INIT_TEMPLATES} == {
+        "AGENTS.md",
+        "vibe.toml",
+        ".vibe/.gitignore",
+        ".githooks/pre-commit",
+    }
 
     for spec in INIT_TEMPLATES:
         content = load_template(spec.template_name)
@@ -38,6 +55,8 @@ def test_agents_template_omits_managed_fence_markers() -> None:
     assert FENCE_START not in content
     assert FENCE_END not in content
     assert "## Harness Flow" in content
+    assert "(RULES.md)" not in content
+    assert "(docs/rfcs/README.md)" not in content
 
 
 @pytest.mark.parametrize(
@@ -56,8 +75,15 @@ def test_vibe_toml_template_parses_with_load_config(tmp_path: Path) -> None:
     assert cfg.version == 1
     assert cfg.repo.router_max_lines == 200
     assert cfg.repo.router_max_bytes == 20_000
+    assert cfg.paths.routers == DEFAULT_ROUTERS
+    assert cfg.paths.decisions_dir == "docs/decisions"
+    assert cfg.paths.specs_dir == "docs/specs"
+    assert cfg.paths.rfcs_dir == "docs/rfcs"
     assert cfg.gates.enabled == DEFAULT_ENABLED_GATES
     assert cfg.gates.protected_configs == DEFAULT_PROTECTED_CONFIGS
+    assert cfg.gates.floor_patterns == ()
+    assert cfg.commands.fast == ()
+    assert cfg.commands.full == ()
 
 
 @pytest.mark.parametrize(

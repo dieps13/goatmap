@@ -187,27 +187,24 @@ def _check_tools(config: VibeConfig) -> GateResult:
     started = time.perf_counter()
     checked: set[str] = set()
     missing: list[Finding] = []
-    for stack in config.stacks.values():
-        if not stack.enabled:
+    for cmd_spec in (*config.commands.fast, *config.commands.full):
+        executable = cmd_spec.cmd[0]
+        if executable in checked:
             continue
-        for cmd_spec in (*stack.fast_commands, *stack.full_commands):
-            executable = cmd_spec.cmd[0]
-            if executable in checked:
-                continue
-            checked.add(executable)
-            if resolve_executable(executable) is None:
-                missing.append(
-                    Finding(
-                        path=None,
-                        line=None,
-                        rule="missing-tool",
-                        message=(
-                            f"Missing required executable '{executable}' "
-                            f"for stack '{stack.name}'"
-                        ),
-                        fix=f"Install '{executable}' in your active environment or PATH",
-                    )
+        checked.add(executable)
+        if resolve_executable(executable) is None:
+            missing.append(
+                Finding(
+                    path=None,
+                    line=None,
+                    rule="missing-tool",
+                    message=(
+                        f"Missing required executable '{executable}' "
+                        f"for command '{cmd_spec.id}'"
+                    ),
+                    fix=f"Install '{executable}' in your active environment or PATH",
                 )
+            )
     if missing:
         return GateResult("tools", "error", _elapsed_ms(started), tuple(missing))
     return GateResult("tools", "pass", _elapsed_ms(started))

@@ -5,7 +5,12 @@ import os
 import time
 from pathlib import Path
 
-from vibe.assets import INIT_EMPTY_DIRS, INIT_TEMPLATES, load_template
+from vibe.assets import (
+    CORE_INIT_TEMPLATES,
+    DOCS_EMPTY_DIRS,
+    DOCS_INIT_TEMPLATES,
+    load_template,
+)
 from vibe.core import (
     CLI_NAME,
     MANIFEST_FILENAME,
@@ -39,9 +44,12 @@ def run_init(
     *,
     dry_run: bool = False,
     force: bool = False,
+    with_docs: bool = False,
     install_hooks: bool = False,
 ) -> tuple[ExitCode, list[GateResult]]:
-    """Scaffold managed files, directories, manifest ledger, and optional git hooks."""
+    """Scaffold Vibe files, manifest ledger, optional starter docs, and optional git hooks."""
+    templates = (*CORE_INIT_TEMPLATES, *DOCS_INIT_TEMPLATES) if with_docs else CORE_INIT_TEMPLATES
+    empty_dirs = DOCS_EMPTY_DIRS if with_docs else ()
     safe_root = ensure_within_root(repo_root, repo_root)
     if not safe_root.exists() or not safe_root.is_dir():
         raise ConfigError(
@@ -74,7 +82,7 @@ def run_init(
         )
 
     dir_started = time.perf_counter()
-    dir_targets = [ensure_within_root(safe_root, Path(rel_dir)) for rel_dir in INIT_EMPTY_DIRS]
+    dir_targets = [ensure_within_root(safe_root, Path(rel_dir)) for rel_dir in empty_dirs]
     for dir_path in dir_targets:
         if dir_path.exists() and not dir_path.is_dir():
             raise SafetyError(
@@ -89,7 +97,7 @@ def run_init(
     skipped_findings: list[Finding] = []
     skipped_paths: set[str] = set()
 
-    for spec in INIT_TEMPLATES:
+    for spec in templates:
         target = ensure_within_root(safe_root, Path(spec.rel_path))
         if target.exists() and not target.is_file():
             raise SafetyError(
