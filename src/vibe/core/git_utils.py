@@ -1,0 +1,64 @@
+"""Read-only git subprocess wrappers."""
+
+import subprocess
+from collections.abc import Sequence
+from pathlib import Path
+
+from vibe.core.models import GitError
+
+
+def run_git(
+    repo_root: Path,
+    args: Sequence[str],
+    *,
+    timeout: float = 10.0,
+) -> subprocess.CompletedProcess[str]:
+    """Run git without shell=True using UTF-8 output handling."""
+    try:
+        return subprocess.run(
+            ["git", *args],
+            cwd=repo_root,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise GitError(
+            "git executable not found on PATH.",
+            fix="Install Git and ensure 'git' is available on PATH.",
+        ) from exc
+    except subprocess.TimeoutExpired as exc:
+        raise GitError(
+            f"git {' '.join(args)} timed out after {timeout}s.",
+            fix="Verify repository health and retry.",
+        ) from exc
+    except OSError as exc:
+        raise GitError(
+            f"Failed to execute git in {repo_root}: {exc}",
+            fix="Verify repository directory and git installation.",
+        ) from exc
+
+
+def is_git_repo(repo_root: Path) -> bool:
+    """Return True when repo_root resides inside a git working tree."""
+    proc = run_git(repo_root, ["rev-parse", "--is-inside-work-tree"])
+    return proc.returncode == 0 and proc.stdout.strip().lower() == "true"
+
+
+def get_hooks_path(repo_root: Path) -> str | None:
+    """Read git config core.hooksPath; return None when unset."""
+    proc = run_git(repo_root, ["config", "--get", "core.hooksPath"])
+    if proc.returncode == 0:
+        value = proc.stdout.strip()
+        return value or None
+    if proc.returncode == 1 and not proc.stderr.strip():
+        return None
+    detail = proc.stderr.strip() or f"exit code {proc.returncode}"
+    raise GitError(
+        f"Failed to read git core.hooksPath: {detail}",
+        fix="Verify git configuration inside the repository.",
+    )

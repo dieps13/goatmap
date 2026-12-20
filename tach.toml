@@ -10,7 +10,7 @@ exclude = [
 
 [[modules]]
 path = "vibe"
-depends_on = []
+depends_on = ["vibe.core"]
 
 [[modules]]
 path = "vibe.core"

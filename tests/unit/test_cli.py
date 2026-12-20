@@ -1,0 +1,205 @@
+"""Unit and CLI contract tests for `vibe` entry point and `vibe doctor`."""
+
+import io
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from vibe.cli import main
+from vibe.cli.formatters import configure_stdio
+from vibe.core import CONFIG_FILENAME, MANIFEST_FILENAME, STATE_DIR, __version__, sha256_file
+
+
+def _git_init(repo_dir: Path) -> None:
+    subprocess.run(["git", "init"], cwd=repo_dir, shell=False, check=True, capture_output=True)
+
+
+def _create_valid_repo(repo_dir: Path, *, executable: str | None = None) -> Path:
+    _git_init(repo_dir)
+    agents = repo_dir / "AGENTS.md"
+    agents.write_text("# Agents\n", encoding="utf-8")
+
+    stack_block = ""
+    if executable is not None:
+        exe_json = json.dumps(executable)
+        stack_block = (
+            "\n[stacks.python]\n"
+            "enabled = true\n"
+            f'fast_commands = [{{ id = "py", cmd = [{exe_json}, "--version"] }}]\n'
+        )
+    vibe_toml = repo_dir / CONFIG_FILENAME
+    vibe_toml.write_text(f"version = 1\n{stack_block}", encoding="utf-8")
+
+    state_dir = repo_dir / STATE_DIR
+    state_dir.mkdir(exist_ok=True)
+    manifest = {
+        "schema_version": 1,
+        "files": {
+            "AGENTS.md": sha256_file(agents, root=repo_dir),
+            CONFIG_FILENAME: sha256_file(vibe_toml, root=repo_dir),
+        },
+    }
+    (state_dir / MANIFEST_FILENAME).write_text(json.dumps(manifest), encoding="utf-8")
+    return agents
+
+
+def test_cli_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["--version"])
+    captured = capsys.readouterr()
+
+    assert code == 0
+    assert captured.out.strip() == f"vibe {__version__}"
+
+
+@pytest.mark.parametrize(
+    "argv_prefix",
+    [
+        ["doctor", "--json", "-C"],
+        ["--json", "-C"],
+    ],
+)
+def test_doctor_valid_repo_json_both_flag_positions(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    argv_prefix: list[str],
+) -> None:
+    _create_valid_repo(tmp_path, executable=sys.executable)
+    argv = (
+        ["doctor", "--json", "-C", str(tmp_path)]
+        if argv_prefix[0] == "doctor"
+        else ["--json", "-C", str(tmp_path), "doctor"]
+    )
+    code = main(argv)
+    captured = capsys.readouterr()
+
+    assert code == 0
+    assert captured.err == ""
+    assert captured.out.isascii()
+    lines = captured.out.strip().splitlines()
+    assert len(lines) == 1
+
+    payload = json.loads(lines[0])
+    assert payload["schema_version"] == 1
+    assert payload["status"] == "pass"
+    assert payload["exit_code"] == 0
+    assert payload["stage"] == "doctor"
+    gates = {gate["id"]: gate for gate in payload["gates"]}
+    assert gates["config"]["status"] == "pass"
+    assert gates["manifest"]["status"] == "pass"
+    assert gates["hooks"]["status"] == "skip"
+    assert gates["tools"]["status"] == "pass"
+
+
+def test_doctor_hooks_path_missing_fails_and_existing_passes(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _create_valid_repo(tmp_path)
+    subprocess.run(
+        ["git", "config", "core.hooksPath", ".githooks"],
+        cwd=tmp_path,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+
+    fail_code = main(["doctor", "-C", str(tmp_path)])
+    fail_out = capsys.readouterr().out
+    assert fail_code == 1
+    assert "[FAIL] hooks:" in fail_out
+
+    (tmp_path / ".githooks").mkdir()
+    pass_code = main(["doctor", "-C", str(tmp_path)])
+    pass_out = capsys.readouterr().out
+    assert pass_code == 0
+    assert "[PASS] hooks" in pass_out
+
+
+def test_doctor_missing_config_and_manifest_drift_return_one(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init(tmp_path)
+    code_missing = main(["doctor", "-C", str(tmp_path)])
+    out_missing = capsys.readouterr().out
+    assert code_missing == 1
+    assert "[FAIL] config:" in out_missing
+    assert "fix: vibe init" in out_missing
+
+    agents = _create_valid_repo(tmp_path)
+    agents.write_text("# Drifted\n", encoding="utf-8")
+    code_drift = main(["doctor", "-C", str(tmp_path)])
+    out_drift = capsys.readouterr().out
+    assert code_drift == 1
+    assert "[FAIL] manifest:" in out_drift
+    assert "fix: vibe init --force" in out_drift
+
+
+def test_doctor_error_cases_return_two_and_gate_tracebacks_with_debug(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Malformed UTF-16 vibe.toml
+    _git_init(tmp_path)
+    (tmp_path / CONFIG_FILENAME).write_bytes(b"\xff\xfe" + "version = 1\n".encode("utf-16-le"))
+    assert main(["doctor", "-C", str(tmp_path)]) == 2
+    err_utf16 = capsys.readouterr()
+    assert "[ERR] config:" in err_utf16.out
+    assert "Traceback" not in err_utf16.out + err_utf16.err
+
+    # Missing configured tool
+    missing_tool_repo = tmp_path / "missing_tool"
+    missing_tool_repo.mkdir()
+    _create_valid_repo(missing_tool_repo, executable="definitely_missing_vibe_tool_xyz")
+    assert main(["doctor", "-C", str(missing_tool_repo)]) == 2
+    err_tool = capsys.readouterr()
+    assert "[ERR] tools:" in err_tool.out
+
+    # Non-existent -C directory: default hides traceback, --debug shows traceback
+    nonexistent = tmp_path / "does_not_exist"
+    assert main(["doctor", "-C", str(nonexistent)]) == 2
+    err_dir = capsys.readouterr()
+    assert "Traceback" not in err_dir.err
+    assert "[ERR]" in err_dir.err
+
+    assert main(["doctor", "-C", str(nonexistent), "--debug"]) == 2
+    debug_dir = capsys.readouterr()
+    assert "Traceback (most recent call last):" in debug_dir.err
+
+    # Unknown flag -> exit 2, and --json prints valid single JSON object
+    assert main(["--bogus"]) == 2
+    capsys.readouterr()
+    assert main(["--bogus", "--json"]) == 2
+    bogus_json = capsys.readouterr()
+    parsed = json.loads(bogus_json.out.strip())
+    assert parsed["exit_code"] == 2
+    assert parsed["status"] == "error"
+
+
+def test_configure_stdio_handles_cp1252_utf8_output(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    raw_out = io.BytesIO()
+    raw_err = io.BytesIO()
+    fake_out = io.TextIOWrapper(raw_out, encoding="cp1252", errors="strict")
+    fake_err = io.TextIOWrapper(raw_err, encoding="cp1252", errors="strict")
+
+    monkeypatch.setattr(sys, "stdout", fake_out)
+    monkeypatch.setattr(sys, "stderr", fake_err)
+
+    sample_out = "utf8 stdout \u03b1\n"
+    sample_err = "utf8 stderr \u03b2\n"
+    with pytest.raises(UnicodeEncodeError):
+        sample_out.encode("cp1252")
+
+    configure_stdio()
+    fake_out.write(sample_out)
+    fake_err.write(sample_err)
+    fake_out.flush()
+    fake_err.flush()
+
+    assert raw_out.getvalue().decode("utf-8").replace("\r\n", "\n") == sample_out
+    assert raw_err.getvalue().decode("utf-8").replace("\r\n", "\n") == sample_err

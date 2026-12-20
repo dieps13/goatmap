@@ -1,0 +1,236 @@
+"""Environment and repository health diagnostics for `vibe doctor`."""
+
+import shutil
+import sys
+import time
+from pathlib import Path
+
+from vibe.core import (
+    CLI_NAME,
+    CONFIG_FILENAME,
+    MANIFEST_FILENAME,
+    STATE_DIR,
+    ConfigError,
+    ConfigNotFoundError,
+    ExitCode,
+    Finding,
+    GateResult,
+    GitError,
+    SafetyError,
+    VibeConfig,
+    check_manifest_drift,
+    ensure_within_root,
+    get_hooks_path,
+    is_git_repo,
+    load_config,
+    load_manifest,
+)
+
+
+def _elapsed_ms(started_at: float) -> int:
+    return max(0, int((time.perf_counter() - started_at) * 1000))
+
+
+def resolve_executable(executable: str) -> str | None:
+    """Resolve an executable on PATH or alongside the active Python interpreter."""
+    found = shutil.which(executable)
+    if found is not None:
+        return found
+    env_bin = str(Path(sys.executable).parent)
+    return shutil.which(executable, path=env_bin)
+
+
+def _check_config(repo_root: Path) -> tuple[GateResult, VibeConfig | None]:
+    started = time.perf_counter()
+    try:
+        cfg = load_config(repo_root)
+    except ConfigNotFoundError as exc:
+        finding = Finding(
+            path=CONFIG_FILENAME,
+            line=None,
+            rule="config-missing",
+            message=exc.message,
+            fix=exc.fix,
+        )
+        return GateResult("config", "fail", _elapsed_ms(started), (finding,)), None
+    except (ConfigError, SafetyError) as exc:
+        finding = Finding(
+            path=CONFIG_FILENAME,
+            line=None,
+            rule="config-invalid",
+            message=exc.message,
+            fix=exc.fix,
+        )
+        return GateResult("config", "error", _elapsed_ms(started), (finding,)), None
+    return GateResult("config", "pass", _elapsed_ms(started)), cfg
+
+
+def _check_manifest(repo_root: Path) -> GateResult:
+    started = time.perf_counter()
+    manifest_rel = f"{STATE_DIR}/{MANIFEST_FILENAME}"
+    try:
+        manifest = load_manifest(repo_root)
+    except (ConfigError, SafetyError) as exc:
+        finding = Finding(
+            path=manifest_rel,
+            line=None,
+            rule="manifest-invalid",
+            message=exc.message,
+            fix=exc.fix,
+        )
+        return GateResult("manifest", "error", _elapsed_ms(started), (finding,))
+
+    if manifest is None:
+        finding = Finding(
+            path=manifest_rel,
+            line=None,
+            rule="manifest-missing",
+            message=f"{manifest_rel} not found",
+            fix=f"{CLI_NAME} init",
+        )
+        return GateResult("manifest", "fail", _elapsed_ms(started), (finding,))
+
+    try:
+        drift = check_manifest_drift(repo_root, manifest)
+    except SafetyError as exc:
+        finding = Finding(
+            path=manifest_rel,
+            line=None,
+            rule="manifest-safety",
+            message=exc.message,
+            fix=exc.fix,
+        )
+        return GateResult("manifest", "error", _elapsed_ms(started), (finding,))
+
+    if drift:
+        findings = tuple(
+            Finding(
+                path=rel_path,
+                line=None,
+                rule=f"manifest-{reason}",
+                message=f"Managed file {reason}: {rel_path}",
+                fix=f"{CLI_NAME} init --force",
+            )
+            for rel_path, reason in drift
+        )
+        return GateResult("manifest", "fail", _elapsed_ms(started), findings)
+    return GateResult("manifest", "pass", _elapsed_ms(started))
+
+
+def _check_hooks(repo_root: Path) -> GateResult:
+    started = time.perf_counter()
+    try:
+        if not is_git_repo(repo_root):
+            finding = Finding(
+                path=None,
+                line=None,
+                rule="not-git-repo",
+                message="Target directory is not inside a git repository",
+                fix="git init",
+            )
+            return GateResult("hooks", "error", _elapsed_ms(started), (finding,))
+        hooks_raw = get_hooks_path(repo_root)
+    except GitError as exc:
+        finding = Finding(
+            path=None,
+            line=None,
+            rule="git-error",
+            message=exc.message,
+            fix=exc.fix,
+        )
+        return GateResult("hooks", "error", _elapsed_ms(started), (finding,))
+
+    if hooks_raw is None:
+        finding = Finding(
+            path=None,
+            line=None,
+            rule="hooks-unset",
+            message="git core.hooksPath is not configured",
+            fix=f"{CLI_NAME} init --install-hooks",
+        )
+        return GateResult("hooks", "skip", _elapsed_ms(started), (finding,))
+
+    raw_path = Path(hooks_raw)
+    try:
+        if raw_path.is_absolute():
+            if raw_path.is_symlink():
+                raise SafetyError(
+                    f"Symlink refused for hooks path: {raw_path}",
+                    fix="Use a regular directory for git core.hooksPath.",
+                )
+            hooks_dir = raw_path
+        else:
+            hooks_dir = ensure_within_root(repo_root, raw_path)
+    except SafetyError as exc:
+        finding = Finding(
+            path=hooks_raw,
+            line=None,
+            rule="hooks-unsafe",
+            message=exc.message,
+            fix=exc.fix,
+        )
+        return GateResult("hooks", "error", _elapsed_ms(started), (finding,))
+
+    if not hooks_dir.exists() or not hooks_dir.is_dir():
+        finding = Finding(
+            path=hooks_raw,
+            line=None,
+            rule="hooks-missing-dir",
+            message=f"Configured core.hooksPath does not exist: {hooks_raw}",
+            fix=f"{CLI_NAME} init --install-hooks",
+        )
+        return GateResult("hooks", "fail", _elapsed_ms(started), (finding,))
+    return GateResult("hooks", "pass", _elapsed_ms(started))
+
+
+def _check_tools(config: VibeConfig) -> GateResult:
+    started = time.perf_counter()
+    checked: set[str] = set()
+    missing: list[Finding] = []
+    for stack in config.stacks.values():
+        if not stack.enabled:
+            continue
+        for cmd_spec in (*stack.fast_commands, *stack.full_commands):
+            executable = cmd_spec.cmd[0]
+            if executable in checked:
+                continue
+            checked.add(executable)
+            if resolve_executable(executable) is None:
+                missing.append(
+                    Finding(
+                        path=None,
+                        line=None,
+                        rule="missing-tool",
+                        message=(
+                            f"Missing required executable '{executable}' "
+                            f"for stack '{stack.name}'"
+                        ),
+                        fix=f"Install '{executable}' in your active environment or PATH",
+                    )
+                )
+    if missing:
+        return GateResult("tools", "error", _elapsed_ms(started), tuple(missing))
+    return GateResult("tools", "pass", _elapsed_ms(started))
+
+
+def run_doctor(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
+    """Validate configuration, manifest integrity, git hooks, and stack executables."""
+    safe_root = ensure_within_root(repo_root, repo_root)
+    if not safe_root.exists() or not safe_root.is_dir():
+        raise ConfigError(
+            f"Directory not found or invalid: {repo_root}",
+            fix="Pass an existing repository directory with -C <dir>.",
+        )
+
+    config_result, cfg = _check_config(safe_root)
+    manifest_result = _check_manifest(safe_root)
+    hooks_result = _check_hooks(safe_root)
+    results: list[GateResult] = [config_result, manifest_result, hooks_result]
+    if cfg is not None:
+        results.append(_check_tools(cfg))
+
+    if any(result.status == "error" for result in results):
+        return ExitCode.ERROR, results
+    if any(result.status == "fail" for result in results):
+        return ExitCode.FAIL, results
+    return ExitCode.PASS, results
