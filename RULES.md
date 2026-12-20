@@ -27,7 +27,7 @@
 - Keep router files (`AGENTS.md`, `RULES.md`, `INDEX.md`, `docs/rfcs/README.md`) at `<= 200` lines and `< 20,000` bytes.
 - `docs/rfcs/` is **non-normative**: never implement directly from an RFC; folder (`open/`, `parked/`, `promoted/`, `rejected/`) is the sole status (omit `Status:` inside RFC files) and normative docs may link only to `promoted/` or `rejected/`.
 - `docs/decisions/` is append-only; supersede old decisions with a new dated ADR (`YYYY-MM-DD-<slug>.md`) rather than rewriting history.
-- Keep all main repository prose, code, comments, and commit messages in English.
+- Keep all main repository prose, code, comments, tests, and commit messages in English with no emojis or decorative icons (see [docs/rules/text-style.md](docs/rules/text-style.md)).
 
 ## Anti-Rationalization Rules
 

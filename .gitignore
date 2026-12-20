@@ -8,6 +8,7 @@ build/
 *.egg-info/
 .vibe/logs/
 .vibe/plans/
+.vibe/refs/
 .vibe/tmp/
 .env
 .env.*
