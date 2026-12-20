@@ -8,6 +8,22 @@
 4. Do **not** preload `docs/rfcs/`, `.vibe/work/`, or `.vibe/refs/` at session start; open them only when explicitly requested.
 5. Inspect existing code and test output before proposing edits; never assume docs outrank code.
 
+## Harness Flow
+
+```text
+Session Start:
+  AGENTS.md (router) -> RULES.md (hard laws)
+                     -> docs/specs/ (contracts, on-demand)
+                     -> docs/decisions/ (ADRs, when changing arch)
+                     -> docs/rules/ (topic rules, on-demand)
+                     -x docs/rfcs/, .vibe/work/, .vibe/refs/ (do NOT preload)
+
+Enforcement:
+  .githooks/pre-commit -> vibe check | vibe doctor
+    reads/checks: vibe.toml, .vibe/manifest.json, .vibe/checks/*.py, tach.toml, docs/**
+    packages: vibe.cli -> {vibe.assets, vibe.core, vibe.gates, vibe.plugins} -> vibe.core
+```
+
 ## Before You Write Code
 
 1. Identify every caller, test, fixture, config, and public export touched by the change.
@@ -25,6 +41,7 @@
 
 - Keep changes in small vertical slices reviewed by the human maintainer.
 - Skip multi-page planning for 1–2 file edits; store non-trivial slice plans and concise run summaries (`<= 50` lines) in gitignored `.vibe/work/<release>/<work-id>/{plan.md, runs/YYYY-MM-DD_<actor>.md}`, and record architectural shifts as a new ADR in `docs/decisions/`.
+- For parallel multi-agent or worktree runs, follow [docs/rules/swarm.md](docs/rules/swarm.md).
 - **Prove it fails:** Every new gate or non-trivial rule must include tests proving both valid pass (exit `0`) and real failure (exit `1` or `2`).
 - **Evidence before assertions:** Never claim a task or check passed without running the verification commands fresh and reading full output and exit codes.
 - **Two-Stage Review:** Verify spec compliance first, then code quality and boundary cleanliness.
