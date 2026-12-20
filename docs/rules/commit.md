@@ -34,5 +34,6 @@ All commits MUST follow Conventional Commits in English.
 
 ## 3. Staging & Enforcement
 
-- Pick scope from actual changes, stage only task-related files, inspect `git diff`, and verify no secrets are staged.
+- **Atomic grouped commits:** MUST NOT bundle unrelated changes into one catch-all commit. Split changes by logical concern (for example, `feat`/`fix` with its tests, `docs(specs)`, `chore(governance)`, `docs(rfcs)`) so every commit stays easy to track, review, `git bisect`, and `git revert`.
+- Pick scope from actual changes, stage only files belonging to that commit group, inspect `git diff --staged`, and verify no secrets are staged.
 - Enforced by human review in v0.1; automated `.githooks/commit-msg` (`commit-check`) is planned for v0.1.1 ([v0-1.md](../specs/releases/v0-1.md)).
