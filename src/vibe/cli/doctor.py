@@ -21,6 +21,7 @@ from vibe.core import (
     check_manifest_drift,
     ensure_within_root,
     get_hooks_path,
+    inspect_work_dir,
     is_git_repo,
     load_config,
     load_manifest,
@@ -228,6 +229,69 @@ def run_doctor(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
 
     if any(result.status == "error" for result in results):
         return ExitCode.ERROR, results
+    if any(result.status == "fail" for result in results):
+        return ExitCode.FAIL, results
+    return ExitCode.PASS, results
+
+
+def run_doctor_work(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
+    """Inspect local .vibe/work plans and derive PENDING/IN_PROGRESS/STALE/DONE status."""
+    started = time.perf_counter()
+    safe_root = ensure_within_root(repo_root, repo_root)
+    if not safe_root.exists() or not safe_root.is_dir():
+        raise ConfigError(
+            f"Directory not found or invalid: {repo_root}",
+            fix="Pass an existing repository directory with -C <dir>.",
+        )
+
+    reports = inspect_work_dir(safe_root)
+    elapsed = _elapsed_ms(started)
+    if not reports:
+        finding = Finding(
+            path=".vibe/work",
+            line=None,
+            rule="work-empty",
+            message="No local work plans found under .vibe/work",
+            fix=None,
+        )
+        return ExitCode.PASS, [GateResult("work", "skip", elapsed, (finding,))]
+
+    results: list[GateResult] = []
+    for report in reports:
+        if report.issues:
+            findings = tuple(
+                Finding(
+                    path=report.plan_rel,
+                    line=None,
+                    rule=rule,
+                    message=f"{report.status} | {msg}",
+                    fix=fix,
+                )
+                for rule, msg, fix in report.issues
+            )
+            results.append(GateResult(report.work_id, "fail", 0, findings))
+        elif report.status == "DONE":
+            finding = Finding(
+                path=report.plan_rel,
+                line=None,
+                rule="work-done",
+                message=(
+                    f"DONE (plan={report.plan_sha}, commit={report.latest_commit}, "
+                    f"actor={report.latest_actor})"
+                ),
+                fix=None,
+            )
+            results.append(GateResult(report.work_id, "pass", 0, (finding,)))
+        else:
+            finding = Finding(
+                path=report.plan_rel,
+                line=None,
+                rule=f"work-{report.status.lower()}",
+                message=f"{report.status} (plan={report.plan_sha})",
+                fix=None,
+            )
+            results.append(GateResult(report.work_id, "skip", 0, (finding,)))
+
     if any(result.status == "fail" for result in results):
         return ExitCode.FAIL, results
     return ExitCode.PASS, results

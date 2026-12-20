@@ -22,7 +22,7 @@ from vibe.core.fs import (
     sha256_file,
     update_fenced_block,
 )
-from vibe.core.git_utils import get_hooks_path, is_git_repo, run_git, set_hooks_path
+from vibe.core.git_utils import commit_exists, get_hooks_path, is_git_repo, run_git, set_hooks_path
 from vibe.core.models import (
     CLI_NAME,
     CONFIG_FILENAME,
@@ -42,6 +42,13 @@ from vibe.core.models import (
     VibeError,
     __version__,
 )
+from vibe.core.work import (
+    WORK_DIR,
+    RunRecord,
+    WorkItemReport,
+    WorkItemStatus,
+    inspect_work_dir,
+)
 
 __all__ = [
     "CLI_NAME",
@@ -54,6 +61,7 @@ __all__ = [
     "MANIFEST_FILENAME",
     "STATE_DIR",
     "STATUS_TAGS",
+    "WORK_DIR",
     "CheckStatus",
     "CommandSpec",
     "CommandsConfig",
@@ -66,14 +74,19 @@ __all__ = [
     "GitError",
     "PathsConfig",
     "RepoConfig",
+    "RunRecord",
     "SafetyError",
     "VibeConfig",
     "VibeError",
+    "WorkItemReport",
+    "WorkItemStatus",
     "__version__",
     "atomic_write_text",
     "check_manifest_drift",
+    "commit_exists",
     "ensure_within_root",
     "get_hooks_path",
+    "inspect_work_dir",
     "is_git_repo",
     "load_config",
     "load_manifest",

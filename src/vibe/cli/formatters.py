@@ -32,7 +32,7 @@ def format_doctor_text(results: Sequence[GateResult], exit_code: ExitCode) -> st
     lines: list[str] = []
     for result in results:
         tag = STATUS_TAGS[result.status]
-        if result.status == "pass":
+        if result.status == "pass" and not result.findings:
             lines.append(f"{tag} {result.id} (0 issues, {result.duration_ms / 1000:.2f}s)")
             continue
         if result.findings:

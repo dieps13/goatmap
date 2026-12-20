@@ -78,3 +78,12 @@ def set_hooks_path(repo_root: Path, hooks_path: str) -> None:
             f"Failed to set git core.hooksPath: {detail}",
             fix="Ensure the target directory is a git repository and retry.",
         )
+
+
+def commit_exists(repo_root: Path, commit_ref: str) -> bool:
+    """Return True when commit_ref resolves to an existing git commit object."""
+    cleaned = commit_ref.strip()
+    if not cleaned or cleaned.startswith("-"):
+        return False
+    proc = run_git(repo_root, ["cat-file", "-e", f"{cleaned}^{{commit}}"])
+    return proc.returncode == 0

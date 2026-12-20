@@ -6,7 +6,7 @@ import traceback
 from pathlib import Path
 from typing import NoReturn
 
-from vibe.cli.doctor import run_doctor
+from vibe.cli.doctor import run_doctor, run_doctor_work
 from vibe.cli.formatters import (
     configure_stdio,
     format_doctor_text,
@@ -109,10 +109,15 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Set git core.hooksPath to .githooks.",
     )
-    subparsers.add_parser(
+    doctor_parser = subparsers.add_parser(
         "doctor",
         parents=[shared_parent],
         help="Validate configuration, manifest integrity, hooks, and tools.",
+    )
+    doctor_parser.add_argument(
+        "--work",
+        action="store_true",
+        help="Inspect local .vibe/work plans and derive PENDING/IN_PROGRESS/STALE/DONE status.",
     )
     return root_parser
 
@@ -219,8 +224,12 @@ def main(argv: list[str] | None = None) -> int:
     if command == "doctor":
         target_dir_obj: object = getattr(ns, "directory", None)
         target_dir = target_dir_obj if isinstance(target_dir_obj, Path) else Path.cwd()
+        wants_work = bool(getattr(ns, "work", False))
+        stage = "doctor-work" if wants_work else "doctor"
         try:
-            exit_code, results = run_doctor(target_dir)
+            exit_code, results = (
+                run_doctor_work(target_dir) if wants_work else run_doctor(target_dir)
+            )
         except VibeError as exc:
             return _emit_error(
                 exc.message,
@@ -239,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
             )
 
         if wants_json:
-            print(format_json_report("doctor", results, exit_code))
+            print(format_json_report(stage, results, exit_code))
         else:
             print(format_doctor_text(results, exit_code))
         return int(exit_code)
