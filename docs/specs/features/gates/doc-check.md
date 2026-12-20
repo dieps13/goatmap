@@ -12,7 +12,7 @@
 
 ### Out of Scope
 - External HTTP/HTTPS link reachability checks or natural-language grammar checking.
-- Capping prose length inside individual RFC proposals (`docs/rfcs/{open,parked,promoted,rejected}/`).
+- Capping prose length inside individual RFC proposals (`docs/rfcs/{open,promoted,rejected}/`).
 
 ## Contract
 
@@ -20,7 +20,7 @@ Follows shared exit codes and `[FAIL]` output format in [CLI Contract](../core/c
 - **Links & anchors:** `doc-check` MUST validate every relative Markdown link and `#heading` anchor across tracked/non-ignored `.md` files after stripping fenced code blocks and inline code spans. It MUST skip `http://`, `https://`, and `mailto:` targets.
 - **Router budgets:** `doc-check` MUST enforce `router_max_lines` (default `200`) and `router_max_bytes` (default `20000`) on configured `paths.routers` (default `AGENTS.md`, `RULES.md`, `INDEX.md`, `docs/rfcs/README.md`) whenever each file is present.
 - **Spec & ADR structure:** Using configured `paths.specs_dir` (default `docs/specs`) and `paths.decisions_dir` (default `docs/decisions`), every non-template file in `<specs_dir>/**/*.md` MUST contain `## Scope` and `## Acceptance Criteria`, and every non-template file in `<decisions_dir>/*.md` MUST contain `## Decision`. Absent optional directories (or `""` entries) MUST be skipped cleanly so non-invasive `vibe init` works without `--with-docs`. Files named `_*` (e.g., `_template.md`, `_feature_template.md`, `_release_template.md`) MUST be skipped from section requirements.
-- **RFC lifecycle hygiene:** Using configured `paths.rfcs_dir` (default `docs/rfcs`, skipped when absent or `""`), non-index files under `<rfcs_dir>/` MUST NOT have line/byte caps, MUST NOT contain a `- **Status:**` metadata line (folder is the sole status), and normative docs (`AGENTS.md`, `RULES.md`, `README.md`, `<decisions_dir>/`, `<specs_dir>/`) MUST NOT link into `<rfcs_dir>/open/` or `<rfcs_dir>/parked/`.
+- **RFC lifecycle hygiene:** Using configured `paths.rfcs_dir` (default `docs/rfcs`, skipped when absent or `""`), non-index files under `<rfcs_dir>/` MUST NOT have line/byte caps, MUST NOT contain a `- **Status:**` metadata line (folder is the sole status), and normative docs (`AGENTS.md`, `RULES.md`, `README.md`, `<decisions_dir>/`, `<specs_dir>/`) MUST NOT link into `<rfcs_dir>/open/`.
 
 ## Invariants & Failure Modes
 
