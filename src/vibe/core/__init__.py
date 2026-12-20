@@ -24,11 +24,16 @@ from vibe.core.fs import (
 )
 from vibe.core.git_utils import (
     commit_exists,
+    get_diff_name_status,
     get_hooks_path,
+    get_unified_diff,
+    has_head_commit,
     is_git_repo,
     list_repo_files,
+    list_untracked_files,
     run_git,
     set_hooks_path,
+    validate_git_ref,
 )
 from vibe.core.models import (
     CLI_NAME,
@@ -92,10 +97,14 @@ __all__ = [
     "check_manifest_drift",
     "commit_exists",
     "ensure_within_root",
+    "get_diff_name_status",
     "get_hooks_path",
+    "get_unified_diff",
+    "has_head_commit",
     "inspect_work_dir",
     "is_git_repo",
     "list_repo_files",
+    "list_untracked_files",
     "load_config",
     "load_manifest",
     "read_text_utf8",
@@ -103,5 +112,6 @@ __all__ = [
     "set_hooks_path",
     "sha256_file",
     "update_fenced_block",
+    "validate_git_ref",
     "write_manifest",
 ]

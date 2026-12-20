@@ -15,7 +15,6 @@ def run_check(
     allow_config_change: bool = False,
 ) -> tuple[ExitCode, list[GateResult]]:
     """Load configuration and run core gates for the requested stage or gate ID."""
-    _ = (base, allow_config_change)
     safe_root = ensure_within_root(repo_root, repo_root)
     if not safe_root.exists() or not safe_root.is_dir():
         raise ConfigError(
@@ -24,4 +23,11 @@ def run_check(
         )
 
     cfg = load_config(safe_root)
-    return run_gates(safe_root, cfg, stage=stage, gate_id=gate)
+    return run_gates(
+        safe_root,
+        cfg,
+        stage=stage,
+        gate_id=gate,
+        base=base,
+        allow_config_change=allow_config_change,
+    )

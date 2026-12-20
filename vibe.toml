@@ -11,7 +11,7 @@ specs_dir = "docs/specs"
 rfcs_dir = "docs/rfcs"
 
 [gates]
-enabled = ["doc-check", "safety-scan"]
+enabled = ["doc-check", "safety-scan", "floor-guard", "config-protection", "custom-checks"]
 protected_configs = ["vibe.toml", ".githooks/*", "tach.toml", "pyproject.toml"]
 floor_patterns = []
 
