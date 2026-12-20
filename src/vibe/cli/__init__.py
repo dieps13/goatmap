@@ -6,15 +6,18 @@ import traceback
 from pathlib import Path
 from typing import NoReturn
 
+from vibe.cli.check_cmd import run_check
 from vibe.cli.doctor import run_doctor, run_doctor_work
 from vibe.cli.formatters import (
     configure_stdio,
+    format_check_text,
     format_doctor_text,
     format_error_text,
     format_json_report,
 )
 from vibe.cli.init_cmd import run_init
 from vibe.core import CLI_NAME, ExitCode, Finding, GateResult, VibeError, __version__
+from vibe.gates import GateStage
 
 __all__ = ["build_parser", "main"]
 
@@ -108,6 +111,32 @@ def build_parser() -> argparse.ArgumentParser:
         "--install-hooks",
         action="store_true",
         help="Set git core.hooksPath to .githooks.",
+    )
+    check_parser = subparsers.add_parser(
+        "check",
+        parents=[shared_parent],
+        help="Run deterministic context and safety gates.",
+    )
+    check_parser.add_argument(
+        "--stage",
+        choices=("fast", "full"),
+        default="full",
+        help="Verification stage to run (default: full).",
+    )
+    check_parser.add_argument(
+        "--gate",
+        default=None,
+        help="Run a single gate by ID.",
+    )
+    check_parser.add_argument(
+        "--base",
+        default=None,
+        help="Git base ref for diff-scoped gates.",
+    )
+    check_parser.add_argument(
+        "--allow-config-change",
+        action="store_true",
+        help="Allow changes to protected configuration files.",
     )
     doctor_parser = subparsers.add_parser(
         "doctor",
@@ -221,11 +250,52 @@ def main(argv: list[str] | None = None) -> int:
             print(format_doctor_text(results, exit_code))
         return int(exit_code)
 
+    if command == "check":
+        target_dir_obj: object = getattr(ns, "directory", None)
+        target_dir = target_dir_obj if isinstance(target_dir_obj, Path) else Path.cwd()
+        stage_raw = str(getattr(ns, "stage", "full"))
+        stage: GateStage = "fast" if stage_raw == "fast" else "full"
+        gate_obj: object = getattr(ns, "gate", None)
+        gate_id = gate_obj if isinstance(gate_obj, str) else None
+        base_obj: object = getattr(ns, "base", None)
+        base_ref = base_obj if isinstance(base_obj, str) else None
+        allow_config_change = bool(getattr(ns, "allow_config_change", False))
+        try:
+            exit_code, results = run_check(
+                target_dir,
+                stage=stage,
+                gate=gate_id,
+                base=base_ref,
+                allow_config_change=allow_config_change,
+            )
+        except VibeError as exc:
+            return _emit_error(
+                exc.message,
+                fix=exc.fix,
+                exit_code=exc.exit_code,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+        except Exception as exc:
+            return _emit_error(
+                f"Unexpected error: {exc}",
+                fix=f"Re-run with --debug or run '{CLI_NAME} --help'.",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+
+        if wants_json:
+            print(format_json_report(stage, results, exit_code))
+        else:
+            print(format_check_text(results, exit_code))
+        return int(exit_code)
+
     if command == "doctor":
         target_dir_obj: object = getattr(ns, "directory", None)
         target_dir = target_dir_obj if isinstance(target_dir_obj, Path) else Path.cwd()
         wants_work = bool(getattr(ns, "work", False))
-        stage = "doctor-work" if wants_work else "doctor"
+        doctor_stage = "doctor-work" if wants_work else "doctor"
         try:
             exit_code, results = (
                 run_doctor_work(target_dir) if wants_work else run_doctor(target_dir)
@@ -248,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
             )
 
         if wants_json:
-            print(format_json_report(stage, results, exit_code))
+            print(format_json_report(doctor_stage, results, exit_code))
         else:
             print(format_doctor_text(results, exit_code))
         return int(exit_code)

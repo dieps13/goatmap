@@ -1,0 +1,130 @@
+"""CLI and runner tests for `vibe check`."""
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from vibe.cli import main
+from vibe.core import CONFIG_FILENAME
+
+
+def _git_init(repo_dir: Path) -> None:
+    subprocess.run(["git", "init"], cwd=repo_dir, shell=False, check=True, capture_output=True)
+
+
+def test_check_clean_initialized_repo_fast_full_and_json(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init(tmp_path)
+    assert main(["init", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+
+    fast_code = main(["check", "--stage", "fast", "-C", str(tmp_path)])
+    fast_out = capsys.readouterr().out
+    assert fast_code == 0
+    assert "[PASS] doc-check" in fast_out
+    assert "[PASS] safety-scan" in fast_out
+    assert "[SKIP] floor-guard" in fast_out
+    assert "[SKIP] config-protection" in fast_out
+    assert "custom-checks" not in fast_out
+    assert "SUMMARY: PASS" in fast_out
+
+    full_code = main(["check", "--stage", "full", "--json", "-C", str(tmp_path)])
+    captured = capsys.readouterr()
+    assert full_code == 0
+    assert captured.err == ""
+    assert captured.out.isascii()
+
+    lines = captured.out.strip().splitlines()
+    assert len(lines) == 1
+    payload = json.loads(lines[0])
+    assert payload["schema_version"] == 1
+    assert payload["status"] == "pass"
+    assert payload["exit_code"] == 0
+    assert payload["stage"] == "full"
+    gates = {gate["id"]: gate for gate in payload["gates"]}
+    assert gates["doc-check"]["status"] == "pass"
+    assert gates["safety-scan"]["status"] == "pass"
+    assert gates["floor-guard"]["status"] == "skip"
+    assert gates["config-protection"]["status"] == "skip"
+    assert gates["custom-checks"]["status"] == "skip"
+
+
+def test_check_gate_filter_runs_only_requested_gate(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init(tmp_path)
+    assert main(["init", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+
+    code = main(["check", "--gate", "doc-check", "--json", "-C", str(tmp_path)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert code == 0
+    assert [gate["id"] for gate in payload["gates"]] == ["doc-check"]
+
+
+def test_check_reports_doc_and_safety_failures_without_leaking_secrets(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init(tmp_path)
+    assert main(["init", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+
+    (tmp_path / "README.md").write_text("[Broken](missing.md)\n", encoding="utf-8")
+    synthetic_aws = "AKIA" + "0123456789ABCDEF"
+    (tmp_path / "config.py").write_text(f'TOKEN = "{synthetic_aws}"\n', encoding="utf-8")
+
+    text_code = main(["check", "-C", str(tmp_path)])
+    text_out = capsys.readouterr().out
+    assert text_code == 1
+    assert "[FAIL] doc-check README.md:1 | broken-link" in text_out
+    assert "[FAIL] safety-scan config.py:1 | secret-aws-key" in text_out
+    assert "SUMMARY: FAIL" in text_out
+    assert synthetic_aws not in text_out
+
+    json_code = main(["check", "--json", "-C", str(tmp_path)])
+    json_out = capsys.readouterr().out
+    assert json_code == 1
+    assert synthetic_aws not in json_out
+    payload = json.loads(json_out.strip())
+    assert payload["exit_code"] == 1
+    assert payload["status"] == "fail"
+
+
+def test_check_missing_config_exits_one_and_error_cases_exit_two(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init(tmp_path)
+    missing_code = main(["check", "-C", str(tmp_path)])
+    missing_err = capsys.readouterr().err
+    assert missing_code == 1
+    assert "fix: vibe init" in missing_err
+
+    assert main(["init", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+
+    assert main(["check", "--gate", "bogus", "-C", str(tmp_path)]) == 2
+    assert "[ERR]" in capsys.readouterr().err
+
+    assert main(["check", "--gate", "floor-guard", "-C", str(tmp_path)]) == 2
+    assert "[ERR]" in capsys.readouterr().err
+
+    (tmp_path / CONFIG_FILENAME).write_text(
+        'version = 1\n[gates]\nenabled = ["unknown-gate"]\n',
+        encoding="utf-8",
+    )
+    assert main(["check", "-C", str(tmp_path)]) == 2
+    assert "[ERR]" in capsys.readouterr().err
+
+    (tmp_path / CONFIG_FILENAME).write_text("version = [broken", encoding="utf-8")
+    assert main(["check", "-C", str(tmp_path)]) == 2
+    assert "[ERR]" in capsys.readouterr().err
+
+    assert main(["check", "-C", str(tmp_path / "does-not-exist")]) == 2
+    assert "[ERR]" in capsys.readouterr().err

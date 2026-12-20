@@ -22,7 +22,14 @@ from vibe.core.fs import (
     sha256_file,
     update_fenced_block,
 )
-from vibe.core.git_utils import commit_exists, get_hooks_path, is_git_repo, run_git, set_hooks_path
+from vibe.core.git_utils import (
+    commit_exists,
+    get_hooks_path,
+    is_git_repo,
+    list_repo_files,
+    run_git,
+    set_hooks_path,
+)
 from vibe.core.models import (
     CLI_NAME,
     CONFIG_FILENAME,
@@ -88,6 +95,7 @@ __all__ = [
     "get_hooks_path",
     "inspect_work_dir",
     "is_git_repo",
+    "list_repo_files",
     "load_config",
     "load_manifest",
     "read_text_utf8",

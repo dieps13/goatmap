@@ -1,5 +1,6 @@
 """Git subprocess wrappers."""
 
+import os
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
@@ -87,3 +88,28 @@ def commit_exists(repo_root: Path, commit_ref: str) -> bool:
         return False
     proc = run_git(repo_root, ["cat-file", "-e", f"{cleaned}^{{commit}}"])
     return proc.returncode == 0
+
+
+def list_repo_files(repo_root: Path) -> list[str]:
+    """Return sorted tracked and non-ignored untracked POSIX paths that still exist."""
+    proc = run_git(
+        repo_root,
+        ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    )
+    if proc.returncode != 0:
+        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
+        raise GitError(
+            f"Failed to list repository files: {detail}",
+            fix="Ensure the target directory is a git repository and retry.",
+        )
+
+    seen: set[str] = set()
+    for raw_entry in proc.stdout.split("\0"):
+        if not raw_entry:
+            continue
+        rel = raw_entry.replace("\\", "/")
+        if rel in seen:
+            continue
+        if os.path.lexists(repo_root / rel):
+            seen.add(rel)
+    return sorted(seen)

@@ -10,6 +10,7 @@ from vibe.core import (
     commit_exists,
     get_hooks_path,
     is_git_repo,
+    list_repo_files,
     run_git,
     set_hooks_path,
 )
@@ -98,3 +99,53 @@ def test_commit_exists_checks_valid_missing_and_flag_like_refs(tmp_path: Path) -
     assert commit_exists(tmp_path, "deadbeef") is False
     assert commit_exists(tmp_path, "") is False
     assert commit_exists(tmp_path, "-h") is False
+
+
+def test_list_repo_files_filters_ignored_and_deleted_entries(tmp_path: Path) -> None:
+    with pytest.raises(GitError, match="Failed to list repository files"):
+        list_repo_files(tmp_path)
+
+    subprocess.run(["git", "init"], cwd=tmp_path, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"],
+        cwd=tmp_path,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.name", "Test User"],
+        cwd=tmp_path,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (tmp_path / ".gitignore").write_text("ignored.txt\n", encoding="utf-8")
+    (tmp_path / "keep.txt").write_text("keep\n", encoding="utf-8")
+    (tmp_path / "deleted.txt").write_text("gone\n", encoding="utf-8")
+    subprocess.run(
+        ["git", "add", ".gitignore", "keep.txt", "deleted.txt"],
+        cwd=tmp_path,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "commit", "-m", "initial"],
+        cwd=tmp_path,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+
+    (tmp_path / "deleted.txt").unlink()
+    (tmp_path / "ignored.txt").write_text("skip\n", encoding="utf-8")
+    (tmp_path / "untracked.txt").write_text("new\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("LOCAL=1\n", encoding="utf-8")
+
+    assert list_repo_files(tmp_path) == [
+        ".env",
+        ".gitignore",
+        "keep.txt",
+        "untracked.txt",
+    ]
