@@ -13,10 +13,12 @@ Keep responsibilities strictly separated:
 
 - **Native Agent Swarms** (Claude Code, Antigravity, Codex, Cursor) handle task decomposition, worker messaging, and parallel code generation.
 - **Vibe** remains a deterministic, agent-agnostic CLI and Git harness (never an LLM orchestrator) enforcing shared architecture boundaries and inspection checkpoints:
-  1. **Checkpoint 1 — Pre-coding shared contracts:** Enforce module isolation via `tach.toml`, decompose work along vertical slice specs, and avoid merge hotspots using conflict-free dated paths (`YYYY-MM-DD/<slug>.md`) with no manual documentation indexes.
+  1. **Checkpoint 1 — Pre-coding shared contracts:** Enforce module isolation via `tach.toml`, decompose work along vertical slice specs, and avoid merge hotspots using local `.vibe/work/<release>/<work-id>/{plan.md, runs/YYYY-MM-DD_<actor>.md}` for execution state and dated paths (`YYYY-MM-DD-<slug>.md`) for tracked ADRs/RFCs with no manual documentation indexes.
   2. **Checkpoint 2 — In-flight workspace isolation:** Run each writing worker in an isolated `git worktree` (or isolated share workspace) using `vibe check -C <worktree> --stage fast --json --non-interactive` so parallel workers never overwrite state or hang on PTY prompts (optionally wrapped by v0.2 `git worktree` helpers).
   3. **Checkpoint 3 — Worker completion gate:** Replace subjective worker self-reports with deterministic `0`/`1`/`2` JSON verdicts enforcing `tach`, `config-protection`, `floor-guard`, `safety-scan`, and `doc-check` (and a v0.2 exit-0 gated `task-done` ledger).
   4. **Checkpoint 4 — Post-merge integration gate:** Coordinator runs `vibe check --stage full --base main --json` after merging worker branches to catch cross-module regressions (with optional v0.2 `git patch-id` verdict reuse across clean rebases).
+
+- **Plan-vs-Run Status CLI Candidate (v0.1.1 / v0.2):** Add `vibe status` (or `vibe doctor --plans`) inspecting local `.vibe/work/<release>/<work-id>/{plan.md, runs/YYYY-MM-DD_<actor>[_<seq>].md}` via the 7-line header (`Plan`, `Plan-SHA`, `Member`, `Actor`, `Result`, `Commit`, `Checks`) parsed with stdlib `re` and `sha256_file(plan.md)[:8]` to report `PENDING`, `IN_PROGRESS`, `STALE`, or `DONE` (marking `DONE` only when `coordinator` or `solo` reports `Result: pass`, `Plan-SHA` matches `plan.md`, and `Commit` exists via `git cat-file -e`), while keeping v0.1 locked at 4 CLI commands and respecting the `<= 5` top-level verb budget.
 
 Trade-off: Keeping v0.1 core lean and stdlib-only (reusing `-C`, `--json`, `--non-interactive`, and core gates) avoids premature orchestration complexity and defers stateful worktree/ledger automation to v0.2+ until dogfooding proves recurring friction.
 
