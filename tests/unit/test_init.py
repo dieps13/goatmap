@@ -57,6 +57,7 @@ def test_init_with_docs_scaffolds_templates_and_passes_doctor(
     assert init_code == 0
     assert "SUMMARY: PASS" in init_out
     assert not (tmp_path / "docs" / "README.md").exists()
+    assert not (tmp_path / "docs" / "rfcs" / "parked").exists()
     assert get_hooks_path(tmp_path) is None
 
     for spec in INIT_TEMPLATES:

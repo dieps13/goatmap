@@ -33,7 +33,6 @@ DOCS_EMPTY_DIRS: tuple[str, ...] = (
     "docs/specs/releases",
     "docs/specs/features",
     "docs/rfcs/open",
-    "docs/rfcs/parked",
     "docs/rfcs/promoted",
     "docs/rfcs/rejected",
 )

@@ -5,8 +5,7 @@
 
 ## Lifecycle Folders (Status = Directory)
 
-- `open/` - Active ideas or design proposals under discussion.
-- `parked/` - Deferred proposals kept for a later release.
+- `open/` - Active or deferred ideas and design proposals under consideration.
 - `promoted/` - Accepted proposals moved into formal ADRs or SPECs (terminal: never move again).
 - `rejected/` - Dropped proposals kept with rationale (terminal: never move again).
 
@@ -14,4 +13,4 @@
 
 - **Conflict-free naming:** Name every RFC `YYYY-MM-DD-<slug>.md` (lowercase kebab-case; copy [_template.md](_template.md)) instead of sequential IDs so contributors and agents do not collide.
 - **Single source of truth:** Omit status fields inside RFC files; the lifecycle folder is the sole status.
-- **Link safety:** Normative docs (`AGENTS.md`, `RULES.md`, `docs/decisions/`, `docs/specs/`) must never link into `open/` or `parked/`. Move accepted RFCs to `promoted/` in the same commit as the ADR or SPEC, then link to `promoted/`.
+- **Link safety:** Normative docs (`AGENTS.md`, `RULES.md`, `docs/decisions/`, `docs/specs/`) must never link into `open/`. Move accepted RFCs to `promoted/` in the same commit as the ADR or SPEC, then link to `promoted/`.

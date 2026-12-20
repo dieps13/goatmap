@@ -27,7 +27,6 @@ def test_init_templates_and_empty_dirs_contract() -> None:
         "docs/specs/releases",
         "docs/specs/features",
         "docs/rfcs/open",
-        "docs/rfcs/parked",
         "docs/rfcs/promoted",
         "docs/rfcs/rejected",
     )
