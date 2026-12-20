@@ -12,6 +12,7 @@ from vibe.core.config import (
     check_manifest_drift,
     load_config,
     load_manifest,
+    write_manifest,
 )
 from vibe.core.fs import (
     atomic_write_text,
@@ -20,7 +21,7 @@ from vibe.core.fs import (
     sha256_file,
     update_fenced_block,
 )
-from vibe.core.git_utils import get_hooks_path, is_git_repo, run_git
+from vibe.core.git_utils import get_hooks_path, is_git_repo, run_git, set_hooks_path
 from vibe.core.models import (
     CLI_NAME,
     CONFIG_FILENAME,
@@ -76,6 +77,8 @@ __all__ = [
     "load_manifest",
     "read_text_utf8",
     "run_git",
+    "set_hooks_path",
     "sha256_file",
     "update_fenced_block",
+    "write_manifest",
 ]

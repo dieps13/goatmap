@@ -17,6 +17,7 @@ from vibe.core import (
     load_config,
     load_manifest,
     sha256_file,
+    write_manifest,
 )
 
 
@@ -157,3 +158,89 @@ def test_symlinked_config_and_manifest_raise_safety_error(
     monkeypatch.setattr(Path, "is_symlink", fake_manifest_symlink)
     with pytest.raises(SafetyError):
         load_manifest(tmp_path)
+
+
+def test_write_manifest_round_trip_and_formatting(tmp_path: Path) -> None:
+    agents = tmp_path / "AGENTS.md"
+    agents.write_text("# Agents\n", encoding="utf-8")
+    rules = tmp_path / "RULES.md"
+    rules.write_text("# Rules\n", encoding="utf-8")
+
+    agents_hash = sha256_file(agents, root=tmp_path)
+    rules_hash = sha256_file(rules, root=tmp_path)
+
+    write_manifest(tmp_path, {"RULES.md": rules_hash.upper(), "AGENTS.md": agents_hash})
+
+    manifest_dir = tmp_path / STATE_DIR
+    manifest_file = manifest_dir / MANIFEST_FILENAME
+    raw = manifest_file.read_text(encoding="utf-8")
+    assert raw.endswith("\n")
+    assert raw.isascii()
+    assert list(manifest_dir.glob("*.tmp")) == []
+
+    parsed = json.loads(raw)
+    assert parsed["schema_version"] == 1
+    assert list(parsed["files"].keys()) == ["AGENTS.md", "RULES.md"]
+    assert parsed["files"]["RULES.md"] == rules_hash
+
+    loaded = load_manifest(tmp_path)
+    assert loaded is not None
+    assert loaded == {"AGENTS.md": agents_hash, "RULES.md": rules_hash}
+    assert check_manifest_drift(tmp_path, loaded) == []
+
+
+def test_write_manifest_rejects_invalid_inputs(tmp_path: Path) -> None:
+    valid_hash = "a" * 64
+    for bad_files in (
+        {"AGENTS.md": "not-a-sha256"},
+        {"": valid_hash},
+        {"   ": valid_hash},
+        {".": valid_hash},
+        {"dir/": valid_hash},
+        {"bad\x00name": valid_hash},
+        {str(tmp_path / "AGENTS.md"): valid_hash},
+        {"dir\\AGENTS.md": valid_hash},
+    ):
+        with pytest.raises(ConfigError):
+            write_manifest(tmp_path, bad_files)
+
+    for traversal_path in ("../escape", "sub/../AGENTS.md"):
+        with pytest.raises(SafetyError):
+            write_manifest(tmp_path, {traversal_path: valid_hash})
+
+    manifest_dir = tmp_path / STATE_DIR
+    manifest_dir.mkdir(parents=True, exist_ok=True)
+    manifest_file = manifest_dir / MANIFEST_FILENAME
+    manifest_file.write_text(
+        json.dumps({"schema_version": 1, "files": {"dir\\AGENTS.md": valid_hash}}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ConfigError):
+        load_manifest(tmp_path)
+
+    manifest_file.write_text(
+        json.dumps({"schema_version": 1, "files": {"../escape": valid_hash}}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SafetyError):
+        load_manifest(tmp_path)
+
+    manifest_file.unlink()
+    manifest_file.mkdir()
+    with pytest.raises(ConfigError):
+        write_manifest(tmp_path, {"AGENTS.md": valid_hash})
+
+
+def test_write_manifest_symlinked_manifest_raises_safety_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_is_symlink = Path.is_symlink
+
+    def fake_manifest_symlink(self: Path) -> bool:
+        if self.name == MANIFEST_FILENAME:
+            return True
+        return real_is_symlink(self)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_manifest_symlink)
+    with pytest.raises(SafetyError):
+        write_manifest(tmp_path, {"AGENTS.md": "a" * 64})

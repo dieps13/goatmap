@@ -1,0 +1,81 @@
+"""Unit tests for packaged initialization templates and directory layout."""
+
+from pathlib import Path
+
+import pytest
+
+from vibe.assets import INIT_EMPTY_DIRS, INIT_TEMPLATES, load_template
+from vibe.core import (
+    DEFAULT_ENABLED_GATES,
+    DEFAULT_PROTECTED_CONFIGS,
+    FENCE_END,
+    FENCE_START,
+    load_config,
+)
+
+
+def test_init_templates_and_empty_dirs_contract() -> None:
+    expected_dirs = (
+        "docs/specs/releases",
+        "docs/specs/features",
+        "docs/rfcs/open",
+        "docs/rfcs/parked",
+        "docs/rfcs/promoted",
+        "docs/rfcs/rejected",
+    )
+    assert INIT_EMPTY_DIRS == expected_dirs
+    assert len(INIT_TEMPLATES) == 10
+    assert "docs/README.md" not in {spec.rel_path for spec in INIT_TEMPLATES}
+
+    for spec in INIT_TEMPLATES:
+        content = load_template(spec.template_name)
+        assert content.strip() != ""
+        assert "\r" not in content
+
+
+def test_agents_template_omits_managed_fence_markers() -> None:
+    content = load_template("AGENTS.md.tmpl")
+    assert FENCE_START not in content
+    assert FENCE_END not in content
+    assert "## Harness Flow" in content
+
+
+@pytest.mark.parametrize(
+    "template_name",
+    ["AGENTS.md.tmpl", "RULES.md.tmpl", "rfcs_README.md.tmpl"],
+)
+def test_router_templates_fit_context_budget(template_name: str) -> None:
+    content = load_template(template_name)
+    assert len(content.splitlines()) <= 200
+    assert len(content.encode("utf-8")) < 20_000
+
+
+def test_vibe_toml_template_parses_with_load_config(tmp_path: Path) -> None:
+    (tmp_path / "vibe.toml").write_text(load_template("vibe.toml.tmpl"), encoding="utf-8")
+    cfg = load_config(tmp_path)
+    assert cfg.version == 1
+    assert cfg.repo.router_max_lines == 200
+    assert cfg.repo.router_max_bytes == 20_000
+    assert cfg.gates.enabled == DEFAULT_ENABLED_GATES
+    assert cfg.gates.protected_configs == DEFAULT_PROTECTED_CONFIGS
+
+
+@pytest.mark.parametrize(
+    "template_name",
+    [
+        "../secret.tmpl",
+        "sub/a.tmpl",
+        "sub\\a.tmpl",
+        "",
+        "   ",
+        "bad.txt",
+    ],
+)
+def test_load_template_rejects_invalid_names(template_name: str) -> None:
+    with pytest.raises(ValueError):
+        load_template(template_name)
+
+
+def test_load_template_missing_raises_file_not_found() -> None:
+    with pytest.raises(FileNotFoundError):
+        load_template("nonexistent.tmpl")

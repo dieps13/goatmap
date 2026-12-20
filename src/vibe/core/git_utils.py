@@ -1,4 +1,4 @@
-"""Read-only git subprocess wrappers."""
+"""Git subprocess wrappers."""
 
 import subprocess
 from collections.abc import Sequence
@@ -62,3 +62,19 @@ def get_hooks_path(repo_root: Path) -> str | None:
         f"Failed to read git core.hooksPath: {detail}",
         fix="Verify git configuration inside the repository.",
     )
+
+
+def set_hooks_path(repo_root: Path, hooks_path: str) -> None:
+    """Configure git core.hooksPath inside repo_root."""
+    if not hooks_path.strip():
+        raise GitError(
+            "Hooks path must not be empty.",
+            fix="Pass a valid hooks directory such as '.githooks'.",
+        )
+    proc = run_git(repo_root, ["config", "core.hooksPath", hooks_path])
+    if proc.returncode != 0:
+        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
+        raise GitError(
+            f"Failed to set git core.hooksPath: {detail}",
+            fix="Ensure the target directory is a git repository and retry.",
+        )

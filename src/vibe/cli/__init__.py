@@ -13,6 +13,7 @@ from vibe.cli.formatters import (
     format_error_text,
     format_json_report,
 )
+from vibe.cli.init_cmd import run_init
 from vibe.core import CLI_NAME, ExitCode, Finding, GateResult, VibeError, __version__
 
 __all__ = ["build_parser", "main"]
@@ -83,6 +84,26 @@ def build_parser() -> argparse.ArgumentParser:
     _add_global_flags(shared_parent, suppress_defaults=True)
 
     subparsers = root_parser.add_subparsers(dest="command")
+    init_parser = subparsers.add_parser(
+        "init",
+        parents=[shared_parent],
+        help="Scaffold governance files, manifest ledger, and optional git hooks.",
+    )
+    init_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Preview initialization without writing files or changing git config.",
+    )
+    init_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite modified or unmanaged files and regenerate an invalid manifest.",
+    )
+    init_parser.add_argument(
+        "--install-hooks",
+        action="store_true",
+        help="Set git core.hooksPath to .githooks.",
+    )
     subparsers.add_parser(
         "doctor",
         parents=[shared_parent],
@@ -151,6 +172,42 @@ def main(argv: list[str] | None = None) -> int:
     if command is None:
         print(parser.format_usage().rstrip())
         return int(ExitCode.PASS)
+
+    if command == "init":
+        target_dir_obj: object = getattr(ns, "directory", None)
+        target_dir = target_dir_obj if isinstance(target_dir_obj, Path) else Path.cwd()
+        dry_run = bool(getattr(ns, "dry_run", False))
+        force = bool(getattr(ns, "force", False))
+        install_hooks = bool(getattr(ns, "install_hooks", False))
+        try:
+            exit_code, results = run_init(
+                target_dir,
+                dry_run=dry_run,
+                force=force,
+                install_hooks=install_hooks,
+            )
+        except VibeError as exc:
+            return _emit_error(
+                exc.message,
+                fix=exc.fix,
+                exit_code=exc.exit_code,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+        except Exception as exc:
+            return _emit_error(
+                f"Unexpected error: {exc}",
+                fix=f"Re-run with --debug or run '{CLI_NAME} --help'.",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+
+        if wants_json:
+            print(format_json_report("init", results, exit_code))
+        else:
+            print(format_doctor_text(results, exit_code))
+        return int(exit_code)
 
     if command == "doctor":
         target_dir_obj: object = getattr(ns, "directory", None)

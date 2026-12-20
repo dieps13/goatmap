@@ -1,0 +1,47 @@
+# Repository Agent Instructions
+
+## Start Here
+
+1. Read [RULES.md](RULES.md) before proposing or making changes.
+2. Open active release and feature specs under `docs/specs/` only as needed for the current task.
+3. Do **not** preload `docs/rfcs/` or `.vibe/work/` at session start (see [docs/rfcs/README.md](docs/rfcs/README.md)).
+4. Inspect existing code and test output before proposing edits; never assume docs outrank code.
+
+## Harness Flow
+
+```text
+Session Start:
+  AGENTS.md (router, managed block) -> RULES.md (mandatory rules)
+                                    -> docs/specs/ (contracts, on-demand)
+                                    -> docs/decisions/ (ADRs, on-demand)
+                                    -x docs/rfcs/ & .vibe/work/ (do NOT preload)
+
+Enforcement:
+  .githooks/pre-commit -> vibe check | vibe doctor
+    reads/checks: vibe.toml, .vibe/manifest.json, .vibe/checks/*.py, docs/**
+```
+
+## Before You Edit
+
+1. Identify callers, tests, fixtures, configs, and exports affected by the change.
+2. For bug fixes, search every caller of the touched function and fix the root cause once.
+3. Prefer the smallest change that fully solves the task and matches repository conventions.
+4. Never cut trust-boundary validation, data-loss error handling, UTF-8/cross-platform safety, or security.
+
+## Execution Loop
+
+- Keep changes small, focused, and reviewable.
+- Run relevant verification commands fresh before claiming a task passed; report exact commands and exit codes.
+- Add tests covering both passing and failing cases for new non-trivial rules or checks.
+- Record architectural decisions as dated ADRs under `docs/decisions/`.
+
+## Verification
+
+- Run `vibe check --stage fast` before committing (wired via `.githooks/pre-commit`).
+- Run `vibe check` for full verification before opening or merging a review.
+- Never weaken `vibe.toml`, `.githooks/*`, linter rules, or test assertions to silence a failure.
+
+## Finish
+
+1. Report exact verification commands, exit codes, and any skipped checks.
+2. Never run `git commit` or `git push` without explicit human authorization.

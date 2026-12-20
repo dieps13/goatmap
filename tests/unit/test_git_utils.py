@@ -1,11 +1,11 @@
-"""Unit tests for vibe.core.git_utils read-only git helpers."""
+"""Unit tests for vibe.core.git_utils git helpers."""
 
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from vibe.core import GitError, get_hooks_path, is_git_repo, run_git
+from vibe.core import GitError, get_hooks_path, is_git_repo, run_git, set_hooks_path
 
 
 def test_git_repo_and_hooks_path(tmp_path: Path) -> None:
@@ -41,3 +41,18 @@ def test_git_missing_executable_and_timeout_raise_git_error(
     monkeypatch.setattr(subprocess, "run", raise_timeout)
     with pytest.raises(GitError, match="timed out"):
         run_git(tmp_path, ["status"], timeout=1.0)
+
+
+def test_set_hooks_path_round_trip(tmp_path: Path) -> None:
+    subprocess.run(["git", "init"], cwd=tmp_path, shell=False, check=True, capture_output=True)
+    set_hooks_path(tmp_path, ".githooks")
+    assert get_hooks_path(tmp_path) == ".githooks"
+
+
+def test_set_hooks_path_invalid_and_non_git_raise_git_error(tmp_path: Path) -> None:
+    for bad_path in ("", "   "):
+        with pytest.raises(GitError, match="must not be empty"):
+            set_hooks_path(tmp_path, bad_path)
+
+    with pytest.raises(GitError, match="Failed to set git core.hooksPath"):
+        set_hooks_path(tmp_path, ".githooks")

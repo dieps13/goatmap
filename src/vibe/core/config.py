@@ -1,12 +1,13 @@
-"""Configuration (vibe.toml) and manifest (.vibe/manifest.json) loaders."""
+"""Configuration (vibe.toml) and manifest (.vibe/manifest.json) I/O."""
 
 import json
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TypeGuard, cast
 
-from vibe.core.fs import ensure_within_root, read_text_utf8, sha256_file
+from vibe.core.fs import atomic_write_text, ensure_within_root, read_text_utf8, sha256_file
 from vibe.core.models import (
     CLI_NAME,
     CONFIG_FILENAME,
@@ -273,6 +274,34 @@ def load_config(
     )
 
 
+def _validate_manifest_path(
+    repo_root: Path,
+    rel_path: str,
+    *,
+    manifest_rel: str,
+    fix: str,
+) -> None:
+    if (
+        not rel_path.strip()
+        or "\x00" in rel_path
+        or "\\" in rel_path
+        or rel_path.endswith("/")
+        or rel_path == "."
+        or Path(rel_path).is_absolute()
+        or PurePosixPath(rel_path).is_absolute()
+    ):
+        raise ConfigError(
+            f"Invalid managed path '{rel_path}' in {manifest_rel}.",
+            fix=fix,
+        )
+    if ".." in PurePosixPath(rel_path).parts:
+        raise SafetyError(
+            f"Traversal path refused in {manifest_rel}: {rel_path}",
+            fix="Use normalized POSIX relative paths without '..' segments.",
+        )
+    ensure_within_root(repo_root, Path(rel_path))
+
+
 def load_manifest(repo_root: Path) -> dict[str, str] | None:
     """Load and validate .vibe/manifest.json; return None when absent."""
     manifest_rel = f"{STATE_DIR}/{MANIFEST_FILENAME}"
@@ -306,11 +335,12 @@ def load_manifest(repo_root: Path) -> dict[str, str] | None:
     )
     manifest: dict[str, str] = {}
     for rel_path, digest in files_table.items():
-        if not rel_path.strip() or Path(rel_path).is_absolute():
-            raise ConfigError(
-                f"Invalid managed path '{rel_path}' in {manifest_rel}.",
-                fix=fix_manifest,
-            )
+        _validate_manifest_path(
+            repo_root,
+            rel_path,
+            manifest_rel=manifest_rel,
+            fix=fix_manifest,
+        )
         if (
             not isinstance(digest, str)
             or len(digest) != 64
@@ -322,6 +352,39 @@ def load_manifest(repo_root: Path) -> dict[str, str] | None:
             )
         manifest[rel_path] = digest.lower()
     return manifest
+
+
+def write_manifest(repo_root: Path, files: Mapping[str, str]) -> None:
+    """Validate and atomically write .vibe/manifest.json under repo_root."""
+    manifest_rel = f"{STATE_DIR}/{MANIFEST_FILENAME}"
+    manifest_path = ensure_within_root(repo_root, repo_root / STATE_DIR / MANIFEST_FILENAME)
+    if manifest_path.exists() and not manifest_path.is_file():
+        raise ConfigError(
+            f"{manifest_rel} is not a regular file.",
+            fix=f"Remove or replace {manifest_rel} with a regular file.",
+        )
+
+    normalized: dict[str, str] = {}
+    for rel_path, digest in files.items():
+        _validate_manifest_path(
+            repo_root,
+            rel_path,
+            manifest_rel=manifest_rel,
+            fix="Use non-empty POSIX relative paths without backslashes.",
+        )
+        if len(digest) != 64 or any(ch not in _HEX_DIGITS for ch in digest):
+            raise ConfigError(
+                f"Invalid SHA-256 digest for '{rel_path}' in {manifest_rel}.",
+                fix="Provide a 64-character hexadecimal SHA-256 digest.",
+            )
+        normalized[rel_path] = digest.lower()
+
+    payload = {
+        "schema_version": 1,
+        "files": {key: normalized[key] for key in sorted(normalized)},
+    }
+    text = json.dumps(payload, indent=2, ensure_ascii=True) + "\n"
+    atomic_write_text(manifest_path, text, root=repo_root)
 
 
 def check_manifest_drift(repo_root: Path, manifest: dict[str, str]) -> list[tuple[str, str]]:

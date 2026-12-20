@@ -17,6 +17,10 @@ path = "vibe.core"
 depends_on = []
 
 [[modules]]
+path = "vibe.assets"
+depends_on = []
+
+[[modules]]
 path = "vibe.gates"
 depends_on = ["vibe.core"]
 
@@ -27,6 +31,7 @@ depends_on = ["vibe.core"]
 [[modules]]
 path = "vibe.cli"
 depends_on = [
+  "vibe.assets",
   "vibe.core",
   "vibe.gates",
   "vibe.plugins",
