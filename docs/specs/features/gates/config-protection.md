@@ -15,7 +15,7 @@
 ## Contract
 
 Follows [CLI Contract](../core/cli-contract.md) and runs in `--stage fast` and `--stage full`:
-- **Target paths:** MUST match changed paths against `gates.protected_configs` in `vibe.toml` (`vibe.toml`, `.githooks/*`) merged with active stack protected configs from [Plugin Contract](../plugins/contract.md) (e.g., `ruff.toml`, `.ruff.toml`, `tach.toml`, `pyrightconfig.json` from [Python Pack](../plugins/python.md)).
+- **Target paths:** MUST match changed paths against `gates.protected_configs` in `vibe.toml` (defaults: `vibe.toml`, `.githooks/*`; repositories add their own tool configs such as `ruff.toml`, `tach.toml`, `pyrightconfig.json`, or `tsconfig.json` directly in `vibe.toml`).
 - **Change semantics:** MUST allow newly created (`A` or untracked) config files, and MUST fail (`1`) on modified (`M`), renamed (`R`), or deleted (`D`) protected configs unless `--allow-config-change` is explicitly passed.
 
 ## Invariants & Failure Modes

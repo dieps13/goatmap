@@ -11,13 +11,13 @@
 
 ### Out of Scope
 - Blocking pre-existing suppressions outside the current diff.
-- Running the test suite itself (covered by stack plugin commands).
+- Running the test suite itself (covered by `[commands]` in [External Commands](external-commands.md)).
 
 ## Contract
 
 Follows [CLI Contract](../core/cli-contract.md) and runs in `--stage fast` and `--stage full`:
 - **Diff scope:** MUST inspect added/modified hunks from `git diff --unified=0 <base>` plus non-ignored untracked files (`<base>` defaults to `HEAD`, or index/working tree on unborn HEAD).
-- **Suppressions:** MUST fail (`1`) on newly added suppression directives including Python `# noqa`, `# type: ignore`, `# pragma: no cover`, `pytest.mark.skip`, `pytest.mark.xfail`, cross-tool `nosemgrep` and `gitleaks:allow`, plus patterns contributed via [Plugin Contract](../plugins/contract.md).
+- **Suppressions:** MUST fail (`1`) on newly added suppression directives including Python `# noqa`, `# type: ignore`, `# pragma: no cover`, `pytest.mark.skip`, `pytest.mark.xfail`, cross-tool `nosemgrep` and `gitleaks:allow`, plus custom regex/literal patterns configured via `gates.floor_patterns` in `vibe.toml` ([External Commands](external-commands.md)).
 - **Evasion stubs:** MUST fail (`1`) on newly added `except: pass` (bare or broad pass-swallowing stub), `raise NotImplementedError`, and untagged `TODO`/`FIXME`.
 - **Test-floor ratchet:** In modified test files (`tests/**/*.py` or `test_*.py` / `*_test.py`), `floor-guard` MUST fail (`1`) if any `def test_` function is deleted without replacement or if total `assert` statements experience a net reduction.
 

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Release:** [v0.1](../../releases/v0-1.md)
-- **ADR:** [v0.1 Architecture and Boundaries](../../../decisions/2026-12-16-v0-1-architecture-and-boundaries.md)
+- **ADRs:** [2026-12-16 Initial Architecture](../../../decisions/2026-12-16-v0-1-architecture-and-boundaries.md), [2026-12-20 Context-First Adapter](../../../decisions/2026-12-20-context-first-adapter-architecture.md)
 
 ## Scope
 
@@ -12,17 +12,17 @@
 - Safe filesystem primitives, `.vibe/manifest.json` ledger, read-only git helpers, and Windows/PTY safety invariants.
 
 ### Out of Scope
-- Stack-specific command execution (covered by [Plugin Contract](../plugins/contract.md)).
+- External command execution configured in `vibe.toml` (covered by [External Commands](../gates/external-commands.md)).
 - Repository rule content checked by gates (covered by `docs/specs/features/gates/`).
 
 ## Contract
 
 - **One-way package boundaries (`tach.toml`):**
   - `vibe` (`__init__.py`): MUST export `__version__`, `CLI_NAME = "vibe"`, `CONFIG_FILENAME = "vibe.toml"`, and `STATE_DIR = ".vibe"`. All runtime banners and state paths MUST derive from these constants so private codename `vibe` can be rebranded cleanly before open-sourcing.
-  - `vibe.core` (`depends_on = []`): MUST contain only stdlib-backed domain models (`ExitCode`, `Finding`, `GateResult`), `vibe.toml` config loader (`tomllib`), safe filesystem primitives, `.vibe/manifest.json` SHA-256 ledger, and read-only git helpers.
-  - `vibe.gates` (`depends_on = ["vibe.core"]`): 5 core gates + gate runner.
-  - `vibe.plugins` (`depends_on = ["vibe.core"]`): declarative stack contract, external command runner, bundled `python` pack.
-  - `vibe.cli` (`depends_on = ["vibe.core", "vibe.gates", "vibe.plugins"]`): `argparse` entry point and formatters.
+  - `vibe.core` (`depends_on = []`): MUST contain only stdlib-backed domain models (`ExitCode`, `Finding`, `GateResult`), `vibe.toml` config loader (`tomllib`), safe filesystem primitives, `.vibe/manifest.json` SHA-256 ledger, and git helpers.
+  - `vibe.assets` (`depends_on = []`): offline starter templates and `importlib.resources` loader.
+  - `vibe.gates` (`depends_on = ["vibe.core"]`): 5 core gates, language-agnostic external command runner, and gate runner.
+  - `vibe.cli` (`depends_on = ["vibe.assets", "vibe.core", "vibe.gates"]`): `argparse` entry point and formatters.
 - **Packaging:** Core MUST keep `dependencies = []` (Python `>= 3.11` stdlib only) and ship offline templates under `vibe.assets` via Hatchling `force-include`.
 
 ## Invariants & Failure Modes
@@ -48,5 +48,5 @@ All modules MUST enforce these 8 Day-1 defenses:
 
 ## Acceptance Criteria
 
-- [ ] `tach.toml` enforces exact one-way dependencies across `vibe.core`, `vibe.gates`, `vibe.plugins`, and `vibe.cli`.
+- [ ] `tach.toml` enforces exact one-way dependencies across `vibe.core`, `vibe.assets`, `vibe.gates`, and `vibe.cli`.
 - [ ] Unit tests cover UTF-16 BOM config failure, symlink refusal, lexical path escape, atomic write Windows `EPERM` retry, and UTF-8 `cp1252` stream safety.
