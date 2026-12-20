@@ -42,6 +42,7 @@ Enforcement:
 - Keep changes in small vertical slices reviewed by the human maintainer.
 - Skip multi-page planning for 1–2 file edits; store non-trivial slice plans and concise run summaries (`<= 50` lines) in gitignored `.vibe/work/<release>/<work-id>/{plan.md, runs/YYYY-MM-DD_<actor>.md}`, and record architectural shifts as a new ADR in `docs/decisions/`.
 - For parallel multi-agent or worktree runs, follow [docs/rules/swarm.md](docs/rules/swarm.md).
+- **Decision prompts:** Whenever asking the user to choose between options, follow [docs/rules/decisions.md](docs/rules/decisions.md).
 - **Prove it fails:** Every new gate or non-trivial rule must include tests proving both valid pass (exit `0`) and real failure (exit `1` or `2`).
 - **Evidence before assertions:** Never claim a task or check passed without running the verification commands fresh and reading full output and exit codes.
 - **Two-Stage Review:** Verify spec compliance first, then code quality and boundary cleanliness.
