@@ -4,6 +4,8 @@ import codecs
 import errno
 import hashlib
 import os
+import shutil
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -235,3 +237,53 @@ def sha256_file(path: Path, *, root: Path | None = None) -> str:
             fix="Verify the file exists and is readable.",
         ) from exc
     return hashlib.sha256(data).hexdigest()
+
+
+def _find_in_dir(directory: Path, name: str) -> str | None:
+    if not directory.is_dir():
+        return None
+    if os.name == "nt":
+        pathext_raw = os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD")
+        exts = [ext for ext in pathext_raw.split(";") if ext]
+        if Path(name).suffix:
+            candidates = [directory / name]
+        else:
+            candidates = [directory / f"{name}{ext}" for ext in exts]
+            candidates.append(directory / name)
+        for candidate in candidates:
+            if candidate.is_file():
+                return str(candidate.resolve())
+        return None
+    candidate = directory / name
+    if candidate.is_file() and os.access(candidate, os.X_OK):
+        return str(candidate.resolve())
+    return None
+
+
+def resolve_executable(executable: str, *, cwd: Path | None = None) -> str | None:
+    """Resolve an executable preferring the active Python environment before PATH."""
+    cleaned = executable.strip()
+    if not cleaned:
+        return None
+    exe_path = Path(cleaned)
+    if exe_path.is_absolute() or exe_path.parent != Path("."):
+        base = exe_path if exe_path.is_absolute() or cwd is None else cwd / exe_path
+        found = _find_in_dir(base.parent, base.name)
+        if found is not None:
+            return found
+        return shutil.which(str(base)) if exe_path.is_absolute() else None
+
+    env_bin = Path(sys.executable).parent
+    found = _find_in_dir(env_bin, cleaned)
+    if found is not None:
+        return found
+
+    path_env = os.environ.get("PATH", "")
+    for raw_entry in path_env.split(os.pathsep):
+        entry = raw_entry.strip().strip('"')
+        if not entry or (os.name == "nt" and entry == "."):
+            continue
+        found = _find_in_dir(Path(entry), cleaned)
+        if found is not None:
+            return found
+    return None

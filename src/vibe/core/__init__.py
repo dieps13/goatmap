@@ -19,6 +19,7 @@ from vibe.core.fs import (
     atomic_write_text,
     ensure_within_root,
     read_text_utf8,
+    resolve_executable,
     sha256_file,
     update_fenced_block,
 )
@@ -108,6 +109,7 @@ __all__ = [
     "load_config",
     "load_manifest",
     "read_text_utf8",
+    "resolve_executable",
     "run_git",
     "set_hooks_path",
     "sha256_file",

@@ -130,9 +130,9 @@ def _parse_commands(value: object, *, context: str, fix: str) -> tuple[CommandSp
     for idx, entry in enumerate(raw_items):
         table = _expect_str_dict(entry, context=f"{context}[{idx}]", fix=fix)
         cmd_id = table.get("id")
-        if not isinstance(cmd_id, str) or not cmd_id.strip():
+        if not isinstance(cmd_id, str) or not cmd_id.strip() or cmd_id != cmd_id.strip():
             raise ConfigError(
-                f"Missing or empty 'id' in {context}[{idx}].",
+                f"Missing, empty, or padded 'id' in {context}[{idx}].",
                 fix=fix,
             )
         cmd_raw = table.get("cmd")
@@ -302,6 +302,23 @@ def _parse_commands_section(raw: object, *, fix: str) -> CommandsConfig:
         if "full" in table
         else ()
     )
+    seen_ids: set[str] = set()
+    core_gate_ids = frozenset(DEFAULT_ENABLED_GATES)
+    for cmd_spec in (*fast_cmds, *full_cmds):
+        if cmd_spec.id in core_gate_ids:
+            raise ConfigError(
+                f"Command id '{cmd_spec.id}' collides with built-in core gate.",
+                fix=f"Rename command id '{cmd_spec.id}' in {CONFIG_FILENAME}.",
+            )
+        if cmd_spec.id in seen_ids:
+            raise ConfigError(
+                f"Duplicate command id '{cmd_spec.id}' in [commands].",
+                fix=(
+                    f"Use unique command IDs across [commands].fast and [commands].full "
+                    f"in {CONFIG_FILENAME}."
+                ),
+            )
+        seen_ids.add(cmd_spec.id)
     return CommandsConfig(fast=fast_cmds, full=full_cmds)
 
 

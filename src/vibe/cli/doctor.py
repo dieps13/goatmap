@@ -1,7 +1,5 @@
 """Environment and repository health diagnostics for `vibe doctor`."""
 
-import shutil
-import sys
 import time
 from pathlib import Path
 
@@ -25,20 +23,12 @@ from vibe.core import (
     is_git_repo,
     load_config,
     load_manifest,
+    resolve_executable,
 )
 
 
 def _elapsed_ms(started_at: float) -> int:
     return max(0, int((time.perf_counter() - started_at) * 1000))
-
-
-def resolve_executable(executable: str) -> str | None:
-    """Resolve an executable on PATH or alongside the active Python interpreter."""
-    found = shutil.which(executable)
-    if found is not None:
-        return found
-    env_bin = str(Path(sys.executable).parent)
-    return shutil.which(executable, path=env_bin)
 
 
 def _check_config(repo_root: Path) -> tuple[GateResult, VibeConfig | None]:
@@ -184,7 +174,7 @@ def _check_hooks(repo_root: Path) -> GateResult:
     return GateResult("hooks", "pass", _elapsed_ms(started))
 
 
-def _check_tools(config: VibeConfig) -> GateResult:
+def _check_tools(config: VibeConfig, repo_root: Path) -> GateResult:
     started = time.perf_counter()
     checked: set[str] = set()
     missing: list[Finding] = []
@@ -193,7 +183,7 @@ def _check_tools(config: VibeConfig) -> GateResult:
         if executable in checked:
             continue
         checked.add(executable)
-        if resolve_executable(executable) is None:
+        if resolve_executable(executable, cwd=repo_root) is None:
             missing.append(
                 Finding(
                     path=None,
@@ -225,7 +215,7 @@ def run_doctor(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
     hooks_result = _check_hooks(safe_root)
     results: list[GateResult] = [config_result, manifest_result, hooks_result]
     if cfg is not None:
-        results.append(_check_tools(cfg))
+        results.append(_check_tools(cfg, safe_root))
 
     if any(result.status == "error" for result in results):
         return ExitCode.ERROR, results

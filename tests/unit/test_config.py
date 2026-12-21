@@ -84,6 +84,12 @@ def test_load_config_missing_raises_not_found(tmp_path: Path) -> None:
         b'version = 1\n[paths]\nrouters = ["../AGENTS.md"]\n',
         b'version = 1\n[commands]\nfast = [{ id = "x", cmd = [] }]\n',
         b'version = 1\n[commands]\nfast = [{ id = "", cmd = ["a"] }]\n',
+        (
+            b'version = 1\n[commands]\n'
+            b'fast = [{ id = "dup", cmd = ["a"] }]\n'
+            b'full = [{ id = "dup", cmd = ["b"] }]\n'
+        ),
+        b'version = 1\n[commands]\nfast = [{ id = "doc-check", cmd = ["a"] }]\n',
         b'version = 1\n[gates]\nfloor_patterns = [""]\n',
     ],
 )

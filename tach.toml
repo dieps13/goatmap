@@ -1,5 +1,5 @@
 source_roots = ["src"]
-exact = false
+exact = true
 forbid_circular_dependencies = true
 exclude = [
   "**/__pycache__",
@@ -30,4 +30,87 @@ depends_on = [
   "vibe.assets",
   "vibe.core",
   "vibe.gates",
+]
+
+[[interfaces]]
+from = ["vibe.core"]
+expose = [
+  "CLI_NAME",
+  "CONFIG_FILENAME",
+  "DEFAULT_ENABLED_GATES",
+  "DEFAULT_PROTECTED_CONFIGS",
+  "DEFAULT_ROUTERS",
+  "FENCE_END",
+  "FENCE_START",
+  "MANIFEST_FILENAME",
+  "STATE_DIR",
+  "STATUS_TAGS",
+  "WORK_DIR",
+  "CheckStatus",
+  "CommandSpec",
+  "CommandsConfig",
+  "ConfigError",
+  "ConfigNotFoundError",
+  "ExitCode",
+  "Finding",
+  "GateResult",
+  "GatesConfig",
+  "GitError",
+  "PathsConfig",
+  "RepoConfig",
+  "RunRecord",
+  "SafetyError",
+  "VibeConfig",
+  "VibeError",
+  "WorkItemReport",
+  "WorkItemStatus",
+  "__version__",
+  "atomic_write_text",
+  "check_manifest_drift",
+  "commit_exists",
+  "ensure_within_root",
+  "get_diff_name_status",
+  "get_hooks_path",
+  "get_unified_diff",
+  "has_head_commit",
+  "inspect_work_dir",
+  "is_git_repo",
+  "list_repo_files",
+  "list_untracked_files",
+  "load_config",
+  "load_manifest",
+  "read_text_utf8",
+  "resolve_executable",
+  "run_git",
+  "set_hooks_path",
+  "sha256_file",
+  "update_fenced_block",
+  "validate_git_ref",
+  "write_manifest",
+]
+
+[[interfaces]]
+from = ["vibe.assets"]
+expose = [
+  "CORE_INIT_TEMPLATES",
+  "DOCS_EMPTY_DIRS",
+  "DOCS_INIT_TEMPLATES",
+  "INIT_EMPTY_DIRS",
+  "INIT_TEMPLATES",
+  "TemplateSpec",
+  "load_template",
+]
+
+[[interfaces]]
+from = ["vibe.gates"]
+expose = [
+  "GateStage",
+  "run_config_protection",
+  "run_custom_checks",
+  "run_doc_check",
+  "run_external_command",
+  "run_external_commands",
+  "run_floor_guard",
+  "run_gates",
+  "run_safety_scan",
 ]

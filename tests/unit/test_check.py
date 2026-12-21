@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -210,3 +211,57 @@ def test_check_missing_config_exits_one_and_error_cases_exit_two(
 
     assert main(["check", "-C", str(tmp_path / "does-not-exist")]) == 2
     assert "[ERR]" in capsys.readouterr().err
+
+
+def test_check_runs_configured_commands_and_gate_filter(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init(tmp_path)
+    assert main(["init", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+
+    py_json = json.dumps(sys.executable)
+    cfg_path = tmp_path / CONFIG_FILENAME
+    base_cfg = cfg_path.read_text(encoding="utf-8").split("[commands]")[0]
+    cfg_path.write_text(
+        base_cfg
+        + "[commands]\n"
+        + f'fast = [{{ id = "fast-ok", cmd = [{py_json}, "-c", "raise SystemExit(0)"] }}]\n'
+        + f'full = [{{ id = "full-ok", cmd = [{py_json}, "-c", "raise SystemExit(0)"] }}]\n',
+        encoding="utf-8",
+    )
+
+    fast_code = main(["check", "--stage", "fast", "--json", "-C", str(tmp_path)])
+    fast_payload = json.loads(capsys.readouterr().out.strip())
+    assert fast_code == 0
+    fast_ids = {gate["id"] for gate in fast_payload["gates"]}
+    assert "fast-ok" in fast_ids
+    assert "full-ok" not in fast_ids
+
+    full_code = main(["check", "--stage", "full", "--json", "-C", str(tmp_path)])
+    full_payload = json.loads(capsys.readouterr().out.strip())
+    assert full_code == 0
+    full_ids = {gate["id"] for gate in full_payload["gates"]}
+    assert "fast-ok" in full_ids
+    assert "full-ok" in full_ids
+
+    single_code = main(["check", "--gate", "full-ok", "--json", "-C", str(tmp_path)])
+    single_payload = json.loads(capsys.readouterr().out.strip())
+    assert single_code == 0
+    assert [gate["id"] for gate in single_payload["gates"]] == ["full-ok"]
+
+    cfg_path.write_text(
+        base_cfg
+        + "[commands]\n"
+        + f'fast = [{{ id = "fail-cmd", cmd = [{py_json}, "-c", "raise SystemExit(1)"] }}]\n'
+        + 'full = [{ id = "missing-cmd", cmd = ["definitely_missing_vibe_tool_xyz_123"] }]\n',
+        encoding="utf-8",
+    )
+    assert main(["check", "--gate", "fail-cmd", "-C", str(tmp_path)]) == 1
+    assert "[FAIL] fail-cmd" in capsys.readouterr().out
+
+    assert main(["check", "--gate", "missing-cmd", "-C", str(tmp_path)]) == 2
+    err_out = capsys.readouterr().out
+    assert "[ERR] missing-cmd" in err_out
+    assert "SUMMARY: ERROR" in err_out

@@ -2,6 +2,7 @@
 
 import errno
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +13,7 @@ from vibe.core import (
     atomic_write_text,
     ensure_within_root,
     read_text_utf8,
+    resolve_executable,
     sha256_file,
     update_fenced_block,
 )
@@ -162,3 +164,49 @@ def test_bare_dotfile_handling(tmp_path: Path) -> None:
     assert checked == tmp_path.resolve() / ".env"
     assert read_text_utf8(env_file, root=tmp_path) == "KEY=1\n"
     assert len(sha256_file(env_file, root=tmp_path)) == 64
+
+
+def test_resolve_executable_prefers_active_env_and_ignores_cwd_decoy(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    resolved_self = resolve_executable(sys.executable)
+    assert resolved_self is not None
+    assert Path(resolved_self).resolve() == Path(sys.executable).resolve()
+
+    env_bin = tmp_path / "env_bin"
+    env_bin.mkdir()
+    path_bin = tmp_path / "path_bin"
+    path_bin.mkdir()
+    cwd_dir = tmp_path / "cwd"
+    cwd_dir.mkdir()
+    ext = ".cmd" if os.name == "nt" else ""
+    env_tool = env_bin / f"vibetool{ext}"
+    path_tool = path_bin / f"vibetool{ext}"
+    cwd_decoy = cwd_dir / f"vibetool{ext}"
+    for tool in (env_tool, path_tool, cwd_decoy):
+        tool.write_text("echo ok\n", encoding="utf-8")
+        if os.name != "nt":
+            tool.chmod(0o755)
+
+    monkeypatch.setattr(sys, "executable", str(env_bin / "python"))
+    monkeypatch.setenv("PATH", str(path_bin))
+    monkeypatch.chdir(cwd_dir)
+
+    found = resolve_executable("vibetool")
+    assert found is not None
+    assert Path(found).resolve() == env_tool.resolve()
+
+    sub = tmp_path / "repo" / "scripts"
+    sub.mkdir(parents=True)
+    rel_tool = sub / f"check{ext}"
+    rel_tool.write_text("echo ok\n", encoding="utf-8")
+    if os.name != "nt":
+        rel_tool.chmod(0o755)
+    found_rel = resolve_executable(f"./scripts/check{ext}", cwd=tmp_path / "repo")
+    assert found_rel is not None
+    assert Path(found_rel).resolve() == rel_tool.resolve()
+
+    assert resolve_executable("") is None
+    assert resolve_executable("   ") is None
+    assert resolve_executable("definitely_missing_vibe_exe_xyz_999") is None

@@ -16,5 +16,11 @@ protected_configs = ["vibe.toml", ".githooks/*", "tach.toml", "pyproject.toml"]
 floor_patterns = []
 
 [commands]
-fast = []
-full = []
+fast = [
+  { id = "ruff", cmd = ["ruff", "check", "."] },
+  { id = "tach", cmd = ["tach", "check"] },
+]
+full = [
+  { id = "pyright", cmd = ["pyright"] },
+  { id = "pytest", cmd = ["pytest", "-q"] },
+]

@@ -8,6 +8,7 @@ from vibe.core import ConfigError, ExitCode, GateResult, VibeConfig
 from vibe.gates.config_protection import run_config_protection
 from vibe.gates.custom_checks import run_custom_checks
 from vibe.gates.doc_check import run_doc_check
+from vibe.gates.external_commands import run_external_command, run_external_commands
 from vibe.gates.floor_guard import run_floor_guard
 from vibe.gates.safety_scan import run_safety_scan
 
@@ -87,18 +88,25 @@ def run_gates(
     base: str | None = None,
     allow_config_change: bool = False,
 ) -> tuple[ExitCode, list[GateResult]]:
-    """Run enabled core gates filtered by stage or execute a single gate by ID."""
+    """Run enabled core gates filtered by stage or execute a single gate/command by ID."""
+    all_commands = (*config.commands.fast, *config.commands.full)
     if gate_id is not None:
         entry = _GATES.get(gate_id)
-        if entry is None:
-            known = ", ".join(sorted(_GATES))
-            raise ConfigError(
-                f"Unknown gate '{gate_id}'.",
-                fix=f"Use a valid gate ID ({known}).",
-            )
-        _, gate_fn = entry
-        result = gate_fn(repo_root, config, base, allow_config_change)
-        return _compute_exit_code([result]), [result]
+        if entry is not None:
+            _, gate_fn = entry
+            result = gate_fn(repo_root, config, base, allow_config_change)
+            return _compute_exit_code([result]), [result]
+
+        cmd_spec = next((spec for spec in all_commands if spec.id == gate_id), None)
+        if cmd_spec is not None:
+            result = run_external_command(repo_root, cmd_spec)
+            return _compute_exit_code([result]), [result]
+
+        known = ", ".join(sorted((*_GATES, *(spec.id for spec in all_commands))))
+        raise ConfigError(
+            f"Unknown gate '{gate_id}'.",
+            fix=f"Use a valid gate or command ID ({known}).",
+        )
 
     results: list[GateResult] = []
     for name in config.gates.enabled:
@@ -114,6 +122,7 @@ def run_gates(
             continue
         results.append(gate_fn(repo_root, config, base, allow_config_change))
 
+    results.extend(run_external_commands(repo_root, config, stage=stage))
     return _compute_exit_code(results), results
 
 
@@ -130,6 +139,8 @@ __all__ = [
     "run_config_protection",
     "run_custom_checks",
     "run_doc_check",
+    "run_external_command",
+    "run_external_commands",
     "run_floor_guard",
     "run_gates",
     "run_safety_scan",
