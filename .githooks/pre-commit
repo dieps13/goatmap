@@ -1,0 +1,17 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ -x ".venv/Scripts/vibe.exe" ]; then
+  exec ".venv/Scripts/vibe.exe" check --stage fast
+fi
+
+if [ -x ".venv/bin/vibe" ]; then
+  exec ".venv/bin/vibe" check --stage fast
+fi
+
+if command -v vibe >/dev/null 2>&1; then
+  exec vibe check --stage fast
+fi
+
+echo "[ERR] vibe CLI not found on PATH or in .venv; install vibe-harness and retry." >&2
+exit 2

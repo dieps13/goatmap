@@ -13,6 +13,7 @@ from vibe.assets import (
 )
 from vibe.core import (
     CLI_NAME,
+    CONFIG_FILENAME,
     MANIFEST_FILENAME,
     STATE_DIR,
     ConfigError,
@@ -165,9 +166,11 @@ def run_init(
 
     manifest_started = time.perf_counter()
     if not dry_run:
+        # vibe.toml is user-owned config (protected by config-protection, not manifest drift).
         final_manifest: dict[str, str] = dict(prior_manifest)
+        final_manifest.pop(CONFIG_FILENAME, None)
         for rel_path, target in tracked_targets:
-            if rel_path not in skipped_paths:
+            if rel_path not in skipped_paths and rel_path != CONFIG_FILENAME:
                 final_manifest[rel_path] = sha256_file(target, root=safe_root)
         write_manifest(safe_root, final_manifest)
     manifest_result = GateResult("manifest", "pass", _elapsed_ms(manifest_started))

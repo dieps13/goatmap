@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "files": {
+    ".githooks/pre-commit": "565026f61cd1eeab8f19a8d785b932883e39747860553e4dc285b1a4ec7aaa05",
+    ".vibe/.gitignore": "e8c5334063cb67b945eda8c8fb77b30437a8f65cb3d425bcb7609ac80ee76f26"
+  }
+}
