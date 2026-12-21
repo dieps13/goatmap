@@ -152,17 +152,49 @@ def test_init_skips_unmanaged_and_modified_core_file_until_force(
     assert main(["doctor", "-C", str(tmp_path)]) == 0
     capsys.readouterr()
 
+    # Editing user-owned vibe.toml must not trigger manifest drift in doctor,
+    # and re-running init without --force must preserve those edits.
     config_path.write_text("version = 1\n# edited\n", encoding="utf-8")
+    assert main(["doctor", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
     assert main(["init", "-C", str(tmp_path)]) == 0
     out_modified = capsys.readouterr().out
     assert f"[SKIP] files: Skipped modified or unmanaged file: {CONFIG_FILENAME}" in out_modified
     assert config_path.read_text(encoding="utf-8") == "version = 1\n# edited\n"
-    assert main(["doctor", "-C", str(tmp_path)]) == 1
+    assert main(["doctor", "-C", str(tmp_path)]) == 0
     capsys.readouterr()
 
     assert main(["init", "-C", str(tmp_path), "--force"]) == 0
     capsys.readouterr()
     assert "[commands]" in config_path.read_text(encoding="utf-8")
+    assert main(["doctor", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+
+    # Legacy manifests tracking vibe.toml must drop the entry on re-init without losing edits.
+    manifest_path = tmp_path / STATE_DIR / MANIFEST_FILENAME
+    legacy = json.loads(manifest_path.read_text(encoding="utf-8"))
+    legacy["files"][CONFIG_FILENAME] = "0" * 64
+    manifest_path.write_text(json.dumps(legacy, indent=2) + "\n", encoding="utf-8")
+    config_path.write_text("version = 1\n# legacy edited\n", encoding="utf-8")
+    assert main(["init", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert config_path.read_text(encoding="utf-8") == "version = 1\n# legacy edited\n"
+    updated_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert CONFIG_FILENAME not in updated_manifest["files"]
+    assert main(["doctor", "-C", str(tmp_path)]) == 0
+    capsys.readouterr()
+
+    # Modifying a Vibe-managed file (pre-commit hook) must still fail doctor until --force.
+    hook_path = tmp_path / ".githooks" / "pre-commit"
+    hook_path.write_text("#!/usr/bin/env sh\n# edited\n", encoding="utf-8")
+    assert main(["init", "-C", str(tmp_path)]) == 0
+    out_hook = capsys.readouterr().out
+    assert "[SKIP] files: Skipped modified or unmanaged file: .githooks/pre-commit" in out_hook
+    assert main(["doctor", "-C", str(tmp_path)]) == 1
+    capsys.readouterr()
+
+    assert main(["init", "-C", str(tmp_path), "--force"]) == 0
+    capsys.readouterr()
     assert main(["doctor", "-C", str(tmp_path)]) == 0
     capsys.readouterr()
 

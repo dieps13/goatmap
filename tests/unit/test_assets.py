@@ -104,3 +104,12 @@ def test_load_template_rejects_invalid_names(template_name: str) -> None:
 def test_load_template_missing_raises_file_not_found() -> None:
     with pytest.raises(FileNotFoundError):
         load_template("nonexistent.tmpl")
+
+
+def test_pre_commit_template_prefers_venv_over_path() -> None:
+    content = load_template("githooks_pre-commit.tmpl")
+    win_venv = content.index(".venv/Scripts/vibe.exe")
+    posix_venv = content.index(".venv/bin/vibe")
+    path_lookup = content.index("command -v vibe")
+    assert win_venv < posix_venv < path_lookup
+    assert "\r" not in content
