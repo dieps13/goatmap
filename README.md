@@ -2,7 +2,48 @@
 
 Deterministic, context-first agent harness CLI: attaches cleanly to any repository to manage context routing, file/git guardrails, and language-agnostic verification commands.
 
-> Status: `v0.1.0` private development (Slices 0-2 complete; next: Slice 3). `vibe` is the private CLI/repo name; `CLI_NAME` is centralized so public packaging can be finalized before open-sourcing.
+> Status: `v0.1.0` private release candidate (Slices 0-6 complete). `vibe` is the private CLI/repo name; `CLI_NAME` is centralized so public packaging can be finalized before open-sourcing.
+
+## Quickstart
+
+Install editable from a local clone into your Python `>= 3.11` environment:
+
+```powershell
+python -m pip install -e "<repo-path>"
+```
+
+Attach Vibe to a target Git repository:
+
+```powershell
+vibe init --install-hooks
+# Optional: also scaffold RULES.md and docs/{decisions,specs,rfcs}/ starter templates
+vibe init --with-docs --install-hooks
+```
+
+Declare your repository's own fast and full verification commands under `[commands]` in `vibe.toml` (Vibe has no language-specific plugins):
+
+```toml
+[commands]
+fast = [
+  { id = "ruff", cmd = ["ruff", "check", "."] },
+  { id = "tach", cmd = ["tach", "check"] },
+]
+full = [
+  { id = "pyright", cmd = ["pyright"] },
+  { id = "pytest", cmd = ["pytest", "-q"] },
+]
+```
+
+Run checks and diagnostics:
+
+```powershell
+vibe check --stage fast
+vibe check --stage full
+vibe doctor
+vibe doctor --work
+```
+
+Use `--json` and `--non-interactive` for machine-readable CI/agent output. Exit codes are strict: `0` pass, `1` blocking violation, `2` tool, config, or invocation error.
 
 ## Core Design
 
@@ -28,3 +69,4 @@ python -m venv .venv
 - Mandatory rules: [RULES.md](RULES.md)
 - Architecture decisions: [2026-12-16 Initial ADR](docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md), [2026-12-20 Context-First Adapter ADR](docs/decisions/2026-12-20-context-first-adapter-architecture.md)
 - Active release spec: [docs/specs/releases/v0-1.md](docs/specs/releases/v0-1.md)
+- Working rules: [commit.md](docs/rules/commit.md), [decisions.md](docs/rules/decisions.md), [swarm.md](docs/rules/swarm.md), [text-style.md](docs/rules/text-style.md)
