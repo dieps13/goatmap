@@ -27,7 +27,13 @@ Source policy: [RULES.md](../../RULES.md) and [AGENTS.md](../../AGENTS.md).
 - Run all active checks fresh plus a read-only Two-Stage Review on the merged tree.
 - Stop at the Human Review Gate; never run `git commit` or `git push` without explicit human approval.
 
-## 4. Enforcement
+## 4. Worker & Review Discipline
+
+- **Bounded worker scope:** Treat the kickoff brief as the full acceptance bar; execute only the assigned scope and note pre-existing base issues in one line instead of adding unrequested gates or refactors.
+- **Unbiased fresh-context review:** Hand read-only reviewers only the contract and diff (omitting author claims or self-justifications) and require inspecting callers outside the diff.
+- **Positive instructions:** Phrase worker briefs and checklists as concrete steps to perform (positive recipes) rather than bare prohibitions.
+
+## 5. Enforcement
 
 - Enforced by human review during v0.1.
 - Promote recurring failures into `.vibe/checks/*.py` or dedicated worktree helpers only if dogfooding proves repeated friction.
