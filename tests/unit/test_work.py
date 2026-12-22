@@ -229,3 +229,54 @@ def test_doctor_work_refuses_symlinks_utf16_and_non_git_commit_check(
     monkeypatch.setattr(Path, "is_symlink", fake_plan_symlink)
     with pytest.raises(SafetyError):
         inspect_work_dir(link_repo)
+
+
+def test_doctor_work_ignores_status_inside_fences_and_html_comments(tmp_path: Path) -> None:
+    _git_init_and_commit(tmp_path)
+    _write_plan(
+        tmp_path,
+        "v0-1/safe-examples",
+        body=(
+            "# Plan\n\n"
+            "~~~md\n"
+            "- **Status:** Ignored in tilde fence\n"
+            "~~~\n\n"
+            "- Example:\n\n"
+            "    ```md\n"
+            "    - **Status:** Ignored in list fence\n"
+            "    ```\n\n"
+            "<!--\n"
+            "- **Status:** Ignored in html comment\n"
+            "-->\n"
+        ),
+    )
+
+    reports = inspect_work_dir(tmp_path)
+    assert len(reports) == 1
+    assert reports[0].status == "PENDING"
+    assert reports[0].issues == ()
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        "Inline `<!--` here\n",
+        "<!-->\n",
+        "<!--->\n",
+        "<!--\n```sh\necho hi\n-->\n",
+    ],
+)
+def test_doctor_work_still_catches_status_after_edge_comments(
+    tmp_path: Path,
+    prefix: str,
+) -> None:
+    _git_init_and_commit(tmp_path)
+    _write_plan(
+        tmp_path,
+        "v0-1/exposed-status",
+        body=f"# Plan\n\n{prefix}- **Status:** Active\n",
+    )
+
+    reports = inspect_work_dir(tmp_path)
+    assert len(reports) == 1
+    assert any(issue[0] == "plan-has-status" for issue in reports[0].issues)

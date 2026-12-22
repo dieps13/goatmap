@@ -26,7 +26,8 @@ _NORMATIVE_ROOT_FILES = frozenset({"AGENTS.md", "RULES.md", "README.md"})
 _REQUIRED_SPEC_SECTIONS = ("Scope", "Acceptance Criteria")
 _REQUIRED_ADR_SECTIONS = ("Decision",)
 
-_OPEN_FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_FENCE_MARKER_RE = re.compile(r"(`{3,}|~{3,})")
+_LIST_ITEM_RE = re.compile(r"^( *)((?:[-*+]|\d+[.)])\s+)")
 _ATX_HEADING_RE = re.compile(r"^ {0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$")
 _ATX_H2_RE = re.compile(r"^ {0,3}##\s+(.+?)(?:\s+#+)?\s*$")
 _INLINE_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
@@ -48,35 +49,148 @@ def _normalize_dir(value: str | None) -> str | None:
     return normalized or None
 
 
-def _strip_fenced_code(text: str) -> list[str]:
-    """Replace fenced code block lines with empty strings to preserve line numbers."""
+def _expand_leading_tabs(line: str) -> tuple[int, int]:
+    """Return (visual_indent_col, raw_prefix_len) expanding leading tabs to 4-space stops."""
+    col = 0
+    idx = 0
+    while idx < len(line):
+        ch = line[idx]
+        if ch == " ":
+            col += 1
+            idx += 1
+        elif ch == "\t":
+            col += 4 - (col % 4)
+            idx += 1
+        else:
+            break
+    return col, idx
+
+
+def _strip_comments_on_line(line: str, in_comment: bool) -> tuple[str, bool]:
+    """Replace HTML comment spans on one non-fenced line with spaces; respect inline code."""
+    if not in_comment and "<!--" not in line:
+        return line, False
     out: list[str] = []
+    pos = 0
+    length = len(line)
+    while pos < length:
+        if in_comment:
+            end = line.find("-->", pos)
+            if end == -1:
+                out.append(" " * (length - pos))
+                pos = length
+            else:
+                out.append(" " * (end + 3 - pos))
+                pos = end + 3
+                in_comment = False
+            continue
+        if line[pos] == "`" and not _is_escaped(line, pos):
+            run_end = pos
+            while run_end < length and line[run_end] == "`":
+                run_end += 1
+            tick_len = run_end - pos
+            close = _find_closing_backticks(line, run_end, tick_len)
+            if close == -1:
+                out.append(line[pos:run_end])
+                pos = run_end
+            else:
+                out.append(line[pos : close + tick_len])
+                pos = close + tick_len
+            continue
+        if line.startswith("<!-->", pos):
+            out.append("     ")
+            pos += 5
+            continue
+        if line.startswith("<!--->", pos):
+            out.append("      ")
+            pos += 6
+            continue
+        if line.startswith("<!--", pos):
+            end = line.find("-->", pos + 4)
+            if end == -1:
+                out.append(" " * (length - pos))
+                pos = length
+                in_comment = True
+            else:
+                out.append(" " * (end + 3 - pos))
+                pos = end + 3
+            continue
+        out.append(line[pos])
+        pos += 1
+    return "".join(out), in_comment
+
+
+def _scan_markdown_lines(text: str) -> tuple[list[str], int | None]:
+    """Strip fenced code blocks and HTML comments in one pass; report unclosed fence line."""
+    cleaned: list[str] = []
+    list_indents: list[int] = []
     fence_char: str | None = None
     fence_len = 0
+    fence_indent = 0
+    fence_open_line: int | None = None
+    in_comment = False
 
-    for line in text.splitlines():
-        if fence_char is None:
-            match = _OPEN_FENCE_RE.match(line)
-            if match is not None:
-                marker = match.group(1)
-                if marker[0] != "`" or "`" not in line[match.end() :]:
-                    fence_char = marker[0]
-                    fence_len = len(marker)
-                    out.append("")
-                    continue
-            out.append(line)
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        if fence_char is not None:
+            leading_col, prefix_len = _expand_leading_tabs(line)
+            if fence_indent <= leading_col <= fence_indent + 3:
+                tail = line[prefix_len:]
+                run_len = len(tail) - len(tail.lstrip(fence_char))
+                if run_len >= fence_len and tail[run_len:].strip() == "":
+                    fence_char = None
+                    fence_len = 0
+                    fence_indent = 0
+                    fence_open_line = None
+            cleaned.append("")
             continue
 
-        stripped = line.lstrip(" ")
-        leading_spaces = len(line) - len(stripped)
-        if leading_spaces <= 3:
-            run_len = len(stripped) - len(stripped.lstrip(fence_char))
-            if run_len >= fence_len and stripped[run_len:].strip() == "":
-                fence_char = None
-                fence_len = 0
-        out.append("")
+        if in_comment:
+            sanitized, in_comment = _strip_comments_on_line(line, True)
+            cleaned.append(sanitized)
+            continue
 
-    return out
+        if line.strip() == "":
+            cleaned.append(line)
+            continue
+
+        leading_col, prefix_len = _expand_leading_tabs(line)
+        list_match = _LIST_ITEM_RE.match(line)
+        if list_match is not None:
+            while list_indents and leading_col < list_indents[-1]:
+                list_indents.pop()
+            base_indent = list_indents[-1] if list_indents else 0
+            if leading_col <= base_indent + 3:
+                list_indents.append(len(list_match.group(0)))
+            sanitized, in_comment = _strip_comments_on_line(line, False)
+            cleaned.append(sanitized)
+            continue
+
+        while list_indents and leading_col < list_indents[-1]:
+            list_indents.pop()
+        base_indent = list_indents[-1] if list_indents else 0
+        if leading_col <= base_indent + 3:
+            fence_match = _FENCE_MARKER_RE.match(line[prefix_len:])
+            if fence_match is not None:
+                marker = fence_match.group(1)
+                rest = line[prefix_len + fence_match.end() :]
+                if marker[0] != "`" or "`" not in rest:
+                    fence_char = marker[0]
+                    fence_len = len(marker)
+                    fence_indent = leading_col
+                    fence_open_line = line_no
+                    cleaned.append("")
+                    continue
+        sanitized, in_comment = _strip_comments_on_line(line, False)
+        cleaned.append(sanitized)
+
+    unclosed = fence_open_line if fence_char is not None else None
+    return cleaned, unclosed
+
+
+def _strip_fenced_code(text: str) -> list[str]:
+    """Replace fenced code blocks and HTML comments with blank/space text preserving lines."""
+    lines, _ = _scan_markdown_lines(text)
+    return lines
 
 
 def _is_escaped(text: str, index: int) -> bool:
@@ -471,15 +585,28 @@ def run_doc_check(repo_root: Path, config: VibeConfig) -> GateResult:
         open_rfc_dir = f"{rfcs_dir}/open" if rfcs_dir is not None else None
 
         stripped_by_rel: dict[str, list[str]] = {}
+        unclosed_by_rel: dict[str, int | None] = {}
         slug_cache: dict[str, set[str]] = {}
         for rel, text in docs.items():
-            non_fenced = _strip_fenced_code(text)
+            non_fenced, unclosed_line = _scan_markdown_lines(text)
             stripped_by_rel[rel] = non_fenced
+            unclosed_by_rel[rel] = unclosed_line
             slug_cache[rel] = _extract_heading_slugs(non_fenced)
 
         findings: list[Finding] = []
         for rel in sorted(docs):
             non_fenced = stripped_by_rel[rel]
+            unclosed_line = unclosed_by_rel[rel]
+            if unclosed_line is not None:
+                findings.append(
+                    Finding(
+                        path=rel,
+                        line=unclosed_line,
+                        rule="unclosed-fence",
+                        message="Unclosed fenced code block detected",
+                        fix="Close the fenced code block with a matching fence marker",
+                    )
+                )
             _check_links_and_anchors(
                 safe_root=safe_root,
                 rel=rel,

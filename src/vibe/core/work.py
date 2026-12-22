@@ -12,7 +12,8 @@ from vibe.core.models import STATE_DIR, ConfigError, GitError
 WORK_DIR = "work"
 WorkItemStatus = Literal["PENDING", "IN_PROGRESS", "STALE", "DONE"]
 
-_FENCE_BLOCK_RE = re.compile(r"```.*?```", re.DOTALL)
+_FENCE_MARKER_RE = re.compile(r"(`{3,}|~{3,})")
+_LIST_ITEM_RE = re.compile(r"^( *)((?:[-*+]|\d+[.)])\s+)")
 _PLAN_STATUS_RE = re.compile(r"^\s*-\s*\*\*Status:\*\*", re.IGNORECASE | re.MULTILINE)
 _RUN_HEADER_RE = re.compile(
     r"^\s*-\s*\*\*(Plan|Plan-SHA|Member|Actor|Result|Commit|Checks):\*\*\s*(.+?)\s*$",
@@ -47,6 +48,164 @@ class WorkItemReport:
     latest_actor: str | None
     latest_commit: str | None
     issues: tuple[tuple[str, str, str], ...] = ()
+
+
+def _expand_leading_tabs(line: str) -> tuple[int, int]:
+    """Return (visual_indent_col, raw_prefix_len) expanding leading tabs to 4-space stops."""
+    col = 0
+    idx = 0
+    while idx < len(line):
+        ch = line[idx]
+        if ch == " ":
+            col += 1
+            idx += 1
+        elif ch == "\t":
+            col += 4 - (col % 4)
+            idx += 1
+        else:
+            break
+    return col, idx
+
+
+def _is_escaped(text: str, index: int) -> bool:
+    backslashes = 0
+    pos = index - 1
+    while pos >= 0 and text[pos] == "\\":
+        backslashes += 1
+        pos -= 1
+    return backslashes % 2 == 1
+
+
+def _find_closing_backticks(line: str, start: int, tick_len: int) -> int:
+    pos = start
+    length = len(line)
+    while pos < length:
+        if line[pos] != "`":
+            pos += 1
+            continue
+        end = pos
+        while end < length and line[end] == "`":
+            end += 1
+        if end - pos == tick_len:
+            return pos
+        pos = end
+    return -1
+
+
+def _strip_comments_on_line(line: str, in_comment: bool) -> tuple[str, bool]:
+    """Replace HTML comment spans on one non-fenced line with spaces; respect inline code."""
+    if not in_comment and "<!--" not in line:
+        return line, False
+    out: list[str] = []
+    pos = 0
+    length = len(line)
+    while pos < length:
+        if in_comment:
+            end = line.find("-->", pos)
+            if end == -1:
+                out.append(" " * (length - pos))
+                pos = length
+            else:
+                out.append(" " * (end + 3 - pos))
+                pos = end + 3
+                in_comment = False
+            continue
+        if line[pos] == "`" and not _is_escaped(line, pos):
+            run_end = pos
+            while run_end < length and line[run_end] == "`":
+                run_end += 1
+            tick_len = run_end - pos
+            close = _find_closing_backticks(line, run_end, tick_len)
+            if close == -1:
+                out.append(line[pos:run_end])
+                pos = run_end
+            else:
+                out.append(line[pos : close + tick_len])
+                pos = close + tick_len
+            continue
+        if line.startswith("<!-->", pos):
+            out.append("     ")
+            pos += 5
+            continue
+        if line.startswith("<!--->", pos):
+            out.append("      ")
+            pos += 6
+            continue
+        if line.startswith("<!--", pos):
+            end = line.find("-->", pos + 4)
+            if end == -1:
+                out.append(" " * (length - pos))
+                pos = length
+                in_comment = True
+            else:
+                out.append(" " * (end + 3 - pos))
+                pos = end + 3
+            continue
+        out.append(line[pos])
+        pos += 1
+    return "".join(out), in_comment
+
+
+def _strip_markdown_fences_and_comments(text: str) -> str:
+    """Strip fenced code blocks (including tilde, tab, and list-indented) and HTML comments."""
+    cleaned: list[str] = []
+    list_indents: list[int] = []
+    fence_char: str | None = None
+    fence_len = 0
+    fence_indent = 0
+    in_comment = False
+
+    for line in text.splitlines():
+        if fence_char is not None:
+            leading_col, prefix_len = _expand_leading_tabs(line)
+            if fence_indent <= leading_col <= fence_indent + 3:
+                tail = line[prefix_len:]
+                run_len = len(tail) - len(tail.lstrip(fence_char))
+                if run_len >= fence_len and tail[run_len:].strip() == "":
+                    fence_char = None
+                    fence_len = 0
+                    fence_indent = 0
+            cleaned.append("")
+            continue
+
+        if in_comment:
+            sanitized, in_comment = _strip_comments_on_line(line, True)
+            cleaned.append(sanitized)
+            continue
+
+        if line.strip() == "":
+            cleaned.append(line)
+            continue
+
+        leading_col, prefix_len = _expand_leading_tabs(line)
+        list_match = _LIST_ITEM_RE.match(line)
+        if list_match is not None:
+            while list_indents and leading_col < list_indents[-1]:
+                list_indents.pop()
+            base_indent = list_indents[-1] if list_indents else 0
+            if leading_col <= base_indent + 3:
+                list_indents.append(len(list_match.group(0)))
+            sanitized, in_comment = _strip_comments_on_line(line, False)
+            cleaned.append(sanitized)
+            continue
+
+        while list_indents and leading_col < list_indents[-1]:
+            list_indents.pop()
+        base_indent = list_indents[-1] if list_indents else 0
+        if leading_col <= base_indent + 3:
+            fence_match = _FENCE_MARKER_RE.match(line[prefix_len:])
+            if fence_match is not None:
+                marker = fence_match.group(1)
+                rest = line[prefix_len + fence_match.end() :]
+                if marker[0] != "`" or "`" not in rest:
+                    fence_char = marker[0]
+                    fence_len = len(marker)
+                    fence_indent = leading_col
+                    cleaned.append("")
+                    continue
+        sanitized, in_comment = _strip_comments_on_line(line, False)
+        cleaned.append(sanitized)
+    return "\n".join(cleaned)
 
 
 def _iter_plan_paths(safe_root: Path, directory: Path) -> list[Path]:
@@ -110,7 +269,7 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
         plan_sha = sha256_file(plan_path, root=safe_root)[:8]
         issues: list[tuple[str, str, str]] = []
 
-        stripped = _FENCE_BLOCK_RE.sub("", plan_text)
+        stripped = _strip_markdown_fences_and_comments(plan_text)
         if _PLAN_STATUS_RE.search(stripped):
             issues.append(
                 (

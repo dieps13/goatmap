@@ -1,5 +1,6 @@
 """Unit tests for vibe.gates.external_commands."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -36,37 +37,73 @@ def test_run_external_commands_stage_filtering_and_shell_false(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     calls: list[tuple[list[str], bool]] = []
-    real_run = subprocess.run
+    real_popen = subprocess.Popen
 
-    def spy_run(
-        cmd: list[str],
-        *,
-        cwd: Path,
-        shell: bool,
-        stdin: int,
-        capture_output: bool,
-        text: bool,
-        encoding: str,
-        errors: str,
-        timeout: float,
-        check: bool,
-    ) -> subprocess.CompletedProcess[str]:
-        assert stdin == subprocess.DEVNULL
-        calls.append((list(cmd), shell))
-        return real_run(
-            cmd,
-            cwd=cwd,
-            shell=shell,
-            stdin=stdin,
-            capture_output=capture_output,
-            text=text,
-            encoding=encoding,
-            errors=errors,
-            timeout=timeout,
-            check=check,
-        )
+    class SpyPopen:
+        def __init__(
+            self,
+            cmd: list[str],
+            *,
+            cwd: Path,
+            env: dict[str, str],
+            shell: bool,
+            stdin: int,
+            stdout: int,
+            stderr: int,
+            text: bool,
+            encoding: str,
+            errors: str,
+            creationflags: int = 0,
+            start_new_session: bool = False,
+        ) -> None:
+            assert stdin == subprocess.DEVNULL
+            assert "PYTEST_CURRENT_TEST" not in env
+            calls.append((list(cmd), shell))
+            if sys.platform == "win32":
+                self._proc = real_popen(
+                    cmd,
+                    cwd=cwd,
+                    env=env,
+                    shell=shell,
+                    stdin=stdin,
+                    stdout=stdout,
+                    stderr=stderr,
+                    text=text,
+                    encoding=encoding,
+                    errors=errors,
+                    creationflags=creationflags,
+                )
+            else:
+                self._proc = real_popen(
+                    cmd,
+                    cwd=cwd,
+                    env=env,
+                    shell=shell,
+                    stdin=stdin,
+                    stdout=stdout,
+                    stderr=stderr,
+                    text=text,
+                    encoding=encoding,
+                    errors=errors,
+                    start_new_session=start_new_session,
+                )
 
-    monkeypatch.setattr(subprocess, "run", spy_run)
+        @property
+        def pid(self) -> int:
+            return self._proc.pid
+
+        @property
+        def returncode(self) -> int:
+            return self._proc.returncode
+
+        def communicate(self, timeout: float | None = None) -> tuple[str, str]:
+            return self._proc.communicate(timeout=timeout)
+
+        def kill(self) -> None:
+            self._proc.kill()
+
+    monkeypatch.setenv("PYTEST_CURRENT_TEST", "dummy::test")
+    monkeypatch.setattr(subprocess, "Popen", SpyPopen)
     cfg = _make_config(
         fast=(CommandSpec("fast-cmd", (sys.executable, "-c", "raise SystemExit(0)")),),
         full=(CommandSpec("full-cmd", (sys.executable, "-c", "raise SystemExit(0)")),),
@@ -103,6 +140,21 @@ def test_run_external_command_exit_one_fails_and_truncates_output(tmp_path: Path
     assert res_stdout.status == "fail"
     assert res_stdout.findings[0].message == "violation detail"
 
+    ctrl_script = (
+        "import sys; sys.stderr.write('\\x1b[31merr\\x07\\x9b31m\\r\\n'); raise SystemExit(1)"
+    )
+    res_ctrl = run_external_command(
+        tmp_path,
+        CommandSpec("fail-ctrl", (sys.executable, "-c", ctrl_script)),
+    )
+    assert res_ctrl.status == "fail"
+    msg = res_ctrl.findings[0].message
+    assert "\x1b" not in msg
+    assert "\x07" not in msg
+    assert "\x9b" not in msg
+    assert "\r" not in msg
+    assert "\n" not in msg
+
 
 def test_run_external_command_error_cases(
     tmp_path: Path,
@@ -133,7 +185,7 @@ def test_run_external_command_error_cases(
     def raise_os_error(*_args: object, **_kwargs: object) -> object:
         raise OSError("permission denied")
 
-    monkeypatch.setattr(subprocess, "run", raise_os_error)
+    monkeypatch.setattr(subprocess, "Popen", raise_os_error)
     os_err = run_external_command(
         tmp_path,
         CommandSpec("os-err", (sys.executable, "--version")),
@@ -156,3 +208,59 @@ def test_run_external_command_error_cases(
     )
     assert sym_err.status == "error"
     assert sym_err.findings[0].rule == "command-error"
+
+
+def test_run_external_command_strips_pytest_env_in_real_child(tmp_path: Path) -> None:
+    assert "PYTEST_CURRENT_TEST" in os.environ
+    script = (
+        "import os, sys; "
+        "sys.exit(1 if 'PYTEST_CURRENT_TEST' in os.environ else 0)"
+    )
+    res = run_external_command(
+        tmp_path,
+        CommandSpec("env-check", (sys.executable, "-c", script)),
+    )
+    assert res.status == "pass"
+
+
+def _pid_is_alive(pid: int) -> bool:
+    if sys.platform == "win32":
+        proc = subprocess.run(
+            ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
+            shell=False,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=5.0,
+            check=False,
+        )
+        return str(pid) in proc.stdout
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def test_run_external_command_timeout_kills_child_process_tree(tmp_path: Path) -> None:
+    pid_file = tmp_path / "child.pid"
+    parent_script = (
+        "import pathlib, subprocess, sys, time; "
+        f"p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+        f"pathlib.Path({str(pid_file)!r}).write_text(str(p.pid), encoding='utf-8'); "
+        "time.sleep(30)"
+    )
+    res = run_external_command(
+        tmp_path,
+        CommandSpec("tree-slow", (sys.executable, "-c", parent_script)),
+        timeout=0.8,
+    )
+    assert res.status == "error"
+    assert res.findings[0].rule == "command-timeout"
+    assert pid_file.is_file()
+    child_pid = int(pid_file.read_text(encoding="utf-8").strip())
+    assert not _pid_is_alive(child_pid)

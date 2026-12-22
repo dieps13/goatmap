@@ -336,3 +336,25 @@ def test_init_manifest_invalid_path_fails_before_writes(
     assert "[ERR]" in err
     assert not (tmp_path / "AGENTS.md").exists()
     assert not (tmp_path / CONFIG_FILENAME).exists()
+
+
+def test_init_refuses_home_and_filesystem_root(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fs_root = Path(tmp_path.anchor)
+    assert main(["init", "-C", str(fs_root)]) == 2
+    err_root = capsys.readouterr().err
+    assert "[ERR]" in err_root
+    assert "home or filesystem root" in err_root
+
+    def _fake_home() -> Path:
+        return tmp_path
+
+    monkeypatch.setattr(Path, "home", _fake_home)
+    assert main(["init", "-C", str(tmp_path)]) == 2
+    err_home = capsys.readouterr().err
+    assert "[ERR]" in err_home
+    assert "home or filesystem root" in err_home
+    assert list(tmp_path.iterdir()) == []

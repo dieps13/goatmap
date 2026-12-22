@@ -202,3 +202,36 @@ def test_configure_stdio_handles_cp1252_utf8_output(
 
     assert raw_out.getvalue().decode("utf-8").replace("\r\n", "\n") == sample_out
     assert raw_err.getvalue().decode("utf-8").replace("\r\n", "\n") == sample_err
+
+
+def test_formatters_strip_control_chars_and_newlines() -> None:
+    from vibe.cli.formatters import format_check_text, format_doctor_text, format_error_text
+    from vibe.core import ExitCode, Finding, GateResult
+
+    err_line = format_error_text("boom\nSUMMARY: PASS\r\x1b[31m", fix="fix\nit")
+    assert "\n" not in err_line
+    assert "\r" not in err_line
+    assert "\x1b" not in err_line
+
+    evil = GateResult(
+        id="cmd",
+        status="fail",
+        duration_ms=1,
+        findings=(
+            Finding(
+                path="a.py\n::error",
+                line=1,
+                rule="bad\trule",
+                message="line1\nSUMMARY: PASS\x07",
+                fix="run\nit",
+            ),
+        ),
+    )
+    check_lines = format_check_text([evil], ExitCode.FAIL).splitlines()
+    assert len(check_lines) == 2
+    assert check_lines[1].startswith("SUMMARY: FAIL")
+    assert "\x07" not in check_lines[0]
+
+    doc_lines = format_doctor_text([evil], ExitCode.FAIL).splitlines()
+    assert len(doc_lines) == 2
+    assert doc_lines[1].startswith("SUMMARY: FAIL")

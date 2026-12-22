@@ -21,6 +21,9 @@ _BINARY_PROBE_BYTES = 8192
 _UTF8_BOM = b"\xef\xbb\xbf"
 _PROSE_SUFFIXES = frozenset({".md", ".txt", ".rst"})
 _PYTHON_SUFFIXES = frozenset({".py", ".pyi"})
+_JS_TS_SUFFIXES = frozenset({".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"})
+_GO_SUFFIXES = frozenset({".go"})
+_RUST_SUFFIXES = frozenset({".rs"})
 _OCTAL_DIGITS = frozenset("01234567")
 _SIMPLE_GIT_ESCAPES: dict[str, int] = {
     "a": 0x07,
@@ -37,6 +40,12 @@ _SIMPLE_GIT_ESCAPES: dict[str, int] = {
 _HUNK_HEADER_RE = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 _TEST_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+test_\w+\s*\(")
 _ASSERT_LINE_RE = re.compile(r"^\s*assert\b")
+_JS_TEST_DEF_RE = re.compile(r"^\s*(?:it|test)\s*\(")
+_JS_ASSERT_LINE_RE = re.compile(r"\b(?:expect|assert)\s*[.(]")
+_GO_TEST_DEF_RE = re.compile(r"^\s*func\s+Test\w+\s*\(")
+_GO_ASSERT_LINE_RE = re.compile(r"\b(?:t\.(?:Error|Fatal|Fail)|assert\.|require\.)")
+_RUST_TEST_DEF_RE = re.compile(r"^\s*#\[(?:tokio::)?test\]")
+_RUST_ASSERT_LINE_RE = re.compile(r"\bassert(?:_eq|_ne)?!\s*\(")
 
 # Pattern fragments avoid matching this module during self-hosted floor-guard runs.
 _PY_SUPPRESSION_PATTERNS: tuple[re.Pattern[str], ...] = (
@@ -46,6 +55,25 @@ _PY_SUPPRESSION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bpytest\.mark\." + "sk" + r"ip\b"),
     re.compile(r"\bpytest\.mark\." + "xf" + r"ail\b"),
 )
+_JS_SUPPRESSION_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bes" + "lint-dis" + r"able\b", re.IGNORECASE),
+    re.compile(r"@" + "ts-ig" + r"nore\b", re.IGNORECASE),
+    re.compile(r"@" + "ts-no" + r"check\b", re.IGNORECASE),
+    re.compile(r"@" + "ts-ex" + r"pect-error\b", re.IGNORECASE),
+    re.compile(r"\b(?:istan" + r"bul|c8|v8)\s+ig" + r"nore\b", re.IGNORECASE),
+)
+_JS_TEST_SUPPRESSION_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\.(?:sk" + "ip|to" + r"do)\s*\("),
+    re.compile(r"\bx(?:it|test|describe)\s*\("),
+)
+_GO_SUPPRESSION_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"//\s*no" + r"lint\b", re.IGNORECASE),
+    re.compile(r"\bt\.Sk" + r"ip(?:f|Now)?\s*\("),
+)
+_RUST_SUPPRESSION_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"#!?\[al" + r"low\("),
+    re.compile(r"#\[ig" + r"nore(?:\s*=|\])"),
+)
 _COMMON_SUPPRESSION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bno" + r"semgrep\b", re.IGNORECASE),
     re.compile(r"\bgit" + "leaks" + r":\s*al" + r"low\b", re.IGNORECASE),
@@ -53,6 +81,16 @@ _COMMON_SUPPRESSION_PATTERNS: tuple[re.Pattern[str], ...] = (
 _PY_EVASION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\braise\s+" + "Not" + "Implemented" + r"Error\b"),
     re.compile(r"^\s*except(?:\s+[^:]+)?:\s*" + "pa" + r"ss\s*(?:#.*)?$"),
+)
+_JS_EVASION_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bthrow\s+new\s+Error\([^)]*not\s+" + r"implemented", re.IGNORECASE),
+    re.compile(r"\bca" + r"tch\s*(?:\([^)]*\))?\s*\{\s*\}"),
+)
+_GO_EVASION_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bpa" + r"nic\s*\(\s*[\"'`].*not\s+" + r"implemented", re.IGNORECASE),
+)
+_RUST_EVASION_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\b(?:un" + "implemented|to" + r"do)!\s*\("),
 )
 _EXCEPT_HEADER_RE = re.compile(r"^\s*except(?:\s+[^:]+)?:\s*(?:#.*)?$")
 _PASS_LINE_RE = re.compile(r"^\s*" + "pa" + r"ss\s*(?:#.*)?$")
@@ -225,18 +263,68 @@ def _is_skipped_prose_or_config(rel: str) -> bool:
     return rel.lower() == "vibe.toml" or posix.suffix.lower() in _PROSE_SUFFIXES
 
 
-def _is_python_file(rel: str) -> bool:
-    return PurePosixPath(rel).suffix.lower() in _PYTHON_SUFFIXES
+def _source_language(rel: str) -> str | None:
+    suffix = PurePosixPath(rel).suffix.lower()
+    if suffix in _PYTHON_SUFFIXES:
+        return "python"
+    if suffix in _JS_TS_SUFFIXES:
+        return "js"
+    if suffix in _GO_SUFFIXES:
+        return "go"
+    if suffix in _RUST_SUFFIXES:
+        return "rust"
+    return None
 
 
 def _is_test_file(rel: str) -> bool:
     posix = PurePosixPath(rel)
-    name = posix.name
-    return (
-        (rel.startswith("tests/") and name.endswith(".py"))
-        or (name.startswith("test_") and name.endswith(".py"))
-        or name.endswith("_test.py")
-    )
+    name_lower = posix.name.lower()
+    suffix = posix.suffix.lower()
+    if suffix == ".py":
+        return (
+            rel.startswith("tests/")
+            or name_lower.startswith("test_")
+            or name_lower.endswith("_test.py")
+        )
+    if suffix in _JS_TS_SUFFIXES:
+        return (
+            ".test." in name_lower
+            or ".spec." in name_lower
+            or "__tests__" in posix.parts
+        )
+    if suffix in _GO_SUFFIXES:
+        return name_lower.endswith("_test.go")
+    if suffix in _RUST_SUFFIXES:
+        # Rust unit tests commonly live inline inside src/*.rs under #[cfg(test)].
+        return True
+    return False
+
+
+def _lang_patterns(
+    lang: str | None,
+) -> tuple[tuple[re.Pattern[str], ...], tuple[re.Pattern[str], ...]]:
+    if lang == "python":
+        return _PY_SUPPRESSION_PATTERNS, _PY_EVASION_PATTERNS
+    if lang == "js":
+        return _JS_SUPPRESSION_PATTERNS, _JS_EVASION_PATTERNS
+    if lang == "go":
+        return _GO_SUPPRESSION_PATTERNS, _GO_EVASION_PATTERNS
+    if lang == "rust":
+        return _RUST_SUPPRESSION_PATTERNS, _RUST_EVASION_PATTERNS
+    return (), ()
+
+
+def _test_floor_patterns(rel: str) -> tuple[re.Pattern[str], re.Pattern[str]] | None:
+    lang = _source_language(rel)
+    if lang == "python":
+        return _TEST_DEF_RE, _ASSERT_LINE_RE
+    if lang == "js":
+        return _JS_TEST_DEF_RE, _JS_ASSERT_LINE_RE
+    if lang == "go":
+        return _GO_TEST_DEF_RE, _GO_ASSERT_LINE_RE
+    if lang == "rust":
+        return _RUST_TEST_DEF_RE, _RUST_ASSERT_LINE_RE
+    return None
 
 
 def _scan_added_lines(
@@ -249,12 +337,17 @@ def _scan_added_lines(
         return []
 
     findings: list[Finding] = []
-    is_python = _is_python_file(rel)
+    lang = _source_language(rel)
+    lang_suppressions, lang_evasions = _lang_patterns(lang)
     ordered = sorted(lines, key=lambda item: item[0])
+    extra_test_suppressions = (
+        _JS_TEST_SUPPRESSION_PATTERNS if lang == "js" and _is_test_file(rel) else ()
+    )
     suppression_patterns = (
-        (*_PY_SUPPRESSION_PATTERNS, *_COMMON_SUPPRESSION_PATTERNS, *custom_patterns)
-        if is_python
-        else (*_COMMON_SUPPRESSION_PATTERNS, *custom_patterns)
+        *lang_suppressions,
+        *extra_test_suppressions,
+        *_COMMON_SUPPRESSION_PATTERNS,
+        *custom_patterns,
     )
 
     prev_line_no: int | None = None
@@ -270,10 +363,11 @@ def _scan_added_lines(
                     fix="Fix the underlying issue instead of suppressing the check",
                 )
             )
-        if is_python:
-            is_single_evasion = any(pattern.search(text) for pattern in _PY_EVASION_PATTERNS)
+        if lang_evasions:
+            is_single_evasion = any(pattern.search(text) for pattern in lang_evasions)
             is_multi_evasion = (
-                prev_line_no is not None
+                lang == "python"
+                and prev_line_no is not None
                 and line_no == prev_line_no + 1
                 and _EXCEPT_HEADER_RE.match(prev_text) is not None
                 and _PASS_LINE_RE.match(text) is not None
@@ -315,9 +409,13 @@ def _check_test_floor(
         removed_lines = removed[rel]
         if not removed_lines or not _is_test_file(rel):
             continue
+        floor_res = _test_floor_patterns(rel)
+        if floor_res is None:
+            continue
+        test_def_re, assert_re = floor_res
         added_texts = [text for _, text in added.get(rel, ())]
-        removed_tests = sum(1 for line in removed_lines if _TEST_DEF_RE.match(line))
-        added_tests = sum(1 for line in added_texts if _TEST_DEF_RE.match(line))
+        removed_tests = sum(1 for line in removed_lines if test_def_re.match(line))
+        added_tests = sum(1 for line in added_texts if test_def_re.match(line))
         if added_tests < removed_tests:
             findings.append(
                 Finding(
@@ -328,8 +426,8 @@ def _check_test_floor(
                     fix="Restore removed test function or replace with equivalent coverage",
                 )
             )
-        removed_asserts = sum(1 for line in removed_lines if _ASSERT_LINE_RE.match(line))
-        added_asserts = sum(1 for line in added_texts if _ASSERT_LINE_RE.match(line))
+        removed_asserts = sum(1 for line in removed_lines if assert_re.search(line))
+        added_asserts = sum(1 for line in added_texts if assert_re.search(line))
         if added_asserts < removed_asserts:
             findings.append(
                 Finding(

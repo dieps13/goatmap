@@ -12,7 +12,11 @@ from pathlib import Path
 
 from vibe.core.models import FENCE_END, FENCE_START, SafetyError
 
-_IO_REPARSE_TAG_MOUNT_POINT = 0xA0000003
+_DISALLOWED_REPARSE_TAGS = frozenset({
+    0xA0000003,  # IO_REPARSE_TAG_MOUNT_POINT (junction)
+    0xA000000C,  # IO_REPARSE_TAG_SYMLINK
+    0xA000001D,  # IO_REPARSE_TAG_LX_SYMLINK (WSL symlink)
+})
 _DISALLOWED_BOMS: tuple[tuple[bytes, str], ...] = (
     (codecs.BOM_UTF32_LE, "UTF-32 LE"),
     (codecs.BOM_UTF32_BE, "UTF-32 BE"),
@@ -22,8 +26,8 @@ _DISALLOWED_BOMS: tuple[tuple[bytes, str], ...] = (
 _RETRYABLE_ERRNOS = frozenset({errno.EPERM, errno.EACCES, errno.EBUSY})
 
 
-def _is_reparse_junction(path: Path) -> bool:
-    """Return True if path is a Windows NTFS mount-point/junction reparse point."""
+def _is_disallowed_reparse_point(path: Path) -> bool:
+    """Return True if path is a Windows junction, NT symlink, or WSL symlink reparse point."""
     try:
         stat_result = os.lstat(path)
     except FileNotFoundError:
@@ -34,14 +38,31 @@ def _is_reparse_junction(path: Path) -> bool:
             fix="Check directory permissions and remove inaccessible links.",
         ) from exc
     reparse_tag: object = getattr(stat_result, "st_reparse_tag", 0)
-    return isinstance(reparse_tag, int) and reparse_tag == _IO_REPARSE_TAG_MOUNT_POINT
+    return isinstance(reparse_tag, int) and reparse_tag in _DISALLOWED_REPARSE_TAGS
 
 
 def _refuse_link(path: Path) -> None:
-    if path.is_symlink() or _is_reparse_junction(path):
+    if path.is_symlink() or _is_disallowed_reparse_point(path):
         raise SafetyError(
             f"Symlink or junction refused: {path}",
             fix="Replace symlinks or directory junctions with regular files or directories.",
+        )
+
+
+def _refuse_hardlink(path: Path) -> None:
+    try:
+        stat_result = os.lstat(path)
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise SafetyError(
+            f"Cannot inspect path metadata for {path}: {exc}",
+            fix="Check directory permissions and retry.",
+        ) from exc
+    if stat_result.st_nlink > 1:
+        raise SafetyError(
+            f"Hardlink refused: {path}",
+            fix="Replace hardlinked files with independent regular files before writing.",
         )
 
 
@@ -72,6 +93,15 @@ def ensure_within_root(root: Path, target: Path) -> Path:
                 fix="Use a path inside the repository root.",
             )
     else:
+        raw_target = str(target)
+        is_win_drive_relative = (
+            len(raw_target) >= 2 and raw_target[0].isalpha() and raw_target[1] == ":"
+        )
+        if target.drive or target.root or is_win_drive_relative:
+            raise SafetyError(
+                f"Drive-relative or rooted path refused: {target}",
+                fix="Use a clean relative path inside the repository root.",
+            )
         candidate_norm = os.path.normpath(str(resolved_root / target))
         if not _is_contained(candidate_norm, resolved_root_norm):
             raise SafetyError(
@@ -134,6 +164,7 @@ def atomic_write_text(
 ) -> None:
     """Atomically write UTF-8 text in target directory with Windows EPERM/EBUSY retry."""
     safe_path = _resolve_checked_path(path, root)
+    _refuse_hardlink(safe_path)
     try:
         safe_path.parent.mkdir(parents=True, exist_ok=True)
     except OSError as exc:

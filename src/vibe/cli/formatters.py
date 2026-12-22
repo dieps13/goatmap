@@ -2,10 +2,17 @@
 
 import io
 import json
+import re
 import sys
 from collections.abc import Sequence
 
 from vibe.core import CLI_NAME, STATUS_TAGS, ExitCode, GateResult
+
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
+
+
+def _sanitize_line(text: str) -> str:
+    return _CONTROL_CHARS_RE.sub(" ", text).strip()
 
 
 def configure_stdio() -> None:
@@ -20,9 +27,9 @@ def configure_stdio() -> None:
 
 def format_error_text(message: str, *, fix: str | None = None) -> str:
     """Format a concise ASCII-tagged error line without stack traces."""
-    parts = [f"{STATUS_TAGS['error']} {message}"]
+    parts = [f"{STATUS_TAGS['error']} {_sanitize_line(message)}"]
     if fix:
-        parts.append(f"fix: {fix}")
+        parts.append(f"fix: {_sanitize_line(fix)}")
     parts.append(f"run '{CLI_NAME} --help'")
     return " | ".join(parts)
 
@@ -37,8 +44,8 @@ def format_doctor_text(results: Sequence[GateResult], exit_code: ExitCode) -> st
             continue
         if result.findings:
             for finding in result.findings:
-                suffix = f" | fix: {finding.fix}" if finding.fix else ""
-                lines.append(f"{tag} {result.id}: {finding.message}{suffix}")
+                suffix = f" | fix: {_sanitize_line(finding.fix)}" if finding.fix else ""
+                lines.append(f"{tag} {result.id}: {_sanitize_line(finding.message)}{suffix}")
         else:
             lines.append(f"{tag} {result.id}")
 
@@ -66,14 +73,17 @@ def format_check_text(results: Sequence[GateResult], exit_code: ExitCode) -> str
             for finding in result.findings:
                 location = ""
                 if finding.path is not None:
+                    safe_path = _sanitize_line(finding.path)
                     location = (
-                        f" {finding.path}:{finding.line}"
+                        f" {safe_path}:{finding.line}"
                         if finding.line is not None
-                        else f" {finding.path}"
+                        else f" {safe_path}"
                     )
-                suffix = f" | fix: {finding.fix}" if finding.fix else ""
+                suffix = f" | fix: {_sanitize_line(finding.fix)}" if finding.fix else ""
+                safe_rule = _sanitize_line(finding.rule)
+                safe_msg = _sanitize_line(finding.message)
                 lines.append(
-                    f"{tag} {result.id}{location} | {finding.rule} ({finding.message}){suffix}"
+                    f"{tag} {result.id}{location} | {safe_rule} ({safe_msg}){suffix}"
                 )
         else:
             lines.append(f"{tag} {result.id}")

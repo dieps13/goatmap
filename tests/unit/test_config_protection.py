@@ -192,3 +192,22 @@ def test_config_protection_errors_on_non_git_directory(tmp_path: Path) -> None:
     assert finding.path is None
     assert finding.line is None
     assert finding.rule == "config-protection-error"
+
+
+@pytest.mark.parametrize("upper_name", ["VIBE.TOML", "Tach.toml"])
+def test_config_protection_matches_case_insensitively(
+    tmp_path: Path,
+    upper_name: str,
+) -> None:
+    _init_repo(tmp_path)
+    (tmp_path / upper_name).write_text("version = 1\n", encoding="utf-8")
+    _commit_all(tmp_path, "initial")
+
+    (tmp_path / upper_name).write_text("version = 2\n", encoding="utf-8")
+
+    result = run_config_protection(tmp_path, _config(("vibe.toml", "tach.toml")))
+
+    assert result.status == "fail"
+    assert len(result.findings) == 1
+    assert result.findings[0].path == upper_name
+    assert result.findings[0].rule == "protected-config-changed"

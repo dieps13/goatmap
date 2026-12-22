@@ -363,3 +363,138 @@ def test_floor_guard_handles_mnemonic_prefix_and_bare_cr(tmp_path: Path) -> None
     rules = {(f.path, f.rule) for f in result.findings}
     assert ("tests/test_helper.py", "reduced-assertions") in rules
     assert ("app.py", "new-suppression") in rules
+
+
+@pytest.mark.parametrize(
+    ("filename", "snippet", "expected_rule", "markers"),
+    [
+        (
+            "web.ts",
+            "const a = 1; // es" + "lint-dis" + "able\n",
+            "new-suppression",
+            ("es" + "lint", "const a"),
+        ),
+        (
+            "web.ts",
+            "// @" + "ts-ig" + "nore\nconst b = 2;\n",
+            "new-suppression",
+            ("ts-ig" + "nore", "const b"),
+        ),
+        (
+            "web.test.ts",
+            "it." + "sk" + "ip('later', () => { expect(1).toBe(1); });\n",
+            "new-suppression",
+            ("later",),
+        ),
+        (
+            "web.ts",
+            "try { work(); } ca" + "tch (err) {}\n",
+            "evasion-stub",
+            ("work()",),
+        ),
+        (
+            "svc.go",
+            "// no" + "lint\nfunc f() {}\n",
+            "new-suppression",
+            ("no" + "lint",),
+        ),
+        (
+            "svc.go",
+            'func f() { pa' + 'nic("not ' + 'implemented") }\n',
+            "evasion-stub",
+            ("not " + "implemented",),
+        ),
+        (
+            "lib.rs",
+            "#![al" + "low(dead_code)]\nfn f() {}\n",
+            "new-suppression",
+            ("dead_code",),
+        ),
+        (
+            "lib.rs",
+            "fn f() { un" + "implemented!(); }\n",
+            "evasion-stub",
+            ("un" + "implemented",),
+        ),
+    ],
+)
+def test_floor_guard_flags_js_go_rust_violations_and_redacts(
+    tmp_path: Path,
+    filename: str,
+    snippet: str,
+    expected_rule: str,
+    markers: tuple[str, ...],
+) -> None:
+    _init_repo_with_commit(tmp_path, {filename: "base\n"})
+    (tmp_path / filename).write_text(f"base\n{snippet}", encoding="utf-8")
+
+    result = run_floor_guard(tmp_path, _config())
+
+    assert result.status == "fail"
+    assert any(f.path == filename and f.rule == expected_rule for f in result.findings)
+    _assert_redacted(result.to_dict(), markers)
+
+
+def test_floor_guard_checks_js_go_rust_test_floor_and_clean_pass(tmp_path: Path) -> None:
+    _init_repo_with_commit(
+        tmp_path,
+        {
+            "app.test.ts": "test('adds', () => {\n  expect(1 + 1).toBe(2);\n});\n",
+            "app_test.go": "func TestAdd(t *testing.T) {\n\tt.Fatal(\"bad\")\n}\n",
+            "tests/app_test.rs": "#[test]\nfn adds() {\n    assert_eq!(1 + 1, 2);\n}\n",
+            "clean.ts": "export const ok = (x: number): number => x + 1;\n",
+            "clean.go": "package app\nfunc Ok(x int) int { return x + 1 }\n",
+            "clean.rs": "pub fn ok(x: i32) -> i32 { x + 1 }\n",
+        },
+    )
+    clean_result = run_floor_guard(tmp_path, _config())
+    assert clean_result.status == "pass"
+
+    (tmp_path / "app.test.ts").write_text("// emptied\n", encoding="utf-8")
+    (tmp_path / "app_test.go").write_text("package app\n", encoding="utf-8")
+    (tmp_path / "tests" / "app_test.rs").write_text("// emptied\n", encoding="utf-8")
+
+    result = run_floor_guard(tmp_path, _config())
+
+    assert result.status == "fail"
+    rules = {(f.path, f.rule) for f in result.findings}
+    assert ("app.test.ts", "deleted-test") in rules
+    assert ("app.test.ts", "reduced-assertions") in rules
+    assert ("app_test.go", "deleted-test") in rules
+    assert ("app_test.go", "reduced-assertions") in rules
+    assert ("tests/app_test.rs", "deleted-test") in rules
+    assert ("tests/app_test.rs", "reduced-assertions") in rules
+
+
+def test_floor_guard_avoids_js_prod_false_positives_and_catches_inline_rust_tests(
+    tmp_path: Path,
+) -> None:
+    _init_repo_with_commit(
+        tmp_path,
+        {
+            "src/query.ts": "export const run = (q: any) => q;\n",
+            "src/lib.rs": (
+                "#[cfg(test)]\n"
+                "mod tests {\n"
+                "    #[test]\n"
+                "    fn works() {\n"
+                "        assert_eq!(2, 2);\n"
+                "    }\n"
+                "}\n"
+            ),
+        },
+    )
+    (tmp_path / "src" / "query.ts").write_text(
+        "export const run = (q: any) => q.skip(10);\n"
+        "export const list = (a: any) => a.todo();\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "src" / "lib.rs").write_text("// removed inline test\n", encoding="utf-8")
+
+    result = run_floor_guard(tmp_path, _config())
+
+    assert result.status == "fail"
+    rules = {(f.path, f.rule) for f in result.findings}
+    assert all(path != "src/query.ts" for path, _ in rules)
+    assert ("src/lib.rs", "deleted-test") in rules
+    assert ("src/lib.rs", "reduced-assertions") in rules

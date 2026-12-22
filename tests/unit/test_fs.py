@@ -210,3 +210,58 @@ def test_resolve_executable_prefers_active_env_and_ignores_cwd_decoy(
     assert resolve_executable("") is None
     assert resolve_executable("   ") is None
     assert resolve_executable("definitely_missing_vibe_exe_xyz_999") is None
+
+
+def test_atomic_write_refuses_hardlinks(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / "shared.txt"
+    target.write_text("original", encoding="utf-8")
+    real_lstat = os.lstat
+
+    def fake_lstat(path: str | os.PathLike[str]) -> object:
+        if Path(path) == target:
+            return SimpleNamespace(st_nlink=2, st_reparse_tag=0)
+        return real_lstat(path)
+
+    monkeypatch.setattr(os, "lstat", fake_lstat)
+    with pytest.raises(SafetyError, match="Hardlink refused"):
+        atomic_write_text(target, "overwrite", root=tmp_path)
+
+
+@pytest.mark.parametrize(
+    "bad_path",
+    ["C:foo.txt", pytest.param("\\rooted.txt", marks=pytest.mark.skipif(
+        os.name != "nt", reason="Windows rooted backslash path"
+    ))],
+)
+def test_ensure_within_root_refuses_drive_relative_and_rooted_paths(
+    tmp_path: Path,
+    bad_path: str,
+) -> None:
+    with pytest.raises(SafetyError, match="Drive-relative or rooted path refused"):
+        ensure_within_root(tmp_path, Path(bad_path))
+
+
+def test_ensure_within_root_refuses_wsl_symlink_and_allows_cloud_placeholder(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    wsl_link = tmp_path / "wsl_link"
+    wsl_link.mkdir()
+    cloud_file = tmp_path / "cloud.txt"
+    cloud_file.write_text("ok", encoding="utf-8")
+    real_lstat = os.lstat
+
+    def fake_lstat(path: str | os.PathLike[str]) -> object:
+        if Path(path) == wsl_link:
+            return SimpleNamespace(st_nlink=1, st_reparse_tag=0xA000001D)
+        if Path(path) == cloud_file:
+            return SimpleNamespace(st_nlink=1, st_reparse_tag=0x9000001A)
+        return real_lstat(path)
+
+    monkeypatch.setattr(os, "lstat", fake_lstat)
+    with pytest.raises(SafetyError, match="Symlink or junction refused"):
+        ensure_within_root(tmp_path, wsl_link)
+    assert ensure_within_root(tmp_path, cloud_file) == cloud_file.resolve()

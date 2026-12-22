@@ -1,8 +1,12 @@
 """Language-agnostic external command runner for `[commands]` in vibe.toml."""
 
+import contextlib
 import os
+import re
 import shlex
+import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Literal
@@ -19,16 +23,49 @@ from vibe.core import (
 
 DEFAULT_COMMAND_TIMEOUT = 300.0
 _MAX_DETAIL_CHARS = 200
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
 
 
 def _elapsed_ms(started_at: float) -> int:
     return max(0, int((time.perf_counter() - started_at) * 1000))
 
 
+def _sanitize_output_text(text: str) -> str:
+    return _CONTROL_CHARS_RE.sub(" ", text).strip()
+
+
+def _child_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env.pop("PYTEST_CURRENT_TEST", None)
+    return env
+
+
+def _terminate_process_tree(proc: subprocess.Popen[str]) -> None:
+    if sys.platform == "win32":
+        system_root = os.environ.get("SystemRoot", r"C:\Windows")
+        taskkill = Path(system_root) / "System32" / "taskkill.exe"
+        taskkill_cmd = str(taskkill) if taskkill.is_file() else "taskkill"
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            subprocess.run(
+                [taskkill_cmd, "/PID", str(proc.pid), "/T", "/F"],
+                shell=False,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=5.0,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+                check=False,
+            )
+    else:
+        with contextlib.suppress(OSError):
+            os.killpg(proc.pid, signal.SIGKILL)
+    with contextlib.suppress(OSError):
+        proc.kill()
+
+
 def _first_output_line(stderr: str, stdout: str, *, default: str) -> str:
     for stream in (stderr, stdout):
         for line in stream.splitlines():
-            stripped = line.strip()
+            stripped = _sanitize_output_text(line)
             if stripped:
                 if len(stripped) > _MAX_DETAIL_CHARS:
                     return stripped[: _MAX_DETAIL_CHARS - 3] + "..."
@@ -97,36 +134,66 @@ def run_external_command(
         )
 
     try:
-        proc = subprocess.run(
-            [resolved, *spec.cmd[1:]],
-            cwd=safe_root,
-            shell=False,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return GateResult(
-            spec.id,
-            "error",
-            _elapsed_ms(started),
-            (
-                Finding(
-                    path=None,
-                    line=None,
-                    rule="command-timeout",
-                    message=f"Command '{spec.id}' timed out after {timeout}s",
-                    fix=(
-                        f"Optimize '{spec.id}' or verify it does not wait for "
-                        "interactive input"
+        cmd_argv = [resolved, *spec.cmd[1:]]
+        child_env = _child_env()
+        if sys.platform == "win32":
+            proc = subprocess.Popen(
+                cmd_argv,
+                cwd=safe_root,
+                env=child_env,
+                shell=False,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+            )
+        else:
+            proc = subprocess.Popen(
+                cmd_argv,
+                cwd=safe_root,
+                env=child_env,
+                shell=False,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                start_new_session=True,
+            )
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _terminate_process_tree(proc)
+            try:
+                proc.communicate(timeout=5.0)
+            except (subprocess.TimeoutExpired, OSError):
+                if proc.stdout is not None:
+                    with contextlib.suppress(OSError):
+                        proc.stdout.close()
+                if proc.stderr is not None:
+                    with contextlib.suppress(OSError):
+                        proc.stderr.close()
+            return GateResult(
+                spec.id,
+                "error",
+                _elapsed_ms(started),
+                (
+                    Finding(
+                        path=None,
+                        line=None,
+                        rule="command-timeout",
+                        message=f"Command '{spec.id}' timed out after {timeout}s",
+                        fix=(
+                            f"Optimize '{spec.id}' or verify it does not wait for "
+                            "interactive input"
+                        ),
                     ),
                 ),
-            ),
-        )
+            )
     except OSError as exc:
         return GateResult(
             spec.id,
@@ -148,8 +215,8 @@ def run_external_command(
         return GateResult(spec.id, "pass", elapsed)
     if proc.returncode == 1:
         detail = _first_output_line(
-            proc.stderr,
-            proc.stdout,
+            stderr,
+            stdout,
             default=f"Command '{spec.id}' failed (exit 1)",
         )
         quoted = (
@@ -170,8 +237,8 @@ def run_external_command(
             ),
         )
     detail = _first_output_line(
-        proc.stderr,
-        proc.stdout,
+        stderr,
+        stdout,
         default=f"Command '{spec.id}' exited with code {proc.returncode}",
     )
     return GateResult(

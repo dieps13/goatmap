@@ -19,7 +19,11 @@ _GATE_ID = "safety-scan"
 _BINARY_PROBE_BYTES = 8192
 _UTF8_BOM = b"\xef\xbb\xbf"
 
-_HIDDEN_UNICODE_RE = re.compile(r"[\u200b-\u200d\u202a-\u202e\u2066-\u2069\ufeff]")
+_HIDDEN_UNICODE_RE = re.compile(
+    r"[\u00ad\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e"
+    r"\u2060-\u2064\u2066-\u206f\u3164\ufeff"
+    r"\U000e0000-\U000e007f\U000e0100-\U000e01ef]"
+)
 _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("secret-aws-key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     (

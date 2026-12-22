@@ -294,3 +294,80 @@ def test_doc_check_github_anchor_slug_preserves_underscores_and_double_hyphens(
 
     assert result.status == "pass"
     assert result.findings == ()
+
+
+def test_doc_check_ignores_list_indented_fences_and_html_comments(tmp_path: Path) -> None:
+    _init_git_repo(tmp_path)
+    _write_text(
+        tmp_path,
+        "README.md",
+        (
+            "# Guide\n\n"
+            "- item\n\n"
+            "    ```md\n"
+            "    [example](missing-in-list-fence.md)\n"
+            "    ```\n\n"
+            "Inline `<!-- not a comment -->` ok.\n\n"
+            "<!-- [commented](missing-single.md) -->\n\n"
+            "<!--\n"
+            "[commented](missing-multi.md)\n"
+            "-->\n"
+        ),
+    )
+
+    cfg = _make_config(decisions_dir=None, specs_dir=None, rfcs_dir=None)
+    result = run_doc_check(tmp_path, cfg)
+
+    assert result.status == "pass"
+    assert result.findings == ()
+
+
+def test_doc_check_flags_unclosed_fenced_code_block(tmp_path: Path) -> None:
+    _init_git_repo(tmp_path)
+    _write_text(
+        tmp_path,
+        "README.md",
+        "# Guide\n\nIntro line\n\n```sh\necho hello\n",
+    )
+
+    cfg = _make_config(decisions_dir=None, specs_dir=None, rfcs_dir=None)
+    result = run_doc_check(tmp_path, cfg)
+
+    assert result.status == "fail"
+    assert len(result.findings) == 1
+    assert result.findings[0].path == "README.md"
+    assert result.findings[0].line == 5
+    assert result.findings[0].rule == "unclosed-fence"
+
+
+def test_doc_check_handles_short_comments_fences_in_comments_and_tabs(tmp_path: Path) -> None:
+    _init_git_repo(tmp_path)
+    _write_text(
+        tmp_path,
+        "README.md",
+        (
+            "# Guide\n\n"
+            "- tab item\n\n"
+            "\t```md\n"
+            "\t[ignored](missing-tab.md)\n"
+            "\t```\n\n"
+            "<!--> [after-short-1](missing-1.md)\n"
+            "<!---> [after-short-2](missing-2.md)\n"
+            "<!--\n"
+            "```sh\n"
+            "echo ignored\n"
+            "-->\n"
+            "[after-comment](missing-3.md)\n"
+        ),
+    )
+
+    cfg = _make_config(decisions_dir=None, specs_dir=None, rfcs_dir=None)
+    result = run_doc_check(tmp_path, cfg)
+
+    assert result.status == "fail"
+    assert all(f.rule != "unclosed-fence" for f in result.findings)
+    messages = "\n".join(f.message for f in result.findings)
+    assert "missing-tab.md" not in messages
+    assert "missing-1.md" in messages
+    assert "missing-2.md" in messages
+    assert "missing-3.md" in messages

@@ -58,6 +58,19 @@ def run_init(
             fix="Pass an existing directory with -C <dir>.",
         )
 
+    home_resolved: Path | None = None
+    try:
+        home_resolved = Path.home().resolve()
+    except (RuntimeError, OSError):
+        home_resolved = None
+    if safe_root == safe_root.parent or (
+        home_resolved is not None and safe_root == home_resolved
+    ):
+        raise SafetyError(
+            f"Refusing to initialize inside home or filesystem root: {safe_root}",
+            fix=f"Run '{CLI_NAME} init' inside a dedicated project repository directory.",
+        )
+
     if install_hooks and not is_git_repo(safe_root):
         raise GitError(
             "Target directory is not inside a git repository.",

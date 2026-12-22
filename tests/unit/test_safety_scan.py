@@ -188,3 +188,33 @@ def test_safety_scan_returns_error_for_symlinked_file(
     assert result.status == "error"
     assert len(result.findings) == 1
     assert result.findings[0].rule == "safety-scan-error"
+
+
+@pytest.mark.parametrize(
+    "char",
+    ["\U000e0041", "\U000e0100", "\u2060", "\u00ad", "\u180e", "\u3164", "\u200e", "\u2061"],
+)
+def test_safety_scan_flags_extended_hidden_unicode_without_echoing(
+    tmp_path: Path,
+    char: str,
+) -> None:
+    _init_git_repo(tmp_path)
+    (tmp_path / "smuggled.md").write_text(f"ok{char}sentinel_payload_99\n", encoding="utf-8")
+
+    result = run_safety_scan(tmp_path, _default_config())
+
+    assert result.status == "fail"
+    assert any(f.path == "smuggled.md" and f.rule == "hidden-unicode" for f in result.findings)
+    serialized = json.dumps(result.to_dict(), ensure_ascii=False)
+    assert char not in serialized
+    assert "sentinel_payload_99" not in serialized
+
+
+def test_safety_scan_allows_emoji_variation_selector_fe0f(tmp_path: Path) -> None:
+    _init_git_repo(tmp_path)
+    (tmp_path / "ui.md").write_text("heart \u2764\ufe0f ok\n", encoding="utf-8")
+
+    result = run_safety_scan(tmp_path, _default_config())
+
+    assert result.status == "pass"
+    assert result.findings == ()
