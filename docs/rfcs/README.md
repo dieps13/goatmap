@@ -23,5 +23,5 @@
 - `[Open]` Dogfooding target #1 after v0.1: apply `vibe init` + `[commands]` in `vibe.toml` to independent repositories (Python Modular Monolith plus at least one non-Python repo such as TS/Go/Rust).
 - `[Later]` Optional thin host-shim generator (`CLAUDE.md` `@AGENTS.md` pointer, `.cursor/rules/`) rendered from single canonical `AGENTS.md` (never hand-copied).
 - `[Later]` Self-describing `.blocks/` reusable verification scripts (`# /// block` TOML header + JSON stdout, inspired by `caveman`).
-- `[Later]` Three-arm agentic eval harness (`baseline` vs `terse` vs `vibe` in isolated temp dirs outside git) + prose ablation (`ponytail`/`caveman`/`pstack`).
+- `[Later]` Three-arm agentic eval harness (`baseline` vs `terse` vs `vibe`, tracking `pass@k` vs `pass^k`, isolated outside git with auto-memory disabled, HMAC-sealed key, planted/identical controls, A/B order swap, exact sign test, completeness + mutation pairing, and offline regex fidelity scorer) + prose ablation (`ponytail`/`caveman`/`pstack`).
 - `[Later]` Evaluate a single-binary Go/Rust port only if non-Python users hit runtime friction after public release.
