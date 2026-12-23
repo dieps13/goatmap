@@ -53,5 +53,5 @@ Follows shared exit codes and output formatting in [CLI Contract](../core/cli-co
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/gates/spec_freshness.py` implements `run_spec_freshness` with fenced/inline-code stripping and all five truthful states (`FRESH`, `STALE`, `ORPHANED`, `UNVERIFIED`, `UNKNOWN`).
-- [ ] Unit tests in `tests/unit/test_spec_freshness.py` verify every state (including shallow-clone and dirty-tree `UNVERIFIED`), code-fence stripping, and symlink/UTF-8/non-git exit `2` errors.
+- [x] `src/vibe/gates/spec_freshness.py` implements `run_spec_freshness` with fenced/inline-code stripping and all five truthful states (`FRESH`, `STALE`, `ORPHANED`, `UNVERIFIED`, `UNKNOWN`).
+- [x] Unit tests in `tests/unit/test_spec_freshness.py` verify every state (including shallow-clone and dirty-tree `UNVERIFIED`), code-fence stripping, and symlink/UTF-8/non-git exit `2` errors.
