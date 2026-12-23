@@ -65,6 +65,6 @@ Follows shared exit codes and output formatting in [CLI Contract](../core/cli-co
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/core/config.py` validates `OPTIONAL_CORE_GATES`, `RatchetTier`, `RatchetRule`, and `ExceptionEntry` with strict schema checks (`exit 2`).
-- [ ] `src/vibe/gates/ratchets.py` evaluates directional ratchets and expiring exceptions ordered `external > project > suite` with injectable `today`.
-- [ ] `floor_guard.py` and `config_protection.py` integrate ratchets/exceptions per contract with passing, failing, and error unit tests.
+- [x] `src/vibe/core/config.py` validates `OPTIONAL_CORE_GATES`, `RatchetTier`, `RatchetRule`, and `ExceptionEntry` with strict schema checks (`exit 2`).
+- [x] `src/vibe/gates/ratchets.py` evaluates directional ratchets and expiring exceptions ordered `external > project > suite` with injectable `today`.
+- [x] `floor_guard.py` and `config_protection.py` integrate ratchets/exceptions per contract with passing, failing, and error unit tests.

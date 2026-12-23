@@ -18,6 +18,7 @@ Follows [CLI Contract](../core/cli-contract.md) and runs in `--stage fast` and `
 - **Target paths:** MUST match changed paths against `gates.protected_configs` in `vibe.toml` (defaults: `vibe.toml`, `.githooks/*`; repositories add their own tool configs such as `ruff.toml`, `tach.toml`, `pyrightconfig.json`, or `tsconfig.json` directly in `vibe.toml`).
 - **Change semantics:** MUST allow newly created (`A` or untracked) config files, and MUST fail (`1`) on modified (`M`), renamed (`R`), or deleted (`D`) protected configs unless `--allow-config-change` is explicitly passed.
 - **Pre-commit override:** `.githooks/pre-commit` forwards `--allow-config-change` to `vibe check --stage fast` only when `VIBE_ALLOW_CONFIG_CHANGE=1` is explicitly set; all other `fast` gates remain enforced so human-approved config commits never need `git commit --no-verify`.
+- **v0.3 ratchet and exception integration:** When `allow_config_change` is false, modified (`M`) protected files pass silently only if every changed line strictly tightens a declared ratchet with identical non-ratchet bytes, or if the sole semantic change in `vibe.toml` (or `.vibe/vibe.toml`) removes `[[gates.exceptions]]` entries per [Ratchets and Exceptions](ratchets-and-exceptions.md). Deletions (`D`), renames (`R`), and type changes (`T`) remain blocked.
 
 ## Invariants & Failure Modes
 

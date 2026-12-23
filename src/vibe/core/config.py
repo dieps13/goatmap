@@ -1,11 +1,13 @@
 """Configuration (vibe.toml) and manifest (.vibe/manifest.json) I/O."""
 
 import json
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path, PurePosixPath
-from typing import TypeGuard, cast
+from typing import Literal, TypeGuard, cast
 
 from vibe.core.fs import atomic_write_text, ensure_within_root, read_text_utf8, sha256_file
 from vibe.core.models import (
@@ -25,6 +27,11 @@ DEFAULT_ENABLED_GATES: tuple[str, ...] = (
     "config-protection",
     "custom-checks",
 )
+OPTIONAL_CORE_GATES: tuple[str, ...] = (
+    "commit-check",
+    "shortcut-debt",
+    "spec-freshness",
+)
 DEFAULT_PROTECTED_CONFIGS: tuple[str, ...] = (CONFIG_FILENAME, ".githooks/*")
 DEFAULT_ROUTERS: tuple[str, ...] = (
     "AGENTS.md",
@@ -33,6 +40,10 @@ DEFAULT_ROUTERS: tuple[str, ...] = (
     "docs/rfcs/README.md",
 )
 _HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
+_ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+RatchetDirection = Literal["min", "max"]
+RatchetTier = Literal["external", "project", "suite"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,12 +81,35 @@ class RepoConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class RatchetRule:
+    """Directional threshold ratchet evaluated against git base content."""
+
+    id: str
+    file: str
+    pattern: str
+    direction: RatchetDirection
+    tier: RatchetTier = "project"
+
+
+@dataclass(frozen=True, slots=True)
+class ExceptionEntry:
+    """Time-bounded waiver for a ratchet rule or floor-guard finding."""
+
+    id: str
+    owner: str
+    reason: str
+    expiry: str
+
+
+@dataclass(frozen=True, slots=True)
 class GatesConfig:
     """Core gate activation, config-protection, and floor-guard rules."""
 
     enabled: tuple[str, ...] = DEFAULT_ENABLED_GATES
     protected_configs: tuple[str, ...] = DEFAULT_PROTECTED_CONFIGS
     floor_patterns: tuple[str, ...] = ()
+    ratchets: tuple[RatchetRule, ...] = ()
+    exceptions: tuple[ExceptionEntry, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,7 +215,8 @@ def _validate_config_rel_path(
         return None
     if (
         not value.strip()
-        or "\x00" in value
+        or value != value.strip()
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
         or "\\" in value
         or value == "."
         or Path(value).is_absolute()
@@ -255,6 +290,148 @@ def _parse_paths_section(raw: object, *, fix: str) -> PathsConfig:
     )
 
 
+def _expect_stripped_str(value: object, *, context: str, fix: str) -> str:
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or value != value.strip()
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
+    ):
+        raise ConfigError(
+            f"Missing, empty, padded, or control-character string for {context}.",
+            fix=fix,
+        )
+    return value
+
+
+def _parse_ratchets(value: object, *, fix: str) -> tuple[RatchetRule, ...]:
+    if not isinstance(value, list):
+        raise ConfigError("Expected list of tables for gates.ratchets.", fix=fix)
+    raw_items = cast(list[object], value)
+    rules: list[RatchetRule] = []
+    seen_ids: set[str] = set()
+    for idx, entry in enumerate(raw_items):
+        ctx = f"gates.ratchets[{idx}]"
+        table = _expect_str_dict(entry, context=ctx, fix=fix)
+        rule_id = _expect_stripped_str(table.get("id"), context=f"{ctx}.id", fix=fix)
+        if rule_id in seen_ids:
+            raise ConfigError(f"Duplicate ratchet id '{rule_id}' in gates.ratchets.", fix=fix)
+        seen_ids.add(rule_id)
+
+        validated_file = _validate_config_rel_path(
+            table.get("file"),
+            context=f"{ctx}.file",
+            fix=fix,
+            allow_empty=False,
+        )
+        if validated_file is None:
+            raise ConfigError(f"Expected non-empty path for {ctx}.file.", fix=fix)
+        is_drive_relative = (
+            len(validated_file) >= 2
+            and validated_file[0].isalpha()
+            and validated_file[1] == ":"
+        )
+        if validated_file.endswith("/") or is_drive_relative:
+            raise ConfigError(
+                f"Invalid relative path '{validated_file}' for {ctx}.file.",
+                fix=(
+                    "Use a normalized POSIX relative file path without drive prefix "
+                    "or trailing '/'."
+                ),
+            )
+
+        raw_pattern = table.get("pattern")
+        if not isinstance(raw_pattern, str) or not raw_pattern:
+            raise ConfigError(f"Expected non-empty regex string for {ctx}.pattern.", fix=fix)
+        try:
+            compiled = re.compile(raw_pattern)
+        except re.error as exc:
+            raise ConfigError(f"Invalid regex for {ctx}.pattern: {exc}", fix=fix) from exc
+        if compiled.groups != 1:
+            raise ConfigError(
+                f"Regex for {ctx}.pattern must contain exactly one capturing group.",
+                fix=fix,
+            )
+
+        raw_direction = table.get("direction")
+        direction: RatchetDirection
+        if raw_direction == "min":
+            direction = "min"
+        elif raw_direction == "max":
+            direction = "max"
+        else:
+            raise ConfigError(
+                f"Invalid direction for {ctx}.direction: expected 'min' or 'max'.",
+                fix=fix,
+            )
+
+        raw_tier = table.get("tier", "project")
+        tier: RatchetTier
+        if raw_tier == "external":
+            tier = "external"
+        elif raw_tier == "project":
+            tier = "project"
+        elif raw_tier == "suite":
+            tier = "suite"
+        else:
+            raise ConfigError(
+                f"Invalid tier for {ctx}.tier: expected 'external', 'project', or 'suite'.",
+                fix=fix,
+            )
+
+        rules.append(
+            RatchetRule(
+                id=rule_id,
+                file=validated_file,
+                pattern=raw_pattern,
+                direction=direction,
+                tier=tier,
+            )
+        )
+    return tuple(rules)
+
+
+def _parse_exceptions(value: object, *, fix: str) -> tuple[ExceptionEntry, ...]:
+    if not isinstance(value, list):
+        raise ConfigError("Expected list of tables for gates.exceptions.", fix=fix)
+    raw_items = cast(list[object], value)
+    entries: list[ExceptionEntry] = []
+    seen_ids: set[str] = set()
+    for idx, entry in enumerate(raw_items):
+        ctx = f"gates.exceptions[{idx}]"
+        table = _expect_str_dict(entry, context=ctx, fix=fix)
+        exc_id = _expect_stripped_str(table.get("id"), context=f"{ctx}.id", fix=fix)
+        if exc_id in seen_ids:
+            raise ConfigError(f"Duplicate exception id '{exc_id}' in gates.exceptions.", fix=fix)
+        seen_ids.add(exc_id)
+
+        owner = _expect_stripped_str(table.get("owner"), context=f"{ctx}.owner", fix=fix)
+        reason = _expect_stripped_str(table.get("reason"), context=f"{ctx}.reason", fix=fix)
+        expiry = table.get("expiry")
+        if not isinstance(expiry, str) or _ISO_DATE_RE.fullmatch(expiry) is None:
+            raise ConfigError(
+                f"Invalid expiry for {ctx}.expiry: expected ISO date YYYY-MM-DD.",
+                fix=fix,
+            )
+        try:
+            date.fromisoformat(expiry)
+        except ValueError as exc:
+            raise ConfigError(
+                f"Invalid calendar date for {ctx}.expiry: {expiry}.",
+                fix=fix,
+            ) from exc
+
+        entries.append(
+            ExceptionEntry(
+                id=exc_id,
+                owner=owner,
+                reason=reason,
+                expiry=expiry,
+            )
+        )
+    return tuple(entries)
+
+
 def _parse_gates_section(raw: object, *, fix: str) -> GatesConfig:
     if raw is None:
         return GatesConfig()
@@ -282,10 +459,14 @@ def _parse_gates_section(raw: object, *, fix: str) -> GatesConfig:
         if "floor_patterns" in table
         else ()
     )
+    ratchets = _parse_ratchets(table["ratchets"], fix=fix) if "ratchets" in table else ()
+    exceptions = _parse_exceptions(table["exceptions"], fix=fix) if "exceptions" in table else ()
     return GatesConfig(
         enabled=enabled,
         protected_configs=protected,
         floor_patterns=floor_patterns,
+        ratchets=ratchets,
+        exceptions=exceptions,
     )
 
 
@@ -306,7 +487,7 @@ def _parse_commands_section(
         else ()
     )
     seen_ids: set[str] = set()
-    core_gate_ids = frozenset(DEFAULT_ENABLED_GATES)
+    core_gate_ids = frozenset((*DEFAULT_ENABLED_GATES, *OPTIONAL_CORE_GATES))
     for cmd_spec in (*fast_cmds, *full_cmds):
         if cmd_spec.id in core_gate_ids:
             raise ConfigError(

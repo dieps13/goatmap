@@ -12,14 +12,20 @@ from vibe.core import (
     RepoConfig,
     VibeConfig,
 )
+from vibe.core.config import RatchetRule
 from vibe.gates.config_protection import run_config_protection
 
 
-def _config(protected_configs: tuple[str, ...] | None = None) -> VibeConfig:
+def _config(
+    protected_configs: tuple[str, ...] | None = None,
+    *,
+    ratchets: tuple[RatchetRule, ...] = (),
+    source_path: str = "vibe.toml",
+) -> VibeConfig:
     gates = (
-        GatesConfig()
+        GatesConfig(ratchets=ratchets)
         if protected_configs is None
-        else GatesConfig(protected_configs=protected_configs)
+        else GatesConfig(protected_configs=protected_configs, ratchets=ratchets)
     )
     return VibeConfig(
         version=1,
@@ -27,6 +33,7 @@ def _config(protected_configs: tuple[str, ...] | None = None) -> VibeConfig:
         paths=PathsConfig(),
         gates=gates,
         commands=CommandsConfig(),
+        source_path=source_path,
     )
 
 
@@ -211,3 +218,89 @@ def test_config_protection_matches_case_insensitively(
     assert len(result.findings) == 1
     assert result.findings[0].path == upper_name
     assert result.findings[0].rule == "protected-config-changed"
+
+
+def test_config_protection_propagates_hardlink_safety_error(tmp_path: Path) -> None:
+    import os
+
+    _init_repo(tmp_path)
+    (tmp_path / "vibe.toml").write_text("version = 1\n", encoding="utf-8")
+    _commit_all(tmp_path, "initial")
+    (tmp_path / "vibe.toml").write_text("version = 2\n", encoding="utf-8")
+    link = tmp_path / "vibe_link.toml"
+    os.link(tmp_path / "vibe.toml", link)
+    try:
+        result = run_config_protection(tmp_path, _config())
+    finally:
+        link.unlink(missing_ok=True)
+
+    assert result.status == "error"
+    assert len(result.findings) == 1
+    assert result.findings[0].rule == "config-protection-error"
+
+
+def test_config_protection_allows_ratchet_tightening_and_blocks_mixed_or_loosen(
+    tmp_path: Path,
+) -> None:
+    _init_repo(tmp_path)
+    (tmp_path / "ruff.toml").write_text("line_length = 100\nmin_cov = 80\n", encoding="utf-8")
+    _commit_all(tmp_path, "initial")
+    cfg = _config(
+        ("vibe.toml", "ruff.toml"),
+        ratchets=(RatchetRule("cov", "ruff.toml", r"min_cov\s*=\s*([0-9]+)", "min"),),
+    )
+
+    (tmp_path / "ruff.toml").write_text("line_length = 100\nmin_cov = 85\n", encoding="utf-8")
+    tightened = run_config_protection(tmp_path, cfg)
+    assert tightened.status == "pass"
+    assert tightened.findings == ()
+
+    (tmp_path / "ruff.toml").write_text("line_length = 120\nmin_cov = 85\n", encoding="utf-8")
+    mixed = run_config_protection(tmp_path, cfg)
+    assert mixed.status == "fail"
+    assert mixed.findings[0].rule == "protected-config-changed"
+
+    (tmp_path / "ruff.toml").write_text("line_length = 100\nmin_cov = 75\n", encoding="utf-8")
+    loosened = run_config_protection(tmp_path, cfg)
+    assert loosened.status == "fail"
+    assert loosened.findings[0].rule == "protected-config-changed"
+
+    _git(tmp_path, "mv", "ruff.toml", "ruff.toml.bak")
+    renamed = run_config_protection(tmp_path, cfg)
+    assert renamed.status == "fail"
+    assert renamed.findings[0].rule == "protected-config-changed"
+
+
+def test_config_protection_allows_exception_deletion_only_in_vibe_toml(tmp_path: Path) -> None:
+    _init_repo(tmp_path)
+    (tmp_path / "vibe.toml").write_text(
+        "version = 1\n\n"
+        "[gates]\n"
+        'protected_configs = ["vibe.toml"]\n\n'
+        "[[gates.exceptions]]\n"
+        'id = "e1"\nowner = "team"\nreason = "temp"\nexpiry = "2026-12-31"\n',
+        encoding="utf-8",
+    )
+    _commit_all(tmp_path, "initial")
+    cfg = _config(("vibe.toml",))
+
+    (tmp_path / "vibe.toml").write_text(
+        'version = 1\n\n[gates]\nprotected_configs = ["vibe.toml"]\n',
+        encoding="utf-8",
+    )
+    deleted_exc = run_config_protection(tmp_path, cfg)
+    assert deleted_exc.status == "pass"
+    assert deleted_exc.findings == ()
+
+    (tmp_path / "vibe.toml").write_text(
+        'version = 1\n\n[gates]\nprotected_configs = ["other.toml"]\n',
+        encoding="utf-8",
+    )
+    mixed = run_config_protection(tmp_path, cfg)
+    assert mixed.status == "fail"
+    assert mixed.findings[0].rule == "protected-config-changed"
+
+    (tmp_path / "vibe.toml").unlink()
+    deleted_file = run_config_protection(tmp_path, cfg)
+    assert deleted_file.status == "fail"
+    assert deleted_file.findings[0].rule == "protected-config-changed"

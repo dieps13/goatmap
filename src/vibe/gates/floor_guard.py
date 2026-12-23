@@ -2,6 +2,7 @@
 
 import re
 import time
+from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 
 from vibe.core import (
@@ -15,6 +16,7 @@ from vibe.core import (
     get_unified_diff,
     list_untracked_files,
 )
+from vibe.gates.ratchets import active_floor_waiver_ids, evaluate_ratchets_and_exceptions
 
 _GATE_ID = "floor-guard"
 _BINARY_PROBE_BYTES = 8192
@@ -442,15 +444,15 @@ def _check_test_floor(
 
 
 def _dedupe_findings(findings: list[Finding]) -> tuple[Finding, ...]:
-    seen: set[tuple[str | None, int | None, str]] = set()
+    seen: set[tuple[str | None, int | None, str, str]] = set()
     unique: list[Finding] = []
     for finding in findings:
-        key = (finding.path, finding.line, finding.rule)
+        key = (finding.path, finding.line, finding.rule, finding.message)
         if key in seen:
             continue
         seen.add(key)
         unique.append(finding)
-    unique.sort(key=lambda item: (item.path or "", item.line or 0, item.rule))
+    unique.sort(key=lambda item: (item.path or "", item.line or 0, item.rule, item.message))
     return tuple(unique)
 
 
@@ -459,6 +461,7 @@ def run_floor_guard(
     config: VibeConfig,
     *,
     base: str | None = None,
+    today: date | None = None,
 ) -> GateResult:
     """Inspect diff hunks and untracked files for quality-floor regressions."""
     started = time.perf_counter()
@@ -473,6 +476,17 @@ def run_floor_guard(
         for rel in sorted(added):
             raw_findings.extend(_scan_added_lines(rel, added[rel], custom_patterns))
         raw_findings.extend(_check_test_floor(added, removed))
+        current_day = today if today is not None else datetime.now(UTC).date()
+        waiver_ids = active_floor_waiver_ids(config, today=current_day)
+        if waiver_ids:
+            raw_findings = [
+                finding
+                for finding in raw_findings
+                if f"floor:{finding.rule}:{finding.path or ''}" not in waiver_ids
+            ]
+        raw_findings.extend(
+            evaluate_ratchets_and_exceptions(safe_root, config, base=base, today=current_day)
+        )
         findings = _dedupe_findings(raw_findings)
     except (GitError, SafetyError, ConfigError) as exc:
         return GateResult(

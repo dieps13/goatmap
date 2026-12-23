@@ -14,6 +14,7 @@ from vibe.core import (
     ensure_within_root,
     get_diff_name_status,
 )
+from vibe.gates.ratchets import is_protected_edit_allowed_by_ratchets
 
 _GATE_ID = "config-protection"
 _RULE_ERROR = "config-protection-error"
@@ -66,28 +67,51 @@ def run_config_protection(
     patterns = tuple(pattern.replace("\\", "/") for pattern in config.gates.protected_configs)
     findings: list[Finding] = []
     seen: set[tuple[str, str]] = set()
-    for status, rel_path, old_path in changes:
-        if status == "A" or status not in _BLOCKED_STATUSES:
-            continue
-        candidates = [rel_path.replace("\\", "/")]
-        if old_path is not None:
-            candidates.append(old_path.replace("\\", "/"))
-        for candidate in candidates:
-            if not _matches_any(candidate, patterns):
+    try:
+        for status, rel_path, old_path in changes:
+            if status == "A" or status not in _BLOCKED_STATUSES:
                 continue
-            key = (candidate, _RULE_CHANGED)
-            if key in seen:
-                continue
-            seen.add(key)
-            findings.append(
-                Finding(
-                    path=candidate,
-                    line=None,
-                    rule=_RULE_CHANGED,
-                    message=f"Protected config modified ({status})",
-                    fix=_FIX_CHANGED,
+            candidates = [rel_path.replace("\\", "/")]
+            if old_path is not None:
+                candidates.append(old_path.replace("\\", "/"))
+            for candidate in candidates:
+                if not _matches_any(candidate, patterns):
+                    continue
+                if status == "M" and is_protected_edit_allowed_by_ratchets(
+                    safe_root,
+                    config,
+                    candidate,
+                    base=base,
+                ):
+                    continue
+                key = (candidate, _RULE_CHANGED)
+                if key in seen:
+                    continue
+                seen.add(key)
+                findings.append(
+                    Finding(
+                        path=candidate,
+                        line=None,
+                        rule=_RULE_CHANGED,
+                        message=f"Protected config modified ({status})",
+                        fix=_FIX_CHANGED,
+                    )
                 )
-            )
+    except (GitError, SafetyError, ConfigError) as exc:
+        return GateResult(
+            _GATE_ID,
+            "error",
+            _elapsed_ms(started),
+            (
+                Finding(
+                    path=None,
+                    line=None,
+                    rule=_RULE_ERROR,
+                    message=exc.message,
+                    fix=exc.fix,
+                ),
+            ),
+        )
 
     result_status = "fail" if findings else "pass"
     return GateResult(_GATE_ID, result_status, _elapsed_ms(started), tuple(findings))

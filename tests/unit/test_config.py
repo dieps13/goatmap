@@ -20,6 +20,7 @@ from vibe.core import (
     sha256_file,
     write_manifest,
 )
+from vibe.core.config import OPTIONAL_CORE_GATES
 
 
 def _valid_toml() -> str:
@@ -320,3 +321,157 @@ def test_load_config_local_invalid_symlink_and_hardlink(
     monkeypatch.setattr(Path, "is_symlink", fake_local_symlink)
     with pytest.raises(SafetyError):
         load_config(tmp_path)
+
+
+def test_load_config_ratchets_exceptions_and_optional_core_gates(tmp_path: Path) -> None:
+    assert OPTIONAL_CORE_GATES == ("commit-check", "shortcut-debt", "spec-freshness")
+    toml_text = (
+        "version = 1\n\n"
+        "[gates]\n"
+        'enabled = ["floor-guard", "commit-check", "shortcut-debt", "spec-freshness"]\n\n'
+        "[[gates.ratchets]]\n"
+        'id = "cov-min"\n'
+        'file = "pyproject.toml"\n'
+        'pattern = "fail_under = ([0-9.]+)"\n'
+        'direction = "min"\n'
+        'tier = "external"\n\n'
+        "[[gates.ratchets]]\n"
+        'id = "warn-max"\n'
+        'file = "ruff.toml"\n'
+        'pattern = "max-complexity = ([0-9]+)"\n'
+        'direction = "max"\n\n'
+        "[[gates.exceptions]]\n"
+        'id = "cov-min"\n'
+        'owner = "team-core"\n'
+        'reason = "Temporary migration window"\n'
+        'expiry = "2026-12-31"\n'
+    )
+    (tmp_path / CONFIG_FILENAME).write_text(toml_text, encoding="utf-8")
+
+    cfg = load_config(tmp_path)
+    assert len(cfg.gates.ratchets) == 2
+    assert cfg.gates.ratchets[0].id == "cov-min"
+    assert cfg.gates.ratchets[0].tier == "external"
+    assert cfg.gates.ratchets[0].direction == "min"
+    assert cfg.gates.ratchets[1].id == "warn-max"
+    assert cfg.gates.ratchets[1].tier == "project"
+    assert cfg.gates.ratchets[1].direction == "max"
+    assert len(cfg.gates.exceptions) == 1
+    assert cfg.gates.exceptions[0].expiry == "2026-12-31"
+
+
+@pytest.mark.parametrize(
+    "raw_toml",
+    [
+        'version = 1\n[commands]\nfast = [{ id = "commit-check", cmd = ["a"] }]\n',
+        'version = 1\n[commands]\nfull = [{ id = "shortcut-debt", cmd = ["a"] }]\n',
+        'version = 1\n[commands]\nfull = [{ id = "spec-freshness", cmd = ["a"] }]\n',
+        'version = 1\n[gates]\nratchets = "not-a-list"\n',
+        'version = 1\n[gates]\nratchets = ["not-a-table"]\n',
+        (
+            'version = 1\n[[gates.ratchets]]\nid = ""\nfile = "a.toml"\n'
+            'pattern = "x = ([0-9]+)"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = " pad "\nfile = "a.toml"\n'
+            'pattern = "x = ([0-9]+)"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "dup"\nfile = "a.toml"\n'
+            'pattern = "x = ([0-9]+)"\ndirection = "min"\n'
+            '[[gates.ratchets]]\nid = "dup"\nfile = "b.toml"\n'
+            'pattern = "y = ([0-9]+)"\ndirection = "max"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "../escape.toml"\n'
+            'pattern = "x = ([0-9]+)"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "C:rel.toml"\n'
+            'pattern = "x = ([0-9]+)"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "dir/"\n'
+            'pattern = "x = ([0-9]+)"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "a\\\\b.toml"\n'
+            'pattern = "x = ([0-9]+)"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "a.toml"\n'
+            'pattern = "[unclosed"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "a.toml"\n'
+            'pattern = "x = [0-9]+"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "a.toml"\n'
+            'pattern = "x = (?:[0-9]+)"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "a.toml"\n'
+            'pattern = "([0-9]+)-([0-9]+)"\ndirection = "min"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "a.toml"\n'
+            'pattern = "x = ([0-9]+)"\ndirection = "up"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "a.toml"\n'
+            'pattern = "x = ([0-9]+)"\ndirection = "min"\ntier = "unknown"\n'
+        ),
+        'version = 1\n[gates]\nexceptions = "not-a-list"\n',
+        'version = 1\n[gates]\nexceptions = ["not-a-table"]\n',
+        (
+            'version = 1\n[[gates.exceptions]]\nid = "e1"\nowner = ""\n'
+            'reason = "why"\nexpiry = "2026-12-31"\n'
+        ),
+        (
+            'version = 1\n[[gates.exceptions]]\nid = "e1"\nowner = "team"\n'
+            'reason = " padded "\nexpiry = "2026-12-31"\n'
+        ),
+        (
+            'version = 1\n[[gates.exceptions]]\nid = "dup"\nowner = "t"\n'
+            'reason = "r"\nexpiry = "2026-12-31"\n'
+            '[[gates.exceptions]]\nid = "dup"\nowner = "t"\n'
+            'reason = "r"\nexpiry = "2026-12-31"\n'
+        ),
+        (
+            'version = 1\n[[gates.exceptions]]\nid = "e1"\nowner = "t"\n'
+            'reason = "r"\nexpiry = "2026-2-3"\n'
+        ),
+        (
+            'version = 1\n[[gates.exceptions]]\nid = "e1"\nowner = "t"\n'
+            'reason = "r"\nexpiry = "2026-02-30"\n'
+        ),
+        (
+            'version = 1\n[[gates.exceptions]]\nid = "e1"\nowner = "t"\n'
+            'reason = "r"\nexpiry = "2026-12-31T00:00:00"\n'
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = " cfg.toml "\n'
+            "pattern = 'x=(\\d+)'\ndirection = \"min\"\n"
+        ),
+        (
+            'version = 1\n[[gates.ratchets]]\nid = "r1"\nfile = "cfg.toml\\n"\n'
+            "pattern = 'x=(\\d+)'\ndirection = \"min\"\n"
+        ),
+        (
+            'version = 1\n[[gates.exceptions]]\nid = "e1"\nowner = "bad\\nowner"\n'
+            'reason = "r"\nexpiry = "2026-12-31"\n'
+        ),
+        (
+            'version = 1\n[[gates.exceptions]]\nid = "e1"\nowner = "t"\n'
+            'reason = "r"\nexpiry = 2026-12-31\n'
+        ),
+    ],
+)
+def test_load_config_invalid_ratchets_and_exceptions_raise_config_error(
+    tmp_path: Path, raw_toml: str
+) -> None:
+    (tmp_path / CONFIG_FILENAME).write_text(raw_toml, encoding="utf-8")
+    with pytest.raises(ConfigError) as exc_info:
+        load_config(tmp_path)
+    assert exc_info.value.exit_code == ExitCode.ERROR

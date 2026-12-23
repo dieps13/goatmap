@@ -20,6 +20,7 @@ Follows [CLI Contract](../core/cli-contract.md) and runs in `--stage fast` and `
 - **Suppressions:** MUST fail (`1`) on newly added suppression directives including Python `# noqa`, `# type: ignore`, `# pragma: no cover`, `pytest.mark.skip`, `pytest.mark.xfail`, cross-tool `nosemgrep` and `gitleaks:allow`, plus custom regex/literal patterns configured via `gates.floor_patterns` in `vibe.toml` ([External Commands](external-commands.md)).
 - **Evasion stubs:** MUST fail (`1`) on newly added `except: pass` (bare or broad pass-swallowing stub), `raise NotImplementedError`, and untagged `TODO`/`FIXME`.
 - **Test-floor ratchet:** In modified test files (`tests/**/*.py` or `test_*.py` / `*_test.py`), `floor-guard` MUST fail (`1`) if any `def test_` function is deleted without replacement or if total `assert` statements experience a net reduction.
+- **v0.3 ratchet and exception integration:** `run_floor_guard` accepts optional `today: date | None = None`, applies active unexpired `floor:<rule>:<path>` waivers to non-ratchet findings, and appends `ratchet-loosened` and `exception-expired` findings from [Ratchets and Exceptions](ratchets-and-exceptions.md).
 
 ## Invariants & Failure Modes
 

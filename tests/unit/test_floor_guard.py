@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -13,15 +14,25 @@ from vibe.core import (
     RepoConfig,
     VibeConfig,
 )
+from vibe.core.config import ExceptionEntry, RatchetRule
 from vibe.gates.floor_guard import run_floor_guard
 
 
-def _config(*, floor_patterns: tuple[str, ...] = ()) -> VibeConfig:
+def _config(
+    *,
+    floor_patterns: tuple[str, ...] = (),
+    ratchets: tuple[RatchetRule, ...] = (),
+    exceptions: tuple[ExceptionEntry, ...] = (),
+) -> VibeConfig:
     return VibeConfig(
         version=1,
         repo=RepoConfig(),
         paths=PathsConfig(),
-        gates=GatesConfig(floor_patterns=floor_patterns),
+        gates=GatesConfig(
+            floor_patterns=floor_patterns,
+            ratchets=ratchets,
+            exceptions=exceptions,
+        ),
         commands=CommandsConfig(),
     )
 
@@ -498,3 +509,73 @@ def test_floor_guard_avoids_js_prod_false_positives_and_catches_inline_rust_test
     assert all(path != "src/query.ts" for path, _ in rules)
     assert ("src/lib.rs", "deleted-test") in rules
     assert ("src/lib.rs", "reduced-assertions") in rules
+
+
+def test_floor_guard_evaluates_ratchets_and_preserves_distinct_findings(tmp_path: Path) -> None:
+    _init_repo_with_commit(
+        tmp_path,
+        {"cfg.toml": "min_cov = 80\nmax_warn = 5\n"},
+    )
+    (tmp_path / "cfg.toml").write_text(
+        "min_cov = 70\nmax_warn = 8\n",
+        encoding="utf-8",
+    )
+    cfg = _config(
+        ratchets=(
+            RatchetRule("cov", "cfg.toml", r"min_cov\s*=\s*([0-9]+)", "min", "external"),
+            RatchetRule("warn", "cfg.toml", r"max_warn\s*=\s*([0-9]+)", "max", "project"),
+        ),
+        exceptions=(
+            ExceptionEntry("old-1", "t", "r", "2026-01-01"),
+            ExceptionEntry("old-2", "t", "r", "2026-01-02"),
+        ),
+    )
+
+    result = run_floor_guard(tmp_path, cfg, today=date(2026, 6, 1))
+    assert result.status == "fail"
+    ratchet_msgs = [f.message for f in result.findings if f.rule == "ratchet-loosened"]
+    expired_msgs = [f.message for f in result.findings if f.rule == "exception-expired"]
+    assert len(ratchet_msgs) == 2
+    assert len(expired_msgs) == 2
+    assert any("cov" in msg for msg in ratchet_msgs)
+    assert any("warn" in msg for msg in ratchet_msgs)
+    assert any("old-1" in msg for msg in expired_msgs)
+    assert any("old-2" in msg for msg in expired_msgs)
+
+
+def test_floor_guard_active_vs_expired_floor_waiver(tmp_path: Path) -> None:
+    cheat = "#" + " no" + "qa"
+    _init_repo_with_commit(tmp_path, {"app.py": "x = 1\n"})
+    (tmp_path / "app.py").write_text(f"x = 1\ny = 2  {cheat}\n", encoding="utf-8")
+
+    active_cfg = _config(
+        exceptions=(
+            ExceptionEntry("floor:new-suppression:app.py", "team", "legacy", "2026-06-01"),
+        )
+    )
+    active_result = run_floor_guard(tmp_path, active_cfg, today=date(2026, 6, 1))
+    assert active_result.status == "pass"
+    assert active_result.findings == ()
+
+    expired_cfg = _config(
+        exceptions=(
+            ExceptionEntry("floor:new-suppression:app.py", "team", "legacy", "2026-05-31"),
+        )
+    )
+    expired_result = run_floor_guard(tmp_path, expired_cfg, today=date(2026, 6, 1))
+    assert expired_result.status == "fail"
+    rules = {(f.path, f.rule) for f in expired_result.findings}
+    assert ("app.py", "new-suppression") in rules
+    assert ("vibe.toml", "exception-expired") in rules
+
+
+def test_floor_guard_returns_error_for_non_numeric_ratchet_match(tmp_path: Path) -> None:
+    _init_repo_with_commit(tmp_path, {"cfg.toml": "min_cov = invalid\n"})
+    cfg = _config(
+        ratchets=(RatchetRule("cov", "cfg.toml", r"min_cov\s*=\s*(\S+)", "min"),),
+    )
+
+    result = run_floor_guard(tmp_path, cfg, today=date(2026, 6, 1))
+    assert result.status == "error"
+    assert len(result.findings) == 1
+    assert result.findings[0].rule == "floor-guard-error"
