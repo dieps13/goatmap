@@ -3,7 +3,7 @@
 ## Start a Session
 
 1. Read this file, [RULES.md](RULES.md), and [TERMS.md](TERMS.md).
-2. Active release spec: read [docs/specs/releases/v0-4.md](docs/specs/releases/v0-4.md) before planning or implementing any v0.4 slice, and open only the `docs/specs/features/` files needed for that slice.
+2. Active release spec: read [docs/specs/releases/v0-5.md](docs/specs/releases/v0-5.md) before planning or implementing any v0.5 slice, and open only the `docs/specs/features/` files needed for that slice.
 3. Read other files in `docs/decisions/` or `docs/specs/` only when changing architecture.
 4. Do **not** preload `docs/rfcs/`, `.vibe/work/`, or `.vibe/refs/` at session start; open them only when explicitly requested.
 5. Inspect existing code and test output before proposing edits; never assume docs outrank code.
