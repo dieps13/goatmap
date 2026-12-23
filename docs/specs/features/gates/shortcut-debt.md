@@ -44,5 +44,5 @@ Follows shared exit codes and output formatting in [CLI Contract](../core/cli-co
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/gates/shortcut_debt.py` implements `run_shortcut_debt` supporting `#`, `//`, `/*`, and `--` comments while skipping `.vibe/`, prose, binary, and `> 2 MB` files.
-- [ ] Unit tests in `tests/unit/test_shortcut_debt.py` verify `good`, `bad` (`shortcut-no-trigger` with strict no-source-echo assertion), and `error` (symlink, hardlink, invalid UTF-8, non-git) cases.
+- [x] `src/vibe/gates/shortcut_debt.py` implements `run_shortcut_debt` supporting `#`, `//`, `/*`, and `--` comments while skipping `.vibe/`, prose, binary, and `> 2 MB` files.
+- [x] Unit tests in `tests/unit/test_shortcut_debt.py` verify `good`, `bad` (`shortcut-no-trigger` with strict no-source-echo assertion), and `error` (symlink, hardlink, invalid UTF-8, non-git) cases.

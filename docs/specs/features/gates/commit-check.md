@@ -56,5 +56,5 @@ Follows shared exit codes and output formatting in [CLI Contract](../core/cli-co
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/gates/commit_check.py` implements `run_commit_check` covering all 10 types, optional scope/`!`, header length, blank-line body check, comments/scissors stripping, and `Merge ` / `Revert "` exemptions.
-- [ ] Unit tests in `tests/unit/test_commit_check.py` verify `good` (including linked worktree path outside `repo_root`), `bad` (`exit 1`), and `error` (`exit 2`: missing flag, symlink, hardlink, >64 KB, invalid UTF-8) cases with no raw body echo.
+- [x] `src/vibe/gates/commit_check.py` implements `run_commit_check` covering all 10 types, optional scope/`!`, header length, blank-line body check, comments/scissors stripping, and `Merge ` / `Revert "` exemptions.
+- [x] Unit tests in `tests/unit/test_commit_check.py` verify `good` (including linked worktree path outside `repo_root`), `bad` (`exit 1`), and `error` (`exit 2`: missing flag, symlink, hardlink, >64 KB, invalid UTF-8) cases with no raw body echo.
