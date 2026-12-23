@@ -324,7 +324,12 @@ def test_load_config_local_invalid_symlink_and_hardlink(
 
 
 def test_load_config_ratchets_exceptions_and_optional_core_gates(tmp_path: Path) -> None:
-    assert OPTIONAL_CORE_GATES == ("commit-check", "shortcut-debt", "spec-freshness")
+    assert OPTIONAL_CORE_GATES == (
+        "commit-check",
+        "shortcut-debt",
+        "spec-freshness",
+        "worktree-guard",
+    )
     toml_text = (
         "version = 1\n\n"
         "[gates]\n"

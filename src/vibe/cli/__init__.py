@@ -4,10 +4,16 @@ import argparse
 import sys
 import traceback
 from pathlib import Path
-from typing import NoReturn
+from typing import NoReturn, cast
 
 from vibe.cli.check_cmd import run_check
-from vibe.cli.doctor import run_doctor, run_doctor_work, run_doctor_work_reports
+from vibe.cli.doctor import (
+    run_doctor,
+    run_doctor_converge,
+    run_doctor_work,
+    run_doctor_work_reports,
+    run_doctor_worktree,
+)
 from vibe.cli.formatters import (
     configure_stdio,
     format_check_text,
@@ -18,9 +24,17 @@ from vibe.cli.formatters import (
 )
 from vibe.cli.init_cmd import run_init
 from vibe.cli.map_cmd import run_map
+from vibe.cli.memory_cmd import (
+    run_memory_add,
+    run_memory_doctor,
+    run_memory_history,
+    run_memory_recall,
+    run_memory_supersede,
+)
 from vibe.core import (
     CLI_NAME,
     DEFAULT_MAP_BUDGET,
+    DEFAULT_RECALL_TOKEN_BUDGET,
     ExitCode,
     Finding,
     GateResult,
@@ -180,6 +194,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Commit message file path for the commit-check gate.",
     )
+    check_parser.add_argument(
+        "--parallel",
+        action="store_true",
+        help="Signal parallel execution for the worktree-guard gate.",
+    )
+    check_parser.add_argument(
+        "--reuse-verdict",
+        action="store_true",
+        help="Reuse cached passing stage verdicts keyed by git patch-id --stable.",
+    )
     doctor_parser = subparsers.add_parser(
         "doctor",
         parents=[shared_parent],
@@ -194,6 +218,44 @@ def build_parser() -> argparse.ArgumentParser:
         "--mermaid",
         action="store_true",
         help="Emit a Mermaid flowchart LR DAG for .vibe/work items (requires --work).",
+    )
+    doctor_parser.add_argument(
+        "--worktree",
+        action="store_true",
+        help="Inspect git worktree state, conditional guard, and porcelain list.",
+    )
+    doctor_parser.add_argument(
+        "--parallel",
+        action="store_true",
+        help="Signal parallel execution for --worktree guard evaluation.",
+    )
+    doctor_parser.add_argument(
+        "--review-base",
+        default=None,
+        help="Ancestor git ref for --worktree merge status and review package.",
+    )
+    doctor_parser.add_argument(
+        "--converge",
+        type=Path,
+        default=None,
+        help="Audit repository convergence against a spec Markdown file.",
+    )
+    doctor_parser.add_argument(
+        "--plan",
+        type=Path,
+        default=None,
+        help="Optional .vibe/work/ plan.md file for --converge Owns checks.",
+    )
+    doctor_parser.add_argument(
+        "--base",
+        default=None,
+        help="Optional git base ref for --converge diff checks.",
+    )
+    doctor_parser.add_argument(
+        "--append-to",
+        type=Path,
+        default=None,
+        help="Optional .vibe/work/ report file for append-only --converge findings.",
     )
     map_parser = subparsers.add_parser(
         "map",
@@ -210,6 +272,97 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-fence",
         action="store_true",
         help="Emit map body without content-hash nonce fence markers.",
+    )
+    memory_parser = subparsers.add_parser(
+        "memory",
+        parents=[shared_parent],
+        help="Manage scoped immutable Markdown notes under .vibe/memory/.",
+    )
+    memory_subparsers = memory_parser.add_subparsers(dest="memory_command")
+    memory_add_parser = memory_subparsers.add_parser(
+        "add",
+        parents=[shared_parent],
+        help="Add an immutable memory entry to project or team scope.",
+    )
+    memory_add_parser.add_argument(
+        "--scope",
+        choices=("project", "team"),
+        required=True,
+        help="Target memory scope (project is gitignored; team is tracked).",
+    )
+    memory_add_parser.add_argument(
+        "--body",
+        default=None,
+        help="Inline Markdown entry body (mutually exclusive with --file).",
+    )
+    memory_add_parser.add_argument(
+        "--file",
+        type=Path,
+        default=None,
+        help="UTF-8 file inside the repository containing the entry body.",
+    )
+    memory_add_parser.add_argument(
+        "--tag",
+        action="append",
+        default=[],
+        help="Lowercase tag token (repeatable).",
+    )
+    memory_recall_parser = memory_subparsers.add_parser(
+        "recall",
+        parents=[shared_parent],
+        help="Recall relevant active memory entries within token budget.",
+    )
+    memory_recall_parser.add_argument("query", help="Search query text.")
+    memory_recall_parser.add_argument(
+        "--scope",
+        choices=("project", "team"),
+        default=None,
+        help="Optional scope filter.",
+    )
+    memory_recall_parser.add_argument(
+        "--max-tokens",
+        type=int,
+        default=DEFAULT_RECALL_TOKEN_BUDGET,
+        help=f"Maximum recall budget in tokens (default: {DEFAULT_RECALL_TOKEN_BUDGET}).",
+    )
+    memory_recall_parser.add_argument(
+        "--no-fence",
+        action="store_true",
+        help="Emit recall text without content-hash nonce fence markers.",
+    )
+    memory_supersede_parser = memory_subparsers.add_parser(
+        "supersede",
+        parents=[shared_parent],
+        help="Supersede an existing memory entry with a new immutable entry.",
+    )
+    memory_supersede_parser.add_argument("old_id", help="ID of the entry to supersede.")
+    memory_supersede_parser.add_argument(
+        "--body",
+        default=None,
+        help="Inline Markdown entry body (mutually exclusive with --file).",
+    )
+    memory_supersede_parser.add_argument(
+        "--file",
+        type=Path,
+        default=None,
+        help="UTF-8 file inside the repository containing the entry body.",
+    )
+    memory_supersede_parser.add_argument(
+        "--tag",
+        action="append",
+        default=[],
+        help="Lowercase tag token (repeatable).",
+    )
+    memory_history_parser = memory_subparsers.add_parser(
+        "history",
+        parents=[shared_parent],
+        help="Show the supersedes lineage chain for an entry ID.",
+    )
+    memory_history_parser.add_argument("entry_id", help="Entry ID to inspect.")
+    memory_subparsers.add_parser(
+        "doctor",
+        parents=[shared_parent],
+        help="Validate both memory scopes and project .gitignore coverage.",
     )
     return root_parser
 
@@ -238,12 +391,48 @@ def _emit_error(
     return int(exit_code)
 
 
+_VALUE_FLAGS = frozenset({
+    "-C",
+    "--directory",
+    "--stage",
+    "--gate",
+    "--base",
+    "--record",
+    "--commit-msg-file",
+    "--review-base",
+    "--converge",
+    "--plan",
+    "--append-to",
+    "--budget",
+    "--scope",
+    "--body",
+    "--file",
+    "--tag",
+    "--max-tokens",
+})
+
+
+def _has_global_flag(argv_list: list[str], target_flag: str) -> bool:
+    idx = 0
+    while idx < len(argv_list):
+        token = argv_list[idx]
+        if token == "--":
+            return False
+        if token == target_flag:
+            return True
+        if token in _VALUE_FLAGS:
+            idx += 2
+            continue
+        idx += 1
+    return False
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the Vibe CLI and return a strict 0/1/2 exit code."""
     configure_stdio()
     argv_list = list(sys.argv[1:] if argv is None else argv)
-    wants_json = "--json" in argv_list
-    wants_debug = "--debug" in argv_list
+    wants_json = _has_global_flag(argv_list, "--json")
+    wants_debug = _has_global_flag(argv_list, "--debug")
 
     parser = build_parser()
     try:
@@ -332,6 +521,8 @@ def main(argv: list[str] | None = None) -> int:
         expect_fail = bool(getattr(ns, "expect_fail", False))
         commit_msg_obj: object = getattr(ns, "commit_msg_file", None)
         commit_msg_file = commit_msg_obj if isinstance(commit_msg_obj, Path) else None
+        parallel = bool(getattr(ns, "parallel", False))
+        reuse_verdict = bool(getattr(ns, "reuse_verdict", False))
         if expect_fail and record_dir is None:
             return _emit_error(
                 "--expect-fail requires --record <work-dir>.",
@@ -353,6 +544,8 @@ def main(argv: list[str] | None = None) -> int:
                 record_dir=record_dir,
                 expect_fail=expect_fail,
                 commit_msg_file=commit_msg_file,
+                parallel=parallel,
+                reuse_verdict=reuse_verdict,
             )
         except VibeError as exc:
             return _emit_error(
@@ -382,6 +575,28 @@ def main(argv: list[str] | None = None) -> int:
         target_dir = target_dir_obj if isinstance(target_dir_obj, Path) else Path.cwd()
         wants_work = bool(getattr(ns, "work", False))
         wants_mermaid = bool(getattr(ns, "mermaid", False))
+        wants_worktree = bool(getattr(ns, "worktree", False))
+        wants_parallel = bool(getattr(ns, "parallel", False))
+        review_base_obj: object = getattr(ns, "review_base", None)
+        review_base = review_base_obj if isinstance(review_base_obj, str) else None
+        converge_obj: object = getattr(ns, "converge", None)
+        converge_spec = converge_obj if isinstance(converge_obj, Path) else None
+        plan_obj: object = getattr(ns, "plan", None)
+        plan_path = plan_obj if isinstance(plan_obj, Path) else None
+        base_obj: object = getattr(ns, "base", None)
+        base_ref = base_obj if isinstance(base_obj, str) else None
+        append_obj: object = getattr(ns, "append_to", None)
+        append_to = append_obj if isinstance(append_obj, Path) else None
+
+        active_modes = sum((wants_work, wants_worktree, converge_spec is not None))
+        if active_modes > 1:
+            return _emit_error(
+                "--work, --worktree, and --converge are mutually exclusive.",
+                fix=f"Pass only one mode flag (see '{CLI_NAME} doctor --help').",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
         if wants_mermaid and not wants_work:
             return _emit_error(
                 "--mermaid requires --work.",
@@ -398,7 +613,42 @@ def main(argv: list[str] | None = None) -> int:
                 wants_json=wants_json,
                 wants_debug=wants_debug,
             )
-        doctor_stage = "doctor-work" if wants_work else "doctor"
+        if (wants_parallel or review_base is not None) and not wants_worktree:
+            return _emit_error(
+                "--parallel and --review-base require --worktree.",
+                fix=f"Run '{CLI_NAME} doctor --worktree' with those flags.",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+        if (
+            plan_path is not None or base_ref is not None or append_to is not None
+        ) and converge_spec is None:
+            return _emit_error(
+                "--plan, --base, and --append-to require --converge <spec>.",
+                fix=f"Run '{CLI_NAME} doctor --converge <spec>' with those flags.",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+        if base_ref is not None and plan_path is None:
+            return _emit_error(
+                "--base requires --plan <plan.md> with --converge.",
+                fix=f"Pass --plan <plan.md> alongside --base (see '{CLI_NAME} doctor --help').",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+
+        if wants_work:
+            doctor_stage = "doctor-work"
+        elif wants_worktree:
+            doctor_stage = "doctor-worktree"
+        elif converge_spec is not None:
+            doctor_stage = "doctor-converge"
+        else:
+            doctor_stage = "doctor"
+
         try:
             if wants_mermaid:
                 exit_code, results, reports = run_doctor_work_reports(target_dir)
@@ -410,9 +660,24 @@ def main(argv: list[str] | None = None) -> int:
                 if exit_code != ExitCode.PASS:
                     print(format_doctor_text(results, exit_code), file=sys.stderr)
                 return int(exit_code)
-            exit_code, results = (
-                run_doctor_work(target_dir) if wants_work else run_doctor(target_dir)
-            )
+            if wants_work:
+                exit_code, results = run_doctor_work(target_dir)
+            elif wants_worktree:
+                exit_code, results = run_doctor_worktree(
+                    target_dir,
+                    parallel=wants_parallel,
+                    review_base=review_base,
+                )
+            elif converge_spec is not None:
+                exit_code, results = run_doctor_converge(
+                    target_dir,
+                    spec_path=converge_spec,
+                    plan_path=plan_path,
+                    base_ref=base_ref,
+                    append_to=append_to,
+                )
+            else:
+                exit_code, results = run_doctor(target_dir)
         except VibeError as exc:
             return _emit_error(
                 exc.message,
@@ -432,6 +697,122 @@ def main(argv: list[str] | None = None) -> int:
 
         if wants_json:
             print(format_json_report(doctor_stage, results, exit_code))
+        else:
+            print(format_doctor_text(results, exit_code))
+        return int(exit_code)
+
+    if command == "memory":
+        target_dir_obj: object = getattr(ns, "directory", None)
+        target_dir = target_dir_obj if isinstance(target_dir_obj, Path) else Path.cwd()
+        mem_cmd_obj: object = getattr(ns, "memory_command", None)
+        mem_cmd = mem_cmd_obj if isinstance(mem_cmd_obj, str) else None
+        if mem_cmd is None:
+            return _emit_error(
+                "Missing memory subcommand.",
+                fix=(
+                    f"Run '{CLI_NAME} memory --help' "
+                    "(valid: add, recall, supersede, history, doctor)."
+                ),
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+        try:
+            if mem_cmd == "add":
+                scope_val = str(getattr(ns, "scope", ""))
+                body_obj: object = getattr(ns, "body", None)
+                body_val = body_obj if isinstance(body_obj, str) else None
+                file_obj: object = getattr(ns, "file", None)
+                file_val = file_obj if isinstance(file_obj, Path) else None
+                tags_obj: object = getattr(ns, "tag", [])
+                tags_val = (
+                    tuple(str(item) for item in cast(list[object], tags_obj))
+                    if isinstance(tags_obj, list)
+                    else ()
+                )
+                exit_code, results = run_memory_add(
+                    target_dir,
+                    scope=scope_val,
+                    body=body_val,
+                    file_path=file_val,
+                    tags=tags_val,
+                )
+            elif mem_cmd == "supersede":
+                old_id_val = str(getattr(ns, "old_id", ""))
+                body_obj = getattr(ns, "body", None)
+                body_val = body_obj if isinstance(body_obj, str) else None
+                file_obj = getattr(ns, "file", None)
+                file_val = file_obj if isinstance(file_obj, Path) else None
+                tags_obj = getattr(ns, "tag", [])
+                tags_val = (
+                    tuple(str(item) for item in cast(list[object], tags_obj))
+                    if isinstance(tags_obj, list)
+                    else ()
+                )
+                exit_code, results = run_memory_supersede(
+                    target_dir,
+                    old_id=old_id_val,
+                    body=body_val,
+                    file_path=file_val,
+                    tags=tags_val,
+                )
+            elif mem_cmd == "recall":
+                query_val = str(getattr(ns, "query", ""))
+                scope_obj: object = getattr(ns, "scope", None)
+                scope_opt = scope_obj if isinstance(scope_obj, str) else None
+                max_tokens_obj: object = getattr(ns, "max_tokens", DEFAULT_RECALL_TOKEN_BUDGET)
+                max_tokens_val = (
+                    max_tokens_obj
+                    if isinstance(max_tokens_obj, int)
+                    else DEFAULT_RECALL_TOKEN_BUDGET
+                )
+                no_fence = bool(getattr(ns, "no_fence", False))
+                exit_code, rendered, results = run_memory_recall(
+                    target_dir,
+                    query=query_val,
+                    scope=scope_opt,
+                    max_tokens=max_tokens_val,
+                    fence=not no_fence,
+                )
+                if wants_json:
+                    print(format_json_report("memory-recall", results, exit_code))
+                elif exit_code == ExitCode.PASS:
+                    print(rendered)
+                else:
+                    print(format_doctor_text(results, exit_code), file=sys.stderr)
+                return int(exit_code)
+            elif mem_cmd == "history":
+                entry_id_val = str(getattr(ns, "entry_id", ""))
+                exit_code, results = run_memory_history(target_dir, entry_id=entry_id_val)
+            elif mem_cmd == "doctor":
+                exit_code, results = run_memory_doctor(target_dir)
+            else:
+                return _emit_error(
+                    f"Unsupported memory subcommand: {mem_cmd}",
+                    fix=f"Run '{CLI_NAME} memory --help' for valid subcommands.",
+                    exit_code=ExitCode.ERROR,
+                    wants_json=wants_json,
+                    wants_debug=wants_debug,
+                )
+        except VibeError as exc:
+            return _emit_error(
+                exc.message,
+                fix=exc.fix,
+                exit_code=exc.exit_code,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+        except Exception as exc:
+            return _emit_error(
+                f"Unexpected error: {exc}",
+                fix=f"Re-run with --debug or run '{CLI_NAME} --help'.",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+
+        if wants_json:
+            print(format_json_report(f"memory-{mem_cmd}", results, exit_code))
         else:
             print(format_doctor_text(results, exit_code))
         return int(exit_code)

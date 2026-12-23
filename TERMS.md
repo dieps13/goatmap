@@ -18,6 +18,9 @@ Lifecycle flow: `RFC (open) -> RFC (promoted) + ADR -> Release SPEC + Feature SP
 | **Evidence** | `.vibe/work/<track>/.../evidence/<id>.{json,log}` | Ignored | Immutable | Machine-recorded output from `vibe check --record` (`green`, `red`, or `fail`) with SHA-256 log and code-snapshot hashes. |
 | **Triage Ledger** | `.vibe/work/debug/<YYYY-MM-DD-slug>/findings.tsv` | Ignored | Append/triage | UTF-8 LF 9-column ledger tracking `HIGH`/`MEDIUM`/`LOW` findings (`open`, `fixed`, `deferred`, `rejected`). |
 | **Manifest** | `.vibe/manifest.json` | Tracked | Managed by `vibe init` | SHA-256 ledger detecting drift on Vibe-managed scaffold files (excludes user-owned `vibe.toml`). |
+| **Memory Vault** | `.vibe/memory/{project,team}/` | `project` ignored / `team` tracked | Create-only (`supersede`) | Scoped immutable Markdown notes scanned for secrets and hidden Unicode, recalled within token budget and nonce fences (`vibe memory`). |
+| **Verdict Cache** | `.vibe/tmp/verdicts/<sha256>.json` | Ignored | Replace on store | Rebase-safe cache of passing stage verdicts keyed by `git patch-id --stable`, stage, base ref, version, and config digest (`vibe check --reuse-verdict`). |
+| **Convergence Audit** | `vibe doctor --converge <spec>` | Read-only (opt-in `.vibe/work/` append) | Append-only findings | Deterministic check classifying `missing`, `partial`, `contradicts`, and `unrequested` gaps from files/symbols rather than checkboxes. |
 
 ## 2. Work Tracks & Derived States
 

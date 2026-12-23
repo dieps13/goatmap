@@ -471,3 +471,577 @@ def test_cli_check_optional_v0_3_gates(
     capsys.readouterr()
     assert main(["check", "-C", str(tmp_path), "--gate", "spec-freshness"]) == 0
     capsys.readouterr()
+
+
+def _init_committed_repo(repo_dir: Path, *, branch: str = "main") -> None:
+    subprocess.run(
+        ["git", "init", "-b", branch],
+        cwd=repo_dir,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.name", "Test User"],
+        cwd=repo_dir,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"],
+        cwd=repo_dir,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (repo_dir / CONFIG_FILENAME).write_text("version = 1\n", encoding="utf-8")
+    (repo_dir / "app.py").write_text("def ok() -> int:\n    return 1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo_dir, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "chore: seed"],
+        cwd=repo_dir,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+
+
+def test_check_worktree_guard_and_reuse_verdict_guards(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_committed_repo(repo, branch="main")
+
+    # --parallel blocks on main (exit 1), passes on feature branch (exit 0).
+    assert main(["check", "-C", str(repo), "--gate", "worktree-guard", "--parallel"]) == 1
+    assert "worktree-main-blocked" in capsys.readouterr().out
+
+    subprocess.run(
+        ["git", "checkout", "-b", "feat/work"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    assert main(["check", "-C", str(repo), "--gate", "worktree-guard", "--parallel"]) == 0
+    capsys.readouterr()
+
+    # --parallel with wrong --gate exits 2.
+    assert main(["check", "-C", str(repo), "--gate", "doc-check", "--parallel"]) == 2
+    capsys.readouterr()
+
+    # --reuse-verdict incompatible flags all exit 2.
+    work_dir = repo / ".vibe" / "work" / "build" / "v0-4" / "s1"
+    msg_file = repo / "MSG"
+    msg_file.write_text("feat: test\n", encoding="utf-8")
+    for extra in (
+        ["--record", str(work_dir)],
+        ["--record", str(work_dir), "--expect-fail"],
+        ["--gate", "doc-check"],
+        ["--allow-config-change"],
+        ["--parallel"],
+        ["--commit-msg-file", str(msg_file)],
+    ):
+        assert main(["check", "-C", str(repo), "--stage", "fast", "--reuse-verdict", *extra]) == 2
+        capsys.readouterr()
+
+    # --reuse-verdict on a non-git directory fails closed with exit 2.
+    non_git = tmp_path / "non_git"
+    non_git.mkdir()
+    (non_git / CONFIG_FILENAME).write_text("version = 1\n", encoding="utf-8")
+    assert main(["check", "-C", str(non_git), "--stage", "fast", "--reuse-verdict"]) == 2
+    capsys.readouterr()
+
+
+def test_doctor_worktree_and_converge_cli_guards(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_committed_repo(repo, branch="main")
+
+    # Add second commit for review-base.
+    (repo / "extra.py").write_text("def extra() -> int:\n    return 2\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "feat: add extra"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+
+    spec_file = repo / "spec.md"
+    spec_file.write_text(
+        "# Demo\n\n- [x] done\n<!-- enforced: app.py::ok -->\n",
+        encoding="utf-8",
+    )
+
+    # Mutual exclusions and prerequisite flag errors exit 2.
+    for bad_args in (
+        ["--work", "--worktree"],
+        ["--work", "--converge", str(spec_file)],
+        ["--worktree", "--converge", str(spec_file)],
+        ["--parallel"],
+        ["--review-base", "HEAD~1"],
+        ["--plan", ".vibe/work/build/v0-4/s1/plan.md"],
+        ["--base", "HEAD~1"],
+        ["--append-to", ".vibe/work/debug/audit.md"],
+    ):
+        assert main(["doctor", "-C", str(repo), *bad_args]) == 2
+        capsys.readouterr()
+
+    # Happy paths.
+    assert main(["doctor", "-C", str(repo), "--worktree", "--review-base", "HEAD~1", "--json"]) == 0
+    wt_payload = json.loads(capsys.readouterr().out.strip())
+    assert wt_payload["stage"] == "doctor-worktree"
+    wt_gates = {g["id"]: g for g in wt_payload["gates"]}
+    assert wt_gates["worktree-state"]["status"] == "pass"
+    assert wt_gates["worktree-guard"]["status"] == "pass"
+    assert wt_gates["worktrees"]["status"] == "pass"
+    assert wt_gates["review-package"]["status"] == "pass"
+
+    assert main(["doctor", "-C", str(repo), "--worktree", "--parallel"]) == 1
+    assert "Direct edits on 'main' in main worktree blocked" in capsys.readouterr().out
+
+    audit_path = repo / ".vibe" / "work" / "debug" / "audit.md"
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    audit_path.write_text("# Header\n", encoding="utf-8")
+    assert (
+        main(
+            [
+                "doctor",
+                "-C",
+                str(repo),
+                "--converge",
+                str(spec_file),
+                "--append-to",
+                str(audit_path),
+                "--json",
+            ]
+        )
+        == 0
+    )
+    conv_payload = json.loads(capsys.readouterr().out.strip())
+    assert conv_payload["stage"] == "doctor-converge"
+    assert conv_payload["gates"][0]["status"] == "pass"
+    assert audit_path.read_text(encoding="utf-8") == "# Header\n"
+
+
+def test_memory_cli_subcommands_and_global_flags(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_committed_repo(repo, branch="main")
+
+    # Bare memory and invalid body/file combinations exit 2.
+    assert main(["memory", "-C", str(repo)]) == 2
+    capsys.readouterr()
+    assert main(["memory", "add", "-C", str(repo), "--scope", "team"]) == 2
+    capsys.readouterr()
+    note_file = repo / "note.md"
+    note_file.write_text("File body note\n", encoding="utf-8")
+    assert (
+        main(
+            [
+                "memory",
+                "add",
+                "-C",
+                str(repo),
+                "--scope",
+                "team",
+                "--body",
+                "inline",
+                "--file",
+                str(note_file),
+            ]
+        )
+        == 2
+    )
+    capsys.readouterr()
+    assert (
+        main(
+            [
+                "memory",
+                "add",
+                "-C",
+                str(repo),
+                "--scope",
+                "team",
+                "--file",
+                str(repo / "missing.md"),
+            ]
+        )
+        == 2
+    )
+    capsys.readouterr()
+
+    # Add with global flags before verb, recall in text & json, supersede, history, doctor.
+    body_text = "Keep router docs compact and ASCII"
+    assert (
+        main(
+            [
+                "--json",
+                "-C",
+                str(repo),
+                "memory",
+                "add",
+                "--scope",
+                "team",
+                "--tag",
+                "docs",
+                "--body",
+                body_text,
+            ]
+        )
+        == 0
+    )
+    add_payload = json.loads(capsys.readouterr().out.strip())
+    assert add_payload["stage"] == "memory-add"
+    add_msg = add_payload["gates"][0]["findings"][0]["message"]
+    assert body_text not in add_msg
+    first_id = add_msg.split()[3]
+
+    assert main(["memory", "-C", str(repo), "recall", "router docs", "--max-tokens", "500"]) == 0
+    recall_out = capsys.readouterr().out
+    assert "<<<VIBE_MEMORY:" in recall_out
+    assert body_text in recall_out
+
+    assert (
+        main(
+            [
+                "memory",
+                "recall",
+                "router docs",
+                "-C",
+                str(repo),
+                "--json",
+                "--no-fence",
+            ]
+        )
+        == 0
+    )
+    recall_payload = json.loads(capsys.readouterr().out.strip())
+    assert recall_payload["stage"] == "memory-recall"
+    assert recall_payload["gates"][0]["findings"][0]["rule"] == "memory-entry"
+
+    assert (
+        main(
+            [
+                "memory",
+                "supersede",
+                first_id,
+                "-C",
+                str(repo),
+                "--file",
+                str(note_file),
+                "--json",
+            ]
+        )
+        == 0
+    )
+    sup_payload = json.loads(capsys.readouterr().out.strip())
+    assert sup_payload["stage"] == "memory-supersede"
+    second_id = sup_payload["gates"][0]["findings"][0]["message"].split()[3]
+
+    assert main(["memory", "history", second_id, "-C", str(repo), "--json"]) == 0
+    hist_payload = json.loads(capsys.readouterr().out.strip())
+    assert len(hist_payload["gates"][0]["findings"]) == 2
+
+    assert main(["memory", "doctor", "-C", str(repo), "--json"]) == 0
+    doc_payload = json.loads(capsys.readouterr().out.strip())
+    assert doc_payload["gates"][0]["status"] == "pass"
+
+
+def test_v0_4_review_fix_negative_and_edge_cases(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from vibe.core import compute_verdict_key, load_config
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_committed_repo(repo, branch="main")
+
+    # Single-commit repo without --base passes --reuse-verdict cleanly (skips cache).
+    assert main(["check", "-C", str(repo), "--stage", "fast", "--reuse-verdict"]) == 0
+    capsys.readouterr()
+
+    # Empty diff (--base main on main) never reuses or writes a stale cache entry.
+    assert (
+        main(["check", "-C", str(repo), "--stage", "fast", "--base", "main", "--reuse-verdict"])
+        == 0
+    )
+    capsys.readouterr()
+    verdicts_dir = repo / ".vibe" / "tmp" / "verdicts"
+    assert not verdicts_dir.exists() or list(verdicts_dir.glob("*.json")) == []
+
+    # Feature branch commit with tampered cached findings (bool line / bad rule / status) misses.
+    subprocess.run(
+        ["git", "checkout", "-b", "feat/cache-tamper"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (repo / "feat.py").write_text("X = 1\n", encoding="utf-8")
+    subprocess.run(
+        ["git", "add", "feat.py"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "commit", "-m", "feat: add x"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    cfg = load_config(repo)
+    vkey = compute_verdict_key(repo, cfg, stage="fast", base_ref="main")
+    assert vkey is not None
+    verdicts_dir.mkdir(parents=True, exist_ok=True)
+    tampered_path = verdicts_dir / f"{vkey.cache_key}.json"
+    tampered_payload = {
+        "schema_version": 1,
+        "cache_key": vkey.cache_key,
+        "stage": "fast",
+        "base_ref": "main",
+        "patch_id": vkey.patch_id,
+        "config_digest": vkey.config_digest,
+        "vibe_version": vkey.vibe_version,
+        "exit_code": 0,
+        "created_utc": "2026-12-24T00:00:00Z",
+        "gates": [
+            {
+                "id": "doc-check",
+                "status": "pass",
+                "duration_ms": 0,
+                "findings": [
+                    {"path": "a.py", "line": True, "rule": 123, "message": "bad", "fix": None}
+                ],
+            }
+        ],
+    }
+    tampered_path.write_text(json.dumps(tampered_payload), encoding="utf-8")
+    assert (
+        main(
+            [
+                "check",
+                "-C",
+                str(repo),
+                "--stage",
+                "fast",
+                "--base",
+                "main",
+                "--reuse-verdict",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    tamper_gates = {g["id"]: g for g in json.loads(capsys.readouterr().out.strip())["gates"]}
+    assert "verdict-cache" not in tamper_gates
+
+    # worktree-guard enabled skips verdict cache reuse.
+    (repo / CONFIG_FILENAME).write_text(
+        'version = 1\n[gates]\nenabled = ["doc-check", "worktree-guard"]\n',
+        encoding="utf-8",
+    )
+    subprocess.run(
+        ["git", "add", CONFIG_FILENAME],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "commit", "-m", "chore: enable worktree-guard"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    assert (
+        main(
+            [
+                "check",
+                "-C",
+                str(repo),
+                "--stage",
+                "fast",
+                "--base",
+                "main",
+                "--reuse-verdict",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    wg_first = {g["id"]: g for g in json.loads(capsys.readouterr().out.strip())["gates"]}
+    assert "verdict-cache" not in wg_first
+    assert (
+        main(
+            [
+                "check",
+                "-C",
+                str(repo),
+                "--stage",
+                "fast",
+                "--base",
+                "main",
+                "--reuse-verdict",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    wg_second = {g["id"]: g for g in json.loads(capsys.readouterr().out.strip())["gates"]}
+    assert "verdict-cache" not in wg_second
+
+    # --parallel without worktree-guard enabled exits 2.
+    (repo / CONFIG_FILENAME).write_text('version = 1\n[gates]\nenabled = ["doc-check"]\n', "utf-8")
+    assert main(["check", "-C", str(repo), "--stage", "fast", "--parallel"]) == 2
+    capsys.readouterr()
+
+    # Non-git directory errors (exit 2).
+    non_git = tmp_path / "non_git"
+    non_git.mkdir()
+    (non_git / CONFIG_FILENAME).write_text("version = 1\n", encoding="utf-8")
+    assert main(["check", "-C", str(non_git), "--gate", "worktree-guard"]) == 2
+    capsys.readouterr()
+    assert main(["doctor", "-C", str(non_git), "--worktree"]) == 2
+    capsys.readouterr()
+    assert main(["memory", "doctor", "-C", str(non_git)]) == 0
+    capsys.readouterr()
+    (non_git / ".vibe" / "memory" / "project").mkdir(parents=True)
+    assert main(["memory", "doctor", "-C", str(non_git)]) == 2
+    capsys.readouterr()
+
+    # doctor flag guards and diff-stat check.
+    spec_file = repo / "spec.md"
+    spec_file.write_text("# Demo\n<!-- enforced: app.py::ok -->\n", encoding="utf-8")
+    assert main(["doctor", "-C", str(repo), "--converge", str(spec_file), "--base", "main"]) == 2
+    capsys.readouterr()
+    assert main(["doctor", "-C", str(repo), "--worktree", "--mermaid"]) == 2
+    capsys.readouterr()
+    assert (
+        main(
+            [
+                "doctor",
+                "-C",
+                str(repo),
+                "--converge",
+                str(spec_file),
+                "--append-to",
+                str(repo / "outside.md"),
+            ]
+        )
+        == 2
+    )
+    capsys.readouterr()
+    assert (
+        main(
+            [
+                "doctor",
+                "-C",
+                str(repo),
+                "--worktree",
+                "--review-base",
+                "main",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    pkg_payload = json.loads(capsys.readouterr().out.strip())
+    pkg_gates = {g["id"]: g for g in pkg_payload["gates"]}
+    assert any(f["rule"] == "review-diff-stat" for f in pkg_gates["review-package"]["findings"])
+
+    # Non-ancestor --review-base exits 2.
+    subprocess.run(
+        ["git", "checkout", "-f", "main"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    assert (
+        main(["doctor", "-C", str(repo), "--worktree", "--review-base", "feat/cache-tamper"]) == 2
+    )
+    capsys.readouterr()
+
+    # memory add --file safety checks (oversized, non-UTF-8, traversal, UTF-8 BOM).
+    big_file = repo / "big.md"
+    big_file.write_text("x" * 4097, encoding="utf-8")
+    assert main(["memory", "add", "-C", str(repo), "--scope", "team", "--file", str(big_file)]) == 1
+    capsys.readouterr()
+
+    bad_utf8 = repo / "bad.bin"
+    bad_utf8.write_bytes(b"\xff\xfe\x80\x81")
+    assert main(["memory", "add", "-C", str(repo), "--scope", "team", "--file", str(bad_utf8)]) == 2
+    capsys.readouterr()
+
+    assert main(["memory", "add", "-C", str(repo), "--scope", "team", "--file", "../esc.md"]) == 2
+    capsys.readouterr()
+
+    bom_file = repo / "bom.md"
+    bom_file.write_bytes(b"\xef\xbb\xbfhello bom\n")
+    assert main(["memory", "add", "-C", str(repo), "--scope", "team", "--file", str(bom_file)]) == 1
+    capsys.readouterr()
+
+    # Secret in --body --json exits 1 without echoing secret.
+    fake_secret = "AK" + "IA" + "9876543210FEDCBA"
+    assert (
+        main(
+            [
+                "memory",
+                "add",
+                "-C",
+                str(repo),
+                "--scope",
+                "team",
+                "--body",
+                f"note {fake_secret}",
+                "--json",
+            ]
+        )
+        == 1
+    )
+    sec_out = capsys.readouterr().out
+    assert fake_secret not in sec_out
+
+    # --body value containing '--json' does not force JSON mode on argparse errors.
+    assert main(["memory", "add", "--scope", "team", "--body", "--json", "--bogus"]) == 2
+    bad_err = capsys.readouterr()
+    assert not bad_err.out.strip().startswith("{")
+
+    # memory recall budget guards and corrupt-vault fail-closed text & JSON behavior.
+    assert main(["memory", "recall", "note", "-C", str(repo), "--max-tokens", "0"]) == 2
+    capsys.readouterr()
+    assert main(["memory", "recall", "note", "-C", str(repo), "--max-tokens", "-1"]) == 2
+    capsys.readouterr()
+    assert main(["memory", "history", "missing-id", "-C", str(repo)]) == 2
+    capsys.readouterr()
+    assert main(["memory", "supersede", "missing-id", "-C", str(repo), "--body", "hi"]) == 2
+    capsys.readouterr()
+
+    corrupt = repo / ".vibe" / "memory" / "team" / "corrupt.md"
+    corrupt.parent.mkdir(parents=True, exist_ok=True)
+    corrupt.write_text("broken frontmatter\n", encoding="utf-8")
+    assert main(["memory", "recall", "anything", "-C", str(repo)]) == 1
+    corrupt_res = capsys.readouterr()
+    assert corrupt_res.out == ""
+    assert "INCOMPLETE:" in corrupt_res.err
+
+    assert main(["memory", "recall", "anything", "-C", str(repo), "--json"]) == 1
+    corrupt_json = json.loads(capsys.readouterr().out.strip())
+    assert "INCOMPLETE:" in corrupt_json["gates"][0]["findings"][0]["message"]

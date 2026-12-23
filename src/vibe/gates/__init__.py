@@ -14,6 +14,7 @@ from vibe.gates.floor_guard import run_floor_guard
 from vibe.gates.safety_scan import run_safety_scan
 from vibe.gates.shortcut_debt import run_shortcut_debt
 from vibe.gates.spec_freshness import run_spec_freshness
+from vibe.gates.worktree_guard import run_worktree_guard
 
 GateStage = Literal["fast", "full"]
 GateRunner = Callable[[Path, VibeConfig, str | None, bool], GateResult]
@@ -102,7 +103,7 @@ _GATES: dict[str, tuple[GateStage, GateRunner]] = {
     "shortcut-debt": ("fast", _call_shortcut_debt),
     "spec-freshness": ("full", _call_spec_freshness),
 }
-_ALL_GATE_IDS = frozenset((*_GATES, "commit-check"))
+_ALL_GATE_IDS = frozenset((*_GATES, "commit-check", "worktree-guard"))
 
 
 def run_gates(
@@ -114,6 +115,7 @@ def run_gates(
     base: str | None = None,
     allow_config_change: bool = False,
     commit_msg_file: Path | None = None,
+    parallel: bool = False,
 ) -> tuple[ExitCode, list[GateResult]]:
     """Run enabled core gates filtered by stage or execute a single gate/command by ID."""
     all_commands = (*config.commands.fast, *config.commands.full)
@@ -123,6 +125,11 @@ def run_gates(
                 "--commit-msg-file is valid only with commit-check.",
                 fix="Pass --gate commit-check alongside --commit-msg-file.",
             )
+        if parallel and gate_id != "worktree-guard":
+            raise ConfigError(
+                "--parallel is valid only with worktree-guard.",
+                fix="Pass --gate worktree-guard alongside --parallel.",
+            )
         if gate_id == "commit-check":
             result = run_commit_check(
                 repo_root,
@@ -130,6 +137,9 @@ def run_gates(
                 commit_msg_file=commit_msg_file,
                 required=True,
             )
+            return _compute_exit_code([result]), [result]
+        if gate_id == "worktree-guard":
+            result = run_worktree_guard(repo_root, config, parallel=parallel)
             return _compute_exit_code([result]), [result]
         entry = _GATES.get(gate_id)
         if entry is not None:
@@ -153,6 +163,11 @@ def run_gates(
             "--commit-msg-file requires commit-check to be enabled or targeted via --gate.",
             fix="Pass --gate commit-check or add 'commit-check' to gates.enabled.",
         )
+    if parallel and "worktree-guard" not in config.gates.enabled:
+        raise ConfigError(
+            "--parallel requires worktree-guard to be enabled or targeted via --gate.",
+            fix="Pass --gate worktree-guard or add 'worktree-guard' to gates.enabled.",
+        )
 
     results: list[GateResult] = []
     for name in config.gates.enabled:
@@ -165,6 +180,9 @@ def run_gates(
                     required=False,
                 )
             )
+            continue
+        if name == "worktree-guard":
+            results.append(run_worktree_guard(repo_root, config, parallel=parallel))
             continue
         entry = _GATES.get(name)
         if entry is None:

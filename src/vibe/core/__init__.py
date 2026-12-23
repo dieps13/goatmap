@@ -15,6 +15,7 @@ from vibe.core.config import (
     load_manifest,
     write_manifest,
 )
+from vibe.core.converge import append_remediation_report, run_convergence_audit
 from vibe.core.evidence import (
     EVIDENCE_DIR,
     EVIDENCE_MAX_BYTES,
@@ -60,6 +61,16 @@ from vibe.core.map import (
     format_codebase_map_json,
     format_codebase_map_text,
 )
+from vibe.core.memory import (
+    DEFAULT_RECALL_TOKEN_BUDGET,
+    MemoryScope,
+    add_memory,
+    doctor_memory,
+    format_memory_recall,
+    memory_history,
+    recall_memory,
+    supersede_memory,
+)
 from vibe.core.models import (
     CLI_NAME,
     CONFIG_FILENAME,
@@ -79,12 +90,19 @@ from vibe.core.models import (
     VibeError,
     __version__,
 )
+from vibe.core.verdict_cache import compute_verdict_key, lookup_verdict, store_verdict
 from vibe.core.work import (
     WORK_DIR,
     RunRecord,
     WorkItemReport,
     WorkItemStatus,
     inspect_work_dir,
+)
+from vibe.core.worktree import (
+    build_review_package,
+    detect_worktree_state,
+    evaluate_worktree_guard,
+    list_worktrees,
 )
 
 __all__ = [
@@ -93,6 +111,7 @@ __all__ = [
     "DEFAULT_ENABLED_GATES",
     "DEFAULT_MAP_BUDGET",
     "DEFAULT_PROTECTED_CONFIGS",
+    "DEFAULT_RECALL_TOKEN_BUDGET",
     "DEFAULT_ROUTERS",
     "EVIDENCE_DIR",
     "EVIDENCE_MAX_BYTES",
@@ -118,6 +137,7 @@ __all__ = [
     "GatesConfig",
     "GitError",
     "MapEntry",
+    "MemoryScope",
     "PathsConfig",
     "RepoConfig",
     "RunRecord",
@@ -127,15 +147,23 @@ __all__ = [
     "WorkItemReport",
     "WorkItemStatus",
     "__version__",
+    "add_memory",
+    "append_remediation_report",
     "atomic_write_text",
     "build_codebase_map",
+    "build_review_package",
     "check_manifest_drift",
     "commit_exists",
     "compute_commit_content_sha256",
+    "compute_verdict_key",
     "compute_workspace_content_sha256",
+    "detect_worktree_state",
+    "doctor_memory",
     "ensure_within_root",
+    "evaluate_worktree_guard",
     "format_codebase_map_json",
     "format_codebase_map_text",
+    "format_memory_recall",
     "get_diff_name_status",
     "get_head_commit",
     "get_hooks_path",
@@ -145,16 +173,23 @@ __all__ = [
     "is_git_repo",
     "list_repo_files",
     "list_untracked_files",
+    "list_worktrees",
     "load_config",
     "load_evidence",
     "load_manifest",
+    "lookup_verdict",
+    "memory_history",
     "read_text_utf8",
+    "recall_memory",
     "resolve_executable",
     "resolve_work_record_dir",
+    "run_convergence_audit",
     "run_git",
     "sanitize_evidence_log",
     "set_hooks_path",
     "sha256_file",
+    "store_verdict",
+    "supersede_memory",
     "update_fenced_block",
     "validate_git_ref",
     "verify_evidence",

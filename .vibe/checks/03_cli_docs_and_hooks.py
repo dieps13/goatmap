@@ -2,6 +2,7 @@
 
 import argparse
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -23,7 +24,16 @@ _VIBE_INVOCATION_RE = re.compile(r"(?:^|\s|[/\\])vibe(?:\.exe)?\s+([^\n]+)")
 _SHELL_INTERP_WORDS = frozenset({"command", "cli", "harness", "is", "not", "or", "vibe"})
 
 
-def _load_cli_surface(root: Path) -> tuple[set[str], dict[str, set[str]], set[str]]:
+def _load_cli_surface(
+    root: Path,
+) -> tuple[
+    set[str],
+    dict[str, set[str]],
+    set[str],
+    dict[str, set[str]],
+    dict[str, dict[str, set[str]]],
+    dict[str, dict[str, set[str]]],
+]:
     src_dir = str(root / "src")
     added = src_dir not in sys.path
     if added:
@@ -44,14 +54,52 @@ def _load_cli_surface(root: Path) -> tuple[set[str], dict[str, set[str]], set[st
             root_value_flags.update(action.option_strings)
 
     subcommands: dict[str, set[str]] = {}
+    subcommand_value_flags: dict[str, set[str]] = {}
+    nested_subcommands: dict[str, dict[str, set[str]]] = {}
+    nested_value_flags: dict[str, dict[str, set[str]]] = {}
     for action in parser._actions:
         if isinstance(action, argparse._SubParsersAction):
             for cmd_name, subparser in action.choices.items():
                 flags = set(root_flags)
+                cmd_value_flags = set(root_value_flags)
+                nested_actions: list[argparse._SubParsersAction] = []
                 for sub_action in subparser._actions:
                     flags.update(sub_action.option_strings)
+                    if (
+                        sub_action.nargs != 0
+                        and not isinstance(sub_action, argparse._SubParsersAction)
+                    ):
+                        cmd_value_flags.update(sub_action.option_strings)
+                    if isinstance(sub_action, argparse._SubParsersAction):
+                        nested_actions.append(sub_action)
+                nested_map: dict[str, set[str]] = {}
+                nested_val_map: dict[str, set[str]] = {}
+                for nested_action_group in nested_actions:
+                    for nested_name, nested_parser in nested_action_group.choices.items():
+                        nested_flags = set(flags)
+                        n_val_flags = set(cmd_value_flags)
+                        for nested_action in nested_parser._actions:
+                            nested_flags.update(nested_action.option_strings)
+                            if (
+                                nested_action.nargs != 0
+                                and not isinstance(nested_action, argparse._SubParsersAction)
+                            ):
+                                n_val_flags.update(nested_action.option_strings)
+                        nested_map[nested_name] = nested_flags
+                        nested_val_map[nested_name] = n_val_flags
                 subcommands[cmd_name] = flags
-    return root_flags, subcommands, root_value_flags
+                subcommand_value_flags[cmd_name] = cmd_value_flags
+                if nested_map:
+                    nested_subcommands[cmd_name] = nested_map
+                    nested_value_flags[cmd_name] = nested_val_map
+    return (
+        root_flags,
+        subcommands,
+        root_value_flags,
+        subcommand_value_flags,
+        nested_subcommands,
+        nested_value_flags,
+    )
 
 
 def _extract_code_snippets(text: str, *, is_shell_template: bool) -> list[tuple[int, str]]:
@@ -115,26 +163,44 @@ def _clean_token(token: str) -> str:
 
 def _split_leading_root_flags(
     tokens: list[str],
-    root_flags: set[str],
-    root_value_flags: set[str],
+    value_flags: set[str],
 ) -> tuple[list[str], str | None, list[str]]:
     leading: list[str] = []
     idx = 0
     while idx < len(tokens):
         cleaned = _clean_token(tokens[idx])
+        if cleaned == "--":
+            return leading, None, []
         if not cleaned.startswith("-"):
             return leading, cleaned, tokens[idx + 1 :]
         flag_name = cleaned.split("=", 1)[0]
         leading.append(tokens[idx])
         idx += 1
-        if flag_name in root_value_flags and "=" not in cleaned and idx < len(tokens):
+        if flag_name in value_flags and "=" not in cleaned and idx < len(tokens):
             idx += 1
     return leading, None, []
 
 
+def _tokenize_invocation(raw_args: str) -> list[str]:
+    stripped = raw_args.strip()
+    if not stripped:
+        return []
+    try:
+        return shlex.split(stripped, posix=True)
+    except ValueError:
+        return stripped.split()
+
+
 def check_docs_cli_drift(root: Path) -> list[str]:
     """Validate that documented vibe CLI subcommands and flags exist in argparse."""
-    root_flags, subcommands, root_value_flags = _load_cli_surface(root)
+    (
+        root_flags,
+        subcommands,
+        root_value_flags,
+        subcommand_value_flags,
+        nested_subcommands,
+        nested_value_flags,
+    ) = _load_cli_surface(root)
     errors: list[str] = []
 
     for rel in DOC_FILES:
@@ -151,40 +217,79 @@ def check_docs_cli_drift(root: Path) -> list[str]:
                     continue
                 seg = seg.removeprefix("exec ").strip()
                 for match in _VIBE_INVOCATION_RE.finditer(seg):
-                    raw_tokens = match.group(1).strip().split()
+                    raw_tokens = _tokenize_invocation(match.group(1))
                     if not raw_tokens:
                         continue
                     leading_flags, cmd_token, rest_tokens = _split_leading_root_flags(
                         raw_tokens,
-                        root_flags,
                         root_value_flags,
                     )
                     if cmd_token is None or cmd_token.startswith("<"):
-                        cmd_name = None
+                        scope = "vibe"
                         flag_tokens = leading_flags
                         allowed = root_flags
+                        active_value_flags = root_value_flags
                     elif cmd_token in subcommands:
-                        cmd_name = cmd_token
-                        flag_tokens = [*leading_flags, *rest_tokens]
+                        scope = f"vibe {cmd_token}"
                         allowed = subcommands[cmd_token]
+                        active_value_flags = subcommand_value_flags[cmd_token]
+                        flag_tokens = [*leading_flags, *rest_tokens]
+                        if cmd_token in nested_subcommands:
+                            nested_leading, nested_token, nested_rest = _split_leading_root_flags(
+                                rest_tokens,
+                                subcommand_value_flags[cmd_token],
+                            )
+                            unknown_parent_flag = False
+                            for raw_tok in nested_leading:
+                                cleaned_lead = _clean_token(raw_tok)
+                                if not cleaned_lead.startswith("-") or cleaned_lead in ("-", "--"):
+                                    continue
+                                lead_flag = cleaned_lead.split("=", 1)[0]
+                                if lead_flag not in allowed:
+                                    errors.append(
+                                        f"{rel}:{line_no}: unknown flag '{lead_flag}' for {scope}"
+                                    )
+                                    unknown_parent_flag = True
+                            if unknown_parent_flag:
+                                continue
+                            flag_tokens = [*leading_flags, *nested_rest]
+                            if nested_token is None or nested_token.startswith(("<", "{")):
+                                pass
+                            elif nested_token in nested_subcommands[cmd_token]:
+                                scope = f"vibe {cmd_token} {nested_token}"
+                                allowed = nested_subcommands[cmd_token][nested_token]
+                                active_value_flags = nested_value_flags[cmd_token][nested_token]
+                            elif nested_token in _SHELL_INTERP_WORDS:
+                                continue
+                            else:
+                                errors.append(
+                                    f"{rel}:{line_no}: unknown vibe {cmd_token} subcommand "
+                                    f"'{nested_token}'"
+                                )
+                                continue
                     elif cmd_token in _SHELL_INTERP_WORDS:
                         continue
                     else:
                         errors.append(f"{rel}:{line_no}: unknown vibe subcommand '{cmd_token}'")
                         continue
 
-                    for raw_tok in flag_tokens:
-                        cleaned = _clean_token(raw_tok)
-                        if not cleaned.startswith("-") or cleaned in ("-", "--"):
+                    idx = 0
+                    while idx < len(flag_tokens):
+                        cleaned = _clean_token(flag_tokens[idx])
+                        idx += 1
+                        if cleaned == "--":
+                            break
+                        if not cleaned.startswith("-") or cleaned == "-":
                             continue
                         flag_name = cleaned.split("=", 1)[0]
                         if flag_name.startswith("<") or flag_name in ("--...", "-..."):
                             continue
                         if flag_name not in allowed:
-                            scope = f"vibe {cmd_name}" if cmd_name else "vibe"
                             errors.append(
                                 f"{rel}:{line_no}: unknown flag '{flag_name}' for {scope}"
                             )
+                        elif flag_name in active_value_flags and "=" not in cleaned:
+                            idx += 1
     return errors
 
 

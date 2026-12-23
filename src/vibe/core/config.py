@@ -31,6 +31,7 @@ OPTIONAL_CORE_GATES: tuple[str, ...] = (
     "commit-check",
     "shortcut-debt",
     "spec-freshness",
+    "worktree-guard",
 )
 DEFAULT_PROTECTED_CONFIGS: tuple[str, ...] = (CONFIG_FILENAME, ".githooks/*")
 DEFAULT_ROUTERS: tuple[str, ...] = (

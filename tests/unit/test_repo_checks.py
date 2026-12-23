@@ -37,16 +37,28 @@ def test_cli_docs_drift_passes_on_repo_and_flags_bad_docs(tmp_path: Path) -> Non
         ".venv\\Scripts\\vibe.exe check --bad-path-flag\n"
         "command -v vibe && vibe chained-bogus\n"
         "vibe doctor --bad-flag\n"
+        'vibe memory add --scope project --body "note"\n'
+        'vibe -C repo memory add --scope project --body "note"\n'
+        'vibe memory add --scope project --body "-note"\n'
+        'vibe memory recall "note" --max-tokens 500 --no-fence\n'
+        "vibe memory bogus\n"
+        "vibe memory add --bad-mem-flag\n"
+        "vibe memory --scope project add\n"
+        "vibe memory doctor --scope team\n"
         "```\n",
         encoding="utf-8",
     )
     errors = mod.check_docs_cli_drift(tmp_path)
-    assert len(errors) == 5
+    assert len(errors) == 9
     assert any("unknown vibe subcommand 'bogus'" in err for err in errors)
     assert any("unknown flag '--nonexistent-flag' for vibe check" in err for err in errors)
     assert any("unknown flag '--bad-path-flag' for vibe check" in err for err in errors)
     assert any("unknown vibe subcommand 'chained-bogus'" in err for err in errors)
     assert any("unknown flag '--bad-flag' for vibe doctor" in err for err in errors)
+    assert any("unknown vibe memory subcommand 'bogus'" in err for err in errors)
+    assert any("unknown flag '--bad-mem-flag' for vibe memory add" in err for err in errors)
+    assert any("unknown flag '--scope' for vibe memory" in err for err in errors)
+    assert any("unknown flag '--scope' for vibe memory doctor" in err for err in errors)
 
 
 def test_pre_commit_exec_mode_flags_non_exec_and_non_git(tmp_path: Path) -> None:

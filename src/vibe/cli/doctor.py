@@ -19,15 +19,21 @@ from vibe.core import (
     SafetyError,
     VibeConfig,
     WorkItemReport,
+    append_remediation_report,
+    build_review_package,
     check_manifest_drift,
+    detect_worktree_state,
     ensure_within_root,
+    evaluate_worktree_guard,
     get_hooks_path,
     inspect_work_dir,
     is_git_repo,
+    list_worktrees,
     load_config,
     load_manifest,
     read_text_utf8,
     resolve_executable,
+    run_convergence_audit,
     run_git,
 )
 
@@ -595,3 +601,262 @@ def run_doctor_work(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
     """Inspect local .vibe/work plans and derive PENDING/BLOCKED/READY/IN_PROGRESS/STALE/DONE."""
     exit_code, results, _ = run_doctor_work_reports(repo_root)
     return exit_code, results
+
+
+def run_doctor_worktree(
+    repo_root: Path,
+    *,
+    parallel: bool = False,
+    review_base: str | None = None,
+) -> tuple[ExitCode, list[GateResult]]:
+    """Inspect worktree state, conditional guard, porcelain list, and optional review package."""
+    safe_root = ensure_within_root(repo_root, repo_root)
+    if not safe_root.exists() or not safe_root.is_dir():
+        raise ConfigError(
+            f"Directory not found or invalid: {repo_root}",
+            fix="Pass an existing repository directory with -C <dir>.",
+        )
+
+    results: list[GateResult] = []
+    started = time.perf_counter()
+    try:
+        state = detect_worktree_state(safe_root)
+    except (GitError, SafetyError, ConfigError) as exc:
+        finding = Finding(
+            path=None,
+            line=None,
+            rule="worktree-state-error",
+            message=exc.message,
+            fix=exc.fix,
+        )
+        return (
+            ExitCode.ERROR,
+            [GateResult("worktree-state", "error", _elapsed_ms(started), (finding,))],
+        )
+
+    branch_label = state.branch if state.branch is not None else "detached"
+    state_finding = Finding(
+        path=None,
+        line=None,
+        rule="worktree-state",
+        message=(
+            f"linked={state.is_linked_worktree}, submodule={state.is_submodule}, "
+            f"branch={branch_label}, dirty={state.dirty_count}"
+        ),
+        fix=None,
+    )
+    results.append(GateResult("worktree-state", "pass", _elapsed_ms(started), (state_finding,)))
+
+    started_guard = time.perf_counter()
+    try:
+        reports = inspect_work_dir(safe_root)
+        active_count = sum(1 for item in reports if item.status in {"READY", "IN_PROGRESS"})
+        guard_findings = evaluate_worktree_guard(
+            safe_root,
+            parallel=parallel,
+            active_work_items=active_count,
+        )
+        guard_status = "fail" if guard_findings else "pass"
+        results.append(
+            GateResult(
+                "worktree-guard",
+                guard_status,
+                _elapsed_ms(started_guard),
+                tuple(guard_findings),
+            )
+        )
+    except (GitError, SafetyError, ConfigError) as exc:
+        results.append(
+            GateResult(
+                "worktree-guard",
+                "error",
+                _elapsed_ms(started_guard),
+                (
+                    Finding(
+                        path=None,
+                        line=None,
+                        rule="worktree-guard-error",
+                        message=exc.message,
+                        fix=exc.fix,
+                    ),
+                ),
+            )
+        )
+
+    started_list = time.perf_counter()
+    try:
+        entries = list_worktrees(safe_root, base_ref=review_base)
+        entry_findings = tuple(
+            Finding(
+                path=None,
+                line=None,
+                rule=f"worktree-{entry.kind}",
+                message=(
+                    f"kind={entry.kind}, branch={entry.branch or 'detached'}, "
+                    f"dirty={entry.is_dirty}, merged={entry.is_merged}, path={entry.path}"
+                ),
+                fix=None,
+            )
+            for entry in entries
+        )
+        results.append(GateResult("worktrees", "pass", _elapsed_ms(started_list), entry_findings))
+    except (GitError, SafetyError, ConfigError) as exc:
+        results.append(
+            GateResult(
+                "worktrees",
+                "error",
+                _elapsed_ms(started_list),
+                (
+                    Finding(
+                        path=None,
+                        line=None,
+                        rule="worktrees-error",
+                        message=exc.message,
+                        fix=exc.fix,
+                    ),
+                ),
+            )
+        )
+
+    if review_base is not None:
+        started_pkg = time.perf_counter()
+        try:
+            pkg = build_review_package(safe_root, review_base)
+            pkg_findings = [
+                Finding(
+                    path=None,
+                    line=None,
+                    rule="review-package",
+                    message=(
+                        f"{pkg.base_ref}..{pkg.head_sha[:12]} "
+                        f"(commits={pkg.commit_count}, ahead={pkg.ahead}, "
+                        f"behind={pkg.behind}, files={len(pkg.changed_files)})"
+                    ),
+                    fix=None,
+                )
+            ]
+            for rel_file in pkg.changed_files:
+                pkg_findings.append(
+                    Finding(
+                        path=rel_file,
+                        line=None,
+                        rule="review-file",
+                        message=f"changed: {rel_file}",
+                        fix=None,
+                    )
+                )
+            for stat_line in pkg.diff_stat.splitlines():
+                cleaned_stat = stat_line.strip()
+                if cleaned_stat:
+                    pkg_findings.append(
+                        Finding(
+                            path=None,
+                            line=None,
+                            rule="review-diff-stat",
+                            message=cleaned_stat,
+                            fix=None,
+                        )
+                    )
+            results.append(
+                GateResult(
+                    "review-package",
+                    "pass",
+                    _elapsed_ms(started_pkg),
+                    tuple(pkg_findings),
+                )
+            )
+        except (GitError, SafetyError, ConfigError) as exc:
+            results.append(
+                GateResult(
+                    "review-package",
+                    "error",
+                    _elapsed_ms(started_pkg),
+                    (
+                        Finding(
+                            path=None,
+                            line=None,
+                            rule="review-package-error",
+                            message=exc.message,
+                            fix=exc.fix,
+                        ),
+                    ),
+                )
+            )
+
+    if any(result.status == "error" for result in results):
+        return ExitCode.ERROR, results
+    if any(result.status == "fail" for result in results):
+        return ExitCode.FAIL, results
+    return ExitCode.PASS, results
+
+
+def run_doctor_converge(
+    repo_root: Path,
+    *,
+    spec_path: Path,
+    plan_path: Path | None = None,
+    base_ref: str | None = None,
+    append_to: Path | None = None,
+) -> tuple[ExitCode, list[GateResult]]:
+    """Run read-only convergence audit and optional append-only remediation under .vibe/work/."""
+    started = time.perf_counter()
+    safe_root = ensure_within_root(repo_root, repo_root)
+    if not safe_root.exists() or not safe_root.is_dir():
+        raise ConfigError(
+            f"Directory not found or invalid: {repo_root}",
+            fix="Pass an existing repository directory with -C <dir>.",
+        )
+
+    report = run_convergence_audit(
+        safe_root,
+        spec_path,
+        plan_path=plan_path,
+        base_ref=base_ref,
+    )
+    safe_append: Path | None = None
+    appended = False
+    if append_to is not None:
+        safe_append = ensure_within_root(safe_root, append_to)
+        appended = append_remediation_report(safe_root, safe_append, report)
+
+    elapsed = _elapsed_ms(started)
+    if report.converged:
+        finding = Finding(
+            path=report.spec_rel,
+            line=None,
+            rule="converged",
+            message=f"Converged ({report.spec_rel}): 0 gaps",
+            fix=None,
+        )
+        return ExitCode.PASS, [GateResult("converge", "pass", elapsed, (finding,))]
+
+    gap_findings = tuple(
+        Finding(
+            path=gap.path,
+            line=None,
+            rule=f"converge-{gap.category}",
+            message=f"[{gap.category}] {gap.message}",
+            fix=gap.fix,
+        )
+        for gap in report.gaps
+    )
+    results: list[GateResult] = [GateResult("converge", "fail", elapsed, gap_findings)]
+    if safe_append is not None and appended:
+        rel_target = os.path.relpath(str(safe_append), str(safe_root)).replace("\\", "/")
+        results.append(
+            GateResult(
+                "remediation",
+                "pass",
+                0,
+                (
+                    Finding(
+                        path=rel_target,
+                        line=None,
+                        rule="remediation-appended",
+                        message=f"Appended {len(report.gaps)} gap(s) to {rel_target}",
+                        fix=None,
+                    ),
+                ),
+            )
+        )
+    return ExitCode.FAIL, results
