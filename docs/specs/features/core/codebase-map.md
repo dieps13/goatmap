@@ -1,6 +1,6 @@
 # SPEC: Zero-Search Codebase Symbol Map (`vibe map`)
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Release:** [v0.2](../../releases/v0-2.md)
 - **ADR:** [2026-12-23 Multi-Slice DAG, Local Attach, and Map](../../../decisions/2026-12-23-v0-2-dag-local-attach-and-map.md)
 
@@ -25,7 +25,7 @@
   - MUST run inside a git repository (`exit 2` with `GitError` otherwise).
   - Discover candidate files via `git ls-files -z --cached --others --exclude-standard` with environment overrides `GIT_LITERAL_PATHSPECS=0` and `GIT_ICASE_PATHSPECS=0` for consistent cross-OS matching.
   - Exclude `.vibe/` and `.git/` segments.
-  - Validate every read path via `ensure_within_root` and `read_text_utf8(..., allow_bom=True, refuse_hardlink=True)`; fail closed on symlinks, junctions, and hardlinks (`SafetyError`, `exit 2`). Skip binary files (containing `\x00` in the first 8192 bytes) and non-UTF-8 source files gracefully.
+  - Validate every read path via `ensure_within_root` (single read with hardlink check before binary probe and UTF-8-SIG decode); fail closed on symlinks, junctions, and hardlinks (`SafetyError`, `exit 2`). Skip binary files (containing `\x00` in the first 8192 bytes) and non-UTF-8 source files gracefully.
 - **Supported extension regex tables (stdlib `re`, top-level identifier names only, never raw source lines):**
   - `.py`: `class`, `def`, `async def`.
   - `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`: `function`, `class`, `interface`, `type`, `enum` (with optional `export` / `default` / `async`).
@@ -70,6 +70,6 @@
 
 ## Acceptance Criteria
 
-- [ ] `vibe map` extracts deterministic symbol identifiers across all listed extensions using stdlib `re` only.
-- [ ] Shared-folder prioritization, adaptive caps (`3`/file vs `1`/file at `> 8` files), `<= budget` UTF-8 enforcement, and content-hash nonce fences are covered by unit tests.
-- [ ] Symlink/hardlink refusal, non-git refusal, invalid `--budget`, `--no-fence`, and `--json` schema all pass with strict `0`/`2` exit codes.
+- [x] `vibe map` extracts deterministic symbol identifiers across all listed extensions using stdlib `re` only (CLI `vibe map` subcommand wiring completes in Slice 4).
+- [x] Shared-folder prioritization, adaptive caps (`3`/file vs `1`/file at `> 8` files), `<= budget` UTF-8 enforcement, and content-hash nonce fences are covered by unit tests.
+- [x] Symlink/hardlink refusal, non-git refusal, invalid `--budget`, `--no-fence`, and `--json` schema all pass with strict `0`/`2` exit codes (CLI `vibe map` subcommand wiring completes in Slice 4).
