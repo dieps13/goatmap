@@ -17,7 +17,18 @@ from vibe.cli.formatters import (
     format_work_mermaid,
 )
 from vibe.cli.init_cmd import run_init
-from vibe.core import CLI_NAME, ExitCode, Finding, GateResult, VibeError, __version__
+from vibe.cli.map_cmd import run_map
+from vibe.core import (
+    CLI_NAME,
+    DEFAULT_MAP_BUDGET,
+    ExitCode,
+    Finding,
+    GateResult,
+    VibeError,
+    __version__,
+    format_codebase_map_json,
+    format_codebase_map_text,
+)
 from vibe.gates import GateStage
 
 __all__ = ["build_parser", "main"]
@@ -113,6 +124,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Set git core.hooksPath to .githooks.",
     )
+    init_parser.add_argument(
+        "--local",
+        action="store_true",
+        help="Attach inside .vibe/ only using git info/exclude without modifying tracked files.",
+    )
     check_parser = subparsers.add_parser(
         "check",
         parents=[shared_parent],
@@ -164,6 +180,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--mermaid",
         action="store_true",
         help="Emit a Mermaid flowchart LR DAG for .vibe/work items (requires --work).",
+    )
+    map_parser = subparsers.add_parser(
+        "map",
+        parents=[shared_parent],
+        help="Emit a compact deterministic symbol map of the repository.",
+    )
+    map_parser.add_argument(
+        "--budget",
+        type=int,
+        default=DEFAULT_MAP_BUDGET,
+        help=f"Maximum map body size in UTF-8 bytes (default: {DEFAULT_MAP_BUDGET}).",
+    )
+    map_parser.add_argument(
+        "--no-fence",
+        action="store_true",
+        help="Emit map body without content-hash nonce fence markers.",
     )
     return root_parser
 
@@ -236,6 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         force = bool(getattr(ns, "force", False))
         with_docs = bool(getattr(ns, "with_docs", False))
         install_hooks = bool(getattr(ns, "install_hooks", False))
+        local = bool(getattr(ns, "local", False))
         try:
             exit_code, results = run_init(
                 target_dir,
@@ -243,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
                 force=force,
                 with_docs=with_docs,
                 install_hooks=install_hooks,
+                local=local,
             )
         except VibeError as exc:
             return _emit_error(
@@ -381,6 +415,37 @@ def main(argv: list[str] | None = None) -> int:
             print(format_json_report(doctor_stage, results, exit_code))
         else:
             print(format_doctor_text(results, exit_code))
+        return int(exit_code)
+
+    if command == "map":
+        target_dir_obj: object = getattr(ns, "directory", None)
+        target_dir = target_dir_obj if isinstance(target_dir_obj, Path) else Path.cwd()
+        budget_obj: object = getattr(ns, "budget", DEFAULT_MAP_BUDGET)
+        budget_bytes = budget_obj if isinstance(budget_obj, int) else DEFAULT_MAP_BUDGET
+        no_fence = bool(getattr(ns, "no_fence", False))
+        try:
+            exit_code, map_result = run_map(target_dir, budget_bytes=budget_bytes)
+        except VibeError as exc:
+            return _emit_error(
+                exc.message,
+                fix=exc.fix,
+                exit_code=exc.exit_code,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+        except Exception as exc:
+            return _emit_error(
+                f"Unexpected error: {exc}",
+                fix=f"Re-run with --debug or run '{CLI_NAME} --help'.",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+
+        if wants_json:
+            print(format_codebase_map_json(map_result))
+        else:
+            print(format_codebase_map_text(map_result, fence=not no_fence))
         return int(exit_code)
 
     return _emit_error(

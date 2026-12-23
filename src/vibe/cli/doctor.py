@@ -1,5 +1,6 @@
 """Environment and repository health diagnostics for `vibe doctor`."""
 
+import os
 import time
 from pathlib import Path
 
@@ -46,15 +47,31 @@ def _check_config(repo_root: Path) -> tuple[GateResult, VibeConfig | None]:
         )
         return GateResult("config", "fail", _elapsed_ms(started), (finding,)), None
     except (ConfigError, SafetyError) as exc:
+        active_rel = (
+            CONFIG_FILENAME
+            if os.path.lexists(repo_root / CONFIG_FILENAME)
+            else (
+                f"{STATE_DIR}/{CONFIG_FILENAME}"
+                if os.path.lexists(repo_root / STATE_DIR / CONFIG_FILENAME)
+                else CONFIG_FILENAME
+            )
+        )
         finding = Finding(
-            path=CONFIG_FILENAME,
+            path=active_rel,
             line=None,
             rule="config-invalid",
             message=exc.message,
             fix=exc.fix,
         )
         return GateResult("config", "error", _elapsed_ms(started), (finding,)), None
-    return GateResult("config", "pass", _elapsed_ms(started)), cfg
+    loaded_finding = Finding(
+        path=cfg.source_path,
+        line=None,
+        rule="config-loaded",
+        message=f"loaded {cfg.source_path}",
+        fix=None,
+    )
+    return GateResult("config", "pass", _elapsed_ms(started), (loaded_finding,)), cfg
 
 
 def _check_manifest(repo_root: Path) -> GateResult:
