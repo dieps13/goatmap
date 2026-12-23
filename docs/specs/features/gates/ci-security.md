@@ -53,6 +53,6 @@ Follows shared exit codes in [CLI Contract](../core/cli-contract.md) and safety 
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/gates/ci_security.py` implements `run_ci_security` enforcing all 6 workflow rules using pure stdlib with symlink/hardlink/UTF-8 safety.
-- [ ] `docs/recipes/ci/ci_green.py` and `docs/recipes/ci/README.md` provide a working anti-skip aggregator and GitHub Actions usage snippet.
-- [ ] Unit tests in `tests/unit/test_ci_security.py` cover `good`, `bad`, and `error` fixtures for both `run_ci_security` and `ci_green.py`.
+- [x] `src/vibe/gates/ci_security.py` implements `run_ci_security` enforcing all 6 workflow rules using pure stdlib with symlink/hardlink/UTF-8 safety.
+- [x] `docs/recipes/ci/ci_green.py` and `docs/recipes/ci/README.md` provide a working anti-skip aggregator and GitHub Actions usage snippet.
+- [x] Unit tests in `tests/unit/test_ci_security.py` cover `good`, `bad`, and `error` fixtures for both `run_ci_security` and `ci_green.py`.
