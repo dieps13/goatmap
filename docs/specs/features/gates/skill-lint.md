@@ -51,7 +51,7 @@ Follows shared exit codes in [CLI Contract](../core/cli-contract.md) and safety 
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/gates/skill_lint.py` implements `run_skill_lint` enforcing all 8 skill lint rules with pure stdlib and symlink/hardlink/UTF-8 safety.
-- [ ] `docs/recipes/languages/{README,python,typescript,go,rust}.md` cover `[commands]`, `floor_patterns`, LSP/MCP guidance, and fail-closed exit-0 wrapper recipes.
-- [ ] `skills/vibe-harness/{SKILL.md,references/commands.md}` passes `run_skill_lint` cleanly.
-- [ ] Unit tests in `tests/unit/test_skill_lint.py` cover `good`, `bad`, and `error` fixtures for all 8 rules plus the repo's own `skills/vibe-harness/`.
+- [x] `src/vibe/gates/skill_lint.py` implements `run_skill_lint` enforcing all 8 skill lint rules with pure stdlib and symlink/hardlink/UTF-8 safety.
+- [x] `docs/recipes/languages/{README,python,typescript,go,rust}.md` cover `[commands]`, `floor_patterns`, LSP/MCP guidance, and fail-closed exit-0 wrapper recipes.
+- [x] `skills/vibe-harness/{SKILL.md,references/commands.md}` passes `run_skill_lint` cleanly.
+- [x] Unit tests in `tests/unit/test_skill_lint.py` cover `good`, `bad`, and `error` fixtures for all 8 rules plus the repo's own `skills/vibe-harness/`.
