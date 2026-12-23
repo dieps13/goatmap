@@ -112,4 +112,6 @@ def test_pre_commit_template_prefers_venv_over_path() -> None:
     posix_venv = content.index(".venv/bin/vibe")
     path_lookup = content.index("command -v vibe")
     assert win_venv < posix_venv < path_lookup
+    assert "VIBE_ALLOW_CONFIG_CHANGE" in content
+    assert "--allow-config-change" in content
     assert "\r" not in content

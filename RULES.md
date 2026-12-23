@@ -4,6 +4,7 @@
 
 - Execute only the approved slice scope; stop at the Human Review Gate after each slice.
 - Never run `git commit`, `git push`, or destructive git operations without explicit human authorization.
+- Never pass `--allow-config-change` or set `VIBE_ALLOW_CONFIG_CHANGE=1` without explicit human approval of the protected config diff.
 - Never add runtime dependencies to `pyproject.toml` (`dependencies = []` for v0.1); core must use Python `>= 3.11` stdlib only.
 
 ## Architecture and Boundaries

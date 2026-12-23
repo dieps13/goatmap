@@ -305,8 +305,73 @@ def test_pre_commit_hook_prefers_venv_over_path(tmp_path: Path) -> None:
     local_bin_vibe.chmod(0o755)
 
     env = dict(os.environ)
+    env.pop("VIBE_ALLOW_CONFIG_CHANGE", None)
     env["PATH"] = str(decoy_dir) + os.pathsep + env.get("PATH", "")
     proc = _run([str(sh_bin), ".githooks/pre-commit"], cwd=tmp_path, env=env)
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "VENV_CALLED:check --stage fast" in proc.stdout
+    assert "VENV_CALLED:check --stage fast\n" in proc.stdout
+    assert "--allow-config-change" not in proc.stdout
     assert "DECOY_CALLED" not in proc.stdout
+
+    env_zero = dict(env)
+    env_zero["VIBE_ALLOW_CONFIG_CHANGE"] = "0"
+    proc_zero = _run([str(sh_bin), ".githooks/pre-commit"], cwd=tmp_path, env=env_zero)
+    assert proc_zero.returncode == 0, proc_zero.stdout + proc_zero.stderr
+    assert "VENV_CALLED:check --stage fast\n" in proc_zero.stdout
+    assert "--allow-config-change" not in proc_zero.stdout
+    assert "DECOY_CALLED" not in proc_zero.stdout
+
+    env_allow = dict(env)
+    env_allow["VIBE_ALLOW_CONFIG_CHANGE"] = "1"
+    proc_allow = _run([str(sh_bin), ".githooks/pre-commit"], cwd=tmp_path, env=env_allow)
+    assert proc_allow.returncode == 0, proc_allow.stdout + proc_allow.stderr
+    assert "VENV_CALLED:check --stage fast --allow-config-change\n" in proc_allow.stdout
+    assert "DECOY_CALLED" not in proc_allow.stdout
+
+
+def test_pre_commit_hook_allow_config_change_still_enforces_other_gates(
+    tmp_path: Path,
+) -> None:
+    sh_bin = _find_sh()
+    if sh_bin is None:
+        pytest.skip("POSIX sh not available")
+
+    vibe_bin = _vibe_executable()
+    _git(tmp_path, "init")
+    _git(tmp_path, "config", "user.name", "Test User")
+    _git(tmp_path, "config", "user.email", "test@example.com")
+
+    env = dict(os.environ)
+    env.pop("VIBE_ALLOW_CONFIG_CHANGE", None)
+    env["PATH"] = str(vibe_bin.parent) + os.pathsep + env.get("PATH", "")
+
+    init_proc = _run([str(vibe_bin), "init", "--install-hooks"], cwd=tmp_path, env=env)
+    assert init_proc.returncode == 0, init_proc.stdout + init_proc.stderr
+    _git(tmp_path, "add", "-A", env=env)
+    _git(tmp_path, "commit", "-m", "chore: baseline", env=env)
+
+    config_path = tmp_path / "vibe.toml"
+    config_text = config_path.read_text(encoding="utf-8")
+    _write_lf(config_path, config_text + "# approved edit\n")
+
+    blocked_unset = _run([str(sh_bin), ".githooks/pre-commit"], cwd=tmp_path, env=env)
+    assert blocked_unset.returncode == 1, blocked_unset.stdout + blocked_unset.stderr
+    assert "protected-config-changed" in blocked_unset.stdout
+
+    env_zero = dict(env)
+    env_zero["VIBE_ALLOW_CONFIG_CHANGE"] = "0"
+    blocked_zero = _run([str(sh_bin), ".githooks/pre-commit"], cwd=tmp_path, env=env_zero)
+    assert blocked_zero.returncode == 1, blocked_zero.stdout + blocked_zero.stderr
+    assert "protected-config-changed" in blocked_zero.stdout
+
+    env_allow = dict(env)
+    env_allow["VIBE_ALLOW_CONFIG_CHANGE"] = "1"
+    allowed = _run([str(sh_bin), ".githooks/pre-commit"], cwd=tmp_path, env=env_allow)
+    assert allowed.returncode == 0, allowed.stdout + allowed.stderr
+    assert "SUMMARY: PASS" in allowed.stdout
+
+    _write_lf(tmp_path / "README.md", "[Broken](missing.md)\n")
+    still_fails = _run([str(sh_bin), ".githooks/pre-commit"], cwd=tmp_path, env=env_allow)
+    assert still_fails.returncode == 1, still_fails.stdout + still_fails.stderr
+    assert "[PASS] config-protection" in still_fails.stdout
+    assert "[FAIL] doc-check" in still_fails.stdout

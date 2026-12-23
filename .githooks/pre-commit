@@ -1,16 +1,26 @@
 #!/usr/bin/env sh
 set -eu
 
-if [ -x ".venv/Scripts/vibe.exe" ]; then
-  exec ".venv/Scripts/vibe.exe" check --stage fast
-fi
-
-if [ -x ".venv/bin/vibe" ]; then
-  exec ".venv/bin/vibe" check --stage fast
-fi
-
-if command -v vibe >/dev/null 2>&1; then
-  exec vibe check --stage fast
+if [ "${VIBE_ALLOW_CONFIG_CHANGE:-0}" = "1" ]; then
+  if [ -x ".venv/Scripts/vibe.exe" ]; then
+    exec ".venv/Scripts/vibe.exe" check --stage fast --allow-config-change
+  fi
+  if [ -x ".venv/bin/vibe" ]; then
+    exec ".venv/bin/vibe" check --stage fast --allow-config-change
+  fi
+  if command -v vibe >/dev/null 2>&1; then
+    exec vibe check --stage fast --allow-config-change
+  fi
+else
+  if [ -x ".venv/Scripts/vibe.exe" ]; then
+    exec ".venv/Scripts/vibe.exe" check --stage fast
+  fi
+  if [ -x ".venv/bin/vibe" ]; then
+    exec ".venv/bin/vibe" check --stage fast
+  fi
+  if command -v vibe >/dev/null 2>&1; then
+    exec vibe check --stage fast
+  fi
 fi
 
 echo "[ERR] vibe CLI not found on PATH or in .venv; install vibe-harness and retry." >&2
