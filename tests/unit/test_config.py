@@ -1,6 +1,7 @@
 """Unit tests for vibe.toml and .vibe/manifest.json parsing and drift detection."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -58,6 +59,7 @@ def test_load_config_valid_and_utf8_bom(tmp_path: Path) -> None:
     assert cfg.gates.floor_patterns == ("@ts-ignore",)
     assert cfg.commands.fast[0].cmd == ("ruff", "check", ".")
     assert cfg.commands.full[0].cmd == ("pytest", "-q")
+    assert cfg.source_path == CONFIG_FILENAME
 
 
 def test_load_config_missing_raises_not_found(tmp_path: Path) -> None:
@@ -262,3 +264,59 @@ def test_write_manifest_symlinked_manifest_raises_safety_error(
     monkeypatch.setattr(Path, "is_symlink", fake_manifest_symlink)
     with pytest.raises(SafetyError):
         write_manifest(tmp_path, {"AGENTS.md": "a" * 64})
+
+
+def test_load_config_prefers_root_and_falls_back_to_local(tmp_path: Path) -> None:
+    local_dir = tmp_path / STATE_DIR
+    local_dir.mkdir()
+    local_cfg = local_dir / CONFIG_FILENAME
+    local_cfg.write_text(
+        "version = 1\n[repo]\nrouter_max_lines = 111\n",
+        encoding="utf-8",
+    )
+
+    fallback = load_config(tmp_path)
+    assert fallback.source_path == f"{STATE_DIR}/{CONFIG_FILENAME}"
+    assert fallback.repo.router_max_lines == 111
+
+    root_cfg = tmp_path / CONFIG_FILENAME
+    root_cfg.write_text(
+        "version = 1\n[repo]\nrouter_max_lines = 222\n",
+        encoding="utf-8",
+    )
+    preferred = load_config(tmp_path)
+    assert preferred.source_path == CONFIG_FILENAME
+    assert preferred.repo.router_max_lines == 222
+
+
+def test_load_config_local_invalid_symlink_and_hardlink(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    local_dir = tmp_path / STATE_DIR
+    local_dir.mkdir()
+    local_cfg = local_dir / CONFIG_FILENAME
+    local_cfg.write_text("version = [broken\n", encoding="utf-8")
+
+    with pytest.raises(ConfigError) as exc_info:
+        load_config(tmp_path)
+    assert exc_info.value.exit_code == ExitCode.ERROR
+    assert f"{STATE_DIR}/{CONFIG_FILENAME}" in exc_info.value.message
+
+    local_cfg.write_text("version = 1\n", encoding="utf-8")
+    link_target = tmp_path / "hardlink.toml"
+    os.link(local_cfg, link_target)
+    with pytest.raises((ConfigError, SafetyError)) as hl_exc:
+        load_config(tmp_path)
+    assert hl_exc.value.exit_code == ExitCode.ERROR
+    link_target.unlink()
+
+    real_is_symlink = Path.is_symlink
+
+    def fake_local_symlink(self: Path) -> bool:
+        if self == local_cfg:
+            return True
+        return real_is_symlink(self)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_local_symlink)
+    with pytest.raises(SafetyError):
+        load_config(tmp_path)

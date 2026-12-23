@@ -1,6 +1,7 @@
 """End-to-end and edge-case tests for `vibe init`."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -8,14 +9,22 @@ import pytest
 
 from vibe.assets import CORE_INIT_TEMPLATES, DOCS_EMPTY_DIRS, INIT_TEMPLATES
 from vibe.cli import main
+from vibe.cli.init_cmd import run_init
 from vibe.core import (
     CONFIG_FILENAME,
     FENCE_END,
     FENCE_START,
     MANIFEST_FILENAME,
     STATE_DIR,
+    ConfigError,
+    ExitCode,
+    GitError,
+    SafetyError,
     get_hooks_path,
+    load_config,
+    run_git,
 )
+from vibe.core.git_utils import resolve_git_path
 
 
 def _git_init(repo_dir: Path) -> None:
@@ -358,3 +367,231 @@ def test_init_refuses_home_and_filesystem_root(
     assert "[ERR]" in err_home
     assert "home or filesystem root" in err_home
     assert list(tmp_path.iterdir()) == []
+
+
+def _git_status_porcelain(repo_dir: Path) -> str:
+    proc = run_git(repo_dir, ["status", "--porcelain"])
+    assert proc.returncode == 0
+    return proc.stdout.strip()
+
+
+def test_init_local_scaffolds_only_vibe_dir_and_is_idempotent(tmp_path: Path) -> None:
+    _git_init(tmp_path)
+
+    code, results = run_init(tmp_path, local=True)
+    assert code == ExitCode.PASS
+    assert [entry.name for entry in tmp_path.iterdir() if entry.name != ".git"] == [STATE_DIR]
+    assert sorted(entry.name for entry in (tmp_path / STATE_DIR).iterdir()) == [
+        ".gitignore",
+        MANIFEST_FILENAME,
+        CONFIG_FILENAME,
+    ]
+    assert not (tmp_path / "AGENTS.md").exists()
+    assert not (tmp_path / CONFIG_FILENAME).exists()
+    assert not (tmp_path / ".githooks").exists()
+
+    exclude_path = resolve_git_path(tmp_path, "info/exclude")
+    exclude_text = exclude_path.read_text(encoding="utf-8")
+    assert exclude_text.splitlines().count(f"{STATE_DIR}/") == 1
+    assert _git_status_porcelain(tmp_path) == ""
+
+    manifest = json.loads((tmp_path / STATE_DIR / MANIFEST_FILENAME).read_text(encoding="utf-8"))
+    assert f"{STATE_DIR}/{CONFIG_FILENAME}" not in manifest["files"]
+    assert f"{STATE_DIR}/.gitignore" in manifest["files"]
+
+    hooks_gate = next(r for r in results if r.id == "hooks")
+    assert hooks_gate.status == "skip"
+    assert hooks_gate.findings[0].rule == "hooks-local-manual"
+    assert "vibe check --stage fast" in (hooks_gate.findings[0].fix or "")
+
+    cfg = load_config(tmp_path)
+    assert cfg.source_path == f"{STATE_DIR}/{CONFIG_FILENAME}"
+
+    local_cfg = tmp_path / STATE_DIR / CONFIG_FILENAME
+    custom_cfg = "version = 1\n# local custom\n"
+    local_cfg.write_text(custom_cfg, encoding="utf-8")
+
+    code2, results2 = run_init(tmp_path, local=True)
+    assert code2 == ExitCode.PASS
+    assert local_cfg.read_text(encoding="utf-8") == custom_cfg
+    assert exclude_path.read_text(encoding="utf-8").splitlines().count(f"{STATE_DIR}/") == 1
+    assert _git_status_porcelain(tmp_path) == ""
+    files_gate = next(r for r in results2 if r.id == "files")
+    assert files_gate.status == "skip"
+    assert files_gate.findings[0].path == f"{STATE_DIR}/{CONFIG_FILENAME}"
+
+
+def test_init_local_linked_worktree_uses_git_path(tmp_path: Path) -> None:
+    main_repo = tmp_path / "main"
+    wt_repo = tmp_path / "worktree"
+    main_repo.mkdir()
+    _git_init(main_repo)
+    assert run_git(main_repo, ["config", "user.email", "test@example.com"]).returncode == 0
+    assert run_git(main_repo, ["config", "user.name", "Tester"]).returncode == 0
+    assert run_git(main_repo, ["commit", "--allow-empty", "-m", "init"]).returncode == 0
+    assert run_git(main_repo, ["worktree", "add", str(wt_repo), "-b", "wt"]).returncode == 0
+
+    code, _ = run_init(wt_repo, local=True)
+    assert code == ExitCode.PASS
+
+    exclude_path = resolve_git_path(wt_repo, "info/exclude")
+    assert exclude_path.read_text(encoding="utf-8").splitlines().count(f"{STATE_DIR}/") == 1
+    assert _git_status_porcelain(wt_repo) == ""
+    assert _git_status_porcelain(main_repo) == ""
+
+
+def test_init_local_dry_run_makes_no_mutations(tmp_path: Path) -> None:
+    _git_init(tmp_path)
+    exclude_path = resolve_git_path(tmp_path, "info/exclude")
+    existed_before = exclude_path.exists()
+    before_text = exclude_path.read_text(encoding="utf-8") if existed_before else None
+
+    code, _ = run_init(tmp_path, local=True, dry_run=True)
+    assert code == ExitCode.PASS
+    assert [entry.name for entry in tmp_path.iterdir()] == [".git"]
+    assert exclude_path.exists() == existed_before
+    if before_text is not None:
+        assert exclude_path.read_text(encoding="utf-8") == before_text
+        assert f"{STATE_DIR}/" not in before_text.splitlines()
+
+
+def test_init_local_rejects_incompatible_flags_and_non_git(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git_init(repo)
+    with pytest.raises(ConfigError):
+        run_init(repo, local=True, with_docs=True)
+    with pytest.raises(ConfigError):
+        run_init(repo, local=True, install_hooks=True)
+    assert [entry.name for entry in repo.iterdir()] == [".git"]
+
+    non_git = tmp_path / "non_git"
+    non_git.mkdir()
+    with pytest.raises(GitError):
+        run_init(non_git, local=True)
+    assert list(non_git.iterdir()) == []
+
+
+def test_init_local_refuses_symlink_and_hardlink_exclude(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _git_init(tmp_path)
+    exclude_path = resolve_git_path(tmp_path, "info/exclude")
+    exclude_path.parent.mkdir(parents=True, exist_ok=True)
+    exclude_path.write_text("# existing\n", encoding="utf-8")
+
+    link_copy = tmp_path / "exclude_link"
+    os.link(exclude_path, link_copy)
+    with pytest.raises(SafetyError):
+        run_init(tmp_path, local=True)
+    assert not (tmp_path / STATE_DIR).exists()
+    link_copy.unlink()
+
+    real_is_symlink = Path.is_symlink
+
+    def fake_exclude_symlink(self: Path) -> bool:
+        if self == exclude_path:
+            return True
+        return real_is_symlink(self)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_exclude_symlink)
+    with pytest.raises(SafetyError):
+        run_init(tmp_path, local=True)
+    assert not (tmp_path / STATE_DIR).exists()
+
+
+@pytest.mark.parametrize(
+    "bad_rel",
+    ["", " info/exclude", "info/exclude ", "info\\exclude", "../exclude", "-n", "a\x00b", "C:foo"],
+)
+def test_resolve_git_path_rejects_invalid_inputs(tmp_path: Path, bad_rel: str) -> None:
+    _git_init(tmp_path)
+    with pytest.raises(GitError):
+        resolve_git_path(tmp_path, bad_rel)
+
+
+def test_init_install_hooks_guards_existing_hooks_path_and_pre_commit(
+    tmp_path: Path,
+) -> None:
+    repo_husky = tmp_path / "husky_repo"
+    repo_husky.mkdir()
+    _git_init(repo_husky)
+    husky_dir = repo_husky / ".husky"
+    husky_dir.mkdir()
+    husky_hook = husky_dir / "pre-commit"
+    husky_hook.write_text("#!/bin/sh\necho husky\n", encoding="utf-8")
+    assert run_git(repo_husky, ["config", "core.hooksPath", ".husky"]).returncode == 0
+
+    code, results = run_init(repo_husky, install_hooks=True)
+    assert code == ExitCode.FAIL
+    hooks_gate = next(r for r in results if r.id == "hooks")
+    assert hooks_gate.status == "fail"
+    assert hooks_gate.findings[0].rule == "hooks-conflict"
+    assert "vibe check --stage fast" in (hooks_gate.findings[0].fix or "")
+    assert get_hooks_path(repo_husky) == ".husky"
+    assert husky_hook.read_text(encoding="utf-8") == "#!/bin/sh\necho husky\n"
+
+    force_code, force_results = run_init(repo_husky, install_hooks=True, force=True)
+    assert force_code == ExitCode.PASS
+    assert next(r for r in force_results if r.id == "hooks").status == "pass"
+    assert get_hooks_path(repo_husky) == ".githooks"
+    assert husky_hook.read_text(encoding="utf-8") == "#!/bin/sh\necho husky\n"
+
+    rerun_code, rerun_results = run_init(repo_husky, install_hooks=True)
+    assert rerun_code == ExitCode.PASS
+    assert next(r for r in rerun_results if r.id == "hooks").status == "pass"
+    assert get_hooks_path(repo_husky) == ".githooks"
+
+    repo_hook = tmp_path / "pre_commit_repo"
+    repo_hook.mkdir()
+    _git_init(repo_hook)
+    pre_commit = resolve_git_path(repo_hook, "hooks/pre-commit")
+    pre_commit.parent.mkdir(parents=True, exist_ok=True)
+    pre_commit.write_text("#!/bin/sh\necho existing\n", encoding="utf-8")
+
+    hook_code, hook_results = run_init(repo_hook, install_hooks=True)
+    assert hook_code == ExitCode.FAIL
+    hook_gate = next(r for r in hook_results if r.id == "hooks")
+    assert hook_gate.status == "fail"
+    assert hook_gate.findings[0].rule == "hooks-conflict"
+    assert "vibe check --stage fast" in (hook_gate.findings[0].fix or "")
+    assert get_hooks_path(repo_hook) is None
+    assert pre_commit.read_text(encoding="utf-8") == "#!/bin/sh\necho existing\n"
+
+    force_hook_code, _ = run_init(repo_hook, install_hooks=True, force=True)
+    assert force_hook_code == ExitCode.PASS
+    assert get_hooks_path(repo_hook) == ".githooks"
+    assert pre_commit.read_text(encoding="utf-8") == "#!/bin/sh\necho existing\n"
+
+
+def test_init_local_leading_space_exclude_and_empty_or_normalized_hooks_path(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "space_exclude"
+    repo.mkdir()
+    _git_init(repo)
+    exclude_path = resolve_git_path(repo, "info/exclude")
+    exclude_path.parent.mkdir(parents=True, exist_ok=True)
+    exclude_path.write_text("  .vibe/\n", encoding="utf-8", newline="\n")
+
+    code, _ = run_init(repo, local=True)
+    assert code == ExitCode.PASS
+    assert "\n.vibe/\n" in exclude_path.read_text(encoding="utf-8")
+
+    # Explicit empty core.hooksPath triggers hooks-conflict
+    repo_empty = tmp_path / "empty_hooks"
+    repo_empty.mkdir()
+    _git_init(repo_empty)
+    assert run_git(repo_empty, ["config", "core.hooksPath", ""]).returncode == 0
+    empty_code, empty_results = run_init(repo_empty, install_hooks=True)
+    assert empty_code == ExitCode.FAIL
+    assert next(r for r in empty_results if r.id == "hooks").findings[0].rule == "hooks-conflict"
+
+    # Normalized ".githooks/" is treated as idempotent match (no conflict)
+    repo_norm = tmp_path / "norm_hooks"
+    repo_norm.mkdir()
+    _git_init(repo_norm)
+    assert run_git(repo_norm, ["config", "core.hooksPath", ".githooks/"]).returncode == 0
+    norm_code, norm_results = run_init(repo_norm, install_hooks=True)
+    assert norm_code == ExitCode.PASS
+    assert next(r for r in norm_results if r.id == "hooks").status == "pass"

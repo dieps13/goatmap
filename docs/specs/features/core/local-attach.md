@@ -1,6 +1,6 @@
 # SPEC: Zero-Tracked-File Local Attach Mode (`vibe init --local`)
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Release:** [v0.2](../../releases/v0-2.md)
 - **ADR:** [2026-12-23 Multi-Slice DAG, Local Attach, and Map](../../../decisions/2026-12-23-v0-2-dag-local-attach-and-map.md)
 
@@ -59,6 +59,8 @@
 
 ## Acceptance Criteria
 
-- [ ] `load_config` prefers root `vibe.toml`, falls back to `.vibe/vibe.toml`, and raises `ConfigNotFoundError` when neither exists.
-- [ ] `vibe init --local` leaves `git status --porcelain` empty in both normal repos and linked git worktrees while refusing `--with-docs` and `--install-hooks`.
-- [ ] `vibe init --install-hooks` blocks silent overwrite of existing `core.hooksPath` or `hooks/pre-commit` unless `--force` is set.
+- [x] `load_config` prefers root `vibe.toml`, falls back to `.vibe/vibe.toml`, and raises `ConfigNotFoundError` when neither exists.
+- [x] `vibe init --local` leaves `git status --porcelain` empty in both normal repos and linked git worktrees while refusing `--with-docs` and `--install-hooks`.
+- [x] `vibe init --install-hooks` blocks silent overwrite of existing `core.hooksPath` or `hooks/pre-commit` unless `--force` is set.
+
+Note: Core config fallback, `run_init(..., local=True)`, and the hook conflict guard land in Slice 2; CLI `--local` flag wiring in `vibe.cli` and `vibe doctor` active config reporting land in Slice 4.

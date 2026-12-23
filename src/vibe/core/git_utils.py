@@ -4,7 +4,7 @@ import hashlib
 import os
 import subprocess
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from vibe.core.models import STATE_DIR, GitError, SafetyError
 
@@ -59,6 +59,39 @@ def run_git(
             f"Failed to execute git in {repo_root}: {exc}",
             fix="Verify repository directory and git installation.",
         ) from exc
+
+
+def resolve_git_path(repo_root: Path, rel_path: str) -> Path:
+    """Resolve a git-managed path via `git rev-parse --git-path` (worktree-safe)."""
+    is_drive_relative = (
+        len(rel_path) >= 2 and rel_path[0].isalpha() and rel_path[1] == ":"
+    )
+    if (
+        not rel_path
+        or rel_path != rel_path.strip()
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in rel_path)
+        or rel_path.startswith("-")
+        or "\\" in rel_path
+        or bool(Path(rel_path).drive)
+        or is_drive_relative
+        or Path(rel_path).is_absolute()
+        or PurePosixPath(rel_path).is_absolute()
+        or ".." in PurePosixPath(rel_path).parts
+    ):
+        raise GitError(
+            f"Invalid git path: '{rel_path}'.",
+            fix="Pass a normalized POSIX relative git path without '..' or backslashes.",
+        )
+    proc = run_git(repo_root, ["rev-parse", "--git-path", rel_path])
+    raw = proc.stdout.strip()
+    if proc.returncode != 0 or not raw:
+        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
+        raise GitError(
+            f"Failed to resolve git path '{rel_path}': {detail}",
+            fix="Ensure the target directory is inside a git repository and retry.",
+        )
+    raw_path = Path(raw)
+    return raw_path if raw_path.is_absolute() else (repo_root / raw_path)
 
 
 def is_git_repo(repo_root: Path) -> bool:

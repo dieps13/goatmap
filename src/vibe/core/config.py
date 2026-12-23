@@ -87,6 +87,7 @@ class VibeConfig:
     paths: PathsConfig
     gates: GatesConfig
     commands: CommandsConfig
+    source_path: str = CONFIG_FILENAME
 
 
 def _is_strict_int(value: object) -> TypeGuard[int]:
@@ -288,7 +289,9 @@ def _parse_gates_section(raw: object, *, fix: str) -> GatesConfig:
     )
 
 
-def _parse_commands_section(raw: object, *, fix: str) -> CommandsConfig:
+def _parse_commands_section(
+    raw: object, *, config_name: str, fix: str
+) -> CommandsConfig:
     if raw is None:
         return CommandsConfig()
     table = _expect_str_dict(raw, context="[commands]", fix=fix)
@@ -308,14 +311,14 @@ def _parse_commands_section(raw: object, *, fix: str) -> CommandsConfig:
         if cmd_spec.id in core_gate_ids:
             raise ConfigError(
                 f"Command id '{cmd_spec.id}' collides with built-in core gate.",
-                fix=f"Rename command id '{cmd_spec.id}' in {CONFIG_FILENAME}.",
+                fix=f"Rename command id '{cmd_spec.id}' in {config_name}.",
             )
         if cmd_spec.id in seen_ids:
             raise ConfigError(
                 f"Duplicate command id '{cmd_spec.id}' in [commands].",
                 fix=(
                     f"Use unique command IDs across [commands].fast and [commands].full "
-                    f"in {CONFIG_FILENAME}."
+                    f"in {config_name}."
                 ),
             )
         seen_ids.add(cmd_spec.id)
@@ -323,53 +326,73 @@ def _parse_commands_section(raw: object, *, fix: str) -> CommandsConfig:
 
 
 def load_config(repo_root: Path) -> VibeConfig:
-    """Load and validate vibe.toml from repo_root."""
-    fix_config = (
-        f"Fix {CONFIG_FILENAME} syntax/schema or regenerate with '{CLI_NAME} init --force'."
+    """Load and validate vibe.toml, falling back to .vibe/vibe.toml when root is absent."""
+    local_rel = f"{STATE_DIR}/{CONFIG_FILENAME}"
+    root_config_path = ensure_within_root(repo_root, repo_root / CONFIG_FILENAME)
+    if root_config_path.exists():
+        active_rel = CONFIG_FILENAME
+        config_path = root_config_path
+    else:
+        local_config_path = ensure_within_root(repo_root, repo_root / STATE_DIR / CONFIG_FILENAME)
+        if not local_config_path.exists():
+            raise ConfigNotFoundError(
+                f"{CONFIG_FILENAME} not found in {repo_root}",
+                fix=f"{CLI_NAME} init",
+            )
+        active_rel = local_rel
+        config_path = local_config_path
+
+    regen_cmd = (
+        f"{CLI_NAME} init --local --force"
+        if active_rel != CONFIG_FILENAME
+        else f"{CLI_NAME} init --force"
     )
-    config_path = ensure_within_root(repo_root, repo_root / CONFIG_FILENAME)
-    if not config_path.exists():
-        raise ConfigNotFoundError(
-            f"{CONFIG_FILENAME} not found in {repo_root}",
-            fix=f"{CLI_NAME} init",
-        )
+    fix_config = f"Fix {active_rel} syntax/schema or regenerate with '{regen_cmd}'."
     if not config_path.is_file():
-        raise ConfigError(f"{CONFIG_FILENAME} is not a regular file.", fix=fix_config)
+        raise ConfigError(f"{active_rel} is not a regular file.", fix=fix_config)
 
     try:
-        text = read_text_utf8(config_path, root=repo_root, allow_bom=True)
+        text = read_text_utf8(
+            config_path,
+            root=repo_root,
+            allow_bom=True,
+            refuse_hardlink=True,
+        )
     except SafetyError as exc:
-        raise ConfigError(exc.message, fix=f"Re-save {CONFIG_FILENAME} as UTF-8.") from exc
+        raise ConfigError(exc.message, fix=exc.fix or f"Re-save {active_rel} as UTF-8.") from exc
 
     try:
         parsed: object = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
-        raise ConfigError(f"Malformed {CONFIG_FILENAME}: {exc}", fix=fix_config) from exc
+        raise ConfigError(f"Malformed {active_rel}: {exc}", fix=fix_config) from exc
 
-    root_table = _expect_str_dict(parsed, context=CONFIG_FILENAME, fix=fix_config)
+    root_table = _expect_str_dict(parsed, context=active_rel, fix=fix_config)
     version = root_table.get("version")
     if not _is_strict_int(version) or version != 1:
         raise ConfigError(
-            f"Invalid 'version' in {CONFIG_FILENAME}: expected integer 1.",
+            f"Invalid 'version' in {active_rel}: expected integer 1.",
             fix=fix_config,
         )
 
     if "stacks" in root_table:
         raise ConfigError(
             "Legacy '[stacks]' section is not supported.",
-            fix=f"Move fast/full commands into '[commands]' in {CONFIG_FILENAME}.",
+            fix=f"Move fast/full commands into '[commands]' in {active_rel}.",
         )
 
     repo_cfg = _parse_repo_section(root_table.get("repo"), fix=fix_config)
     paths_cfg = _parse_paths_section(root_table.get("paths"), fix=fix_config)
     gates_cfg = _parse_gates_section(root_table.get("gates"), fix=fix_config)
-    commands_cfg = _parse_commands_section(root_table.get("commands"), fix=fix_config)
+    commands_cfg = _parse_commands_section(
+        root_table.get("commands"), config_name=active_rel, fix=fix_config
+    )
     return VibeConfig(
         version=version,
         repo=repo_cfg,
         paths=paths_cfg,
         gates=gates_cfg,
         commands=commands_cfg,
+        source_path=active_rel,
     )
 
 
