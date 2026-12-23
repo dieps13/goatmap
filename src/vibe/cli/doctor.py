@@ -1,6 +1,7 @@
 """Environment and repository health diagnostics for `vibe doctor`."""
 
 import os
+import stat
 import time
 from pathlib import Path
 
@@ -25,8 +26,17 @@ from vibe.core import (
     is_git_repo,
     load_config,
     load_manifest,
+    read_text_utf8,
     resolve_executable,
+    run_git,
 )
+
+_HOOK_LF_TARGETS: tuple[str, ...] = (".githooks/pre-commit", ".githooks/commit-msg")
+_DISALLOWED_REPARSE_TAGS = frozenset({
+    0xA0000003,  # IO_REPARSE_TAG_MOUNT_POINT (junction)
+    0xA000000C,  # IO_REPARSE_TAG_SYMLINK
+    0xA000001D,  # IO_REPARSE_TAG_LX_SYMLINK (WSL symlink)
+})
 
 
 def _elapsed_ms(started_at: float) -> int:
@@ -192,6 +202,238 @@ def _check_hooks(repo_root: Path) -> GateResult:
     return GateResult("hooks", "pass", _elapsed_ms(started))
 
 
+def _validate_regular_file(repo_root: Path, rel_path: str) -> Path | None:
+    safe_path = ensure_within_root(repo_root, Path(rel_path))
+    try:
+        stat_result = os.lstat(safe_path)
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise SafetyError(
+            f"Cannot inspect path metadata for {rel_path}: {exc}",
+            fix="Check file permissions and remove inaccessible links.",
+        ) from exc
+
+    reparse_tag: object = getattr(stat_result, "st_reparse_tag", 0)
+    if stat.S_ISLNK(stat_result.st_mode) or (
+        isinstance(reparse_tag, int) and reparse_tag in _DISALLOWED_REPARSE_TAGS
+    ):
+        raise SafetyError(
+            f"Symlink or junction refused: {rel_path}",
+            fix="Replace symlinks or directory junctions with regular files.",
+        )
+    if not stat.S_ISREG(stat_result.st_mode):
+        raise SafetyError(
+            f"Non-regular file refused: {rel_path}",
+            fix="Replace with a regular file.",
+        )
+    if stat_result.st_nlink > 1:
+        raise SafetyError(
+            f"Hardlink refused: {rel_path}",
+            fix="Replace hardlinked files with independent regular files.",
+        )
+    return safe_path
+
+
+def _read_hook_bytes_bounded(safe_path: Path, rel_path: str) -> bytes:
+    max_hook_bytes = 2 * 1024 * 1024
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    try:
+        fd = os.open(safe_path, flags)
+    except OSError as exc:
+        raise SafetyError(
+            f"Cannot open {rel_path}: {exc}",
+            fix="Verify file permissions and remove symlinks.",
+        ) from exc
+    try:
+        st = os.fstat(fd)
+        reparse_tag: object = getattr(st, "st_reparse_tag", 0)
+        if stat.S_ISLNK(st.st_mode) or (
+            isinstance(reparse_tag, int) and reparse_tag in _DISALLOWED_REPARSE_TAGS
+        ):
+            raise SafetyError(
+                f"Symlink or junction refused: {rel_path}",
+                fix="Replace symlinks or directory junctions with regular files.",
+            )
+        if not stat.S_ISREG(st.st_mode):
+            raise SafetyError(
+                f"Non-regular file refused: {rel_path}",
+                fix="Replace with a regular file.",
+            )
+        if st.st_nlink > 1:
+            raise SafetyError(
+                f"Hardlink refused: {rel_path}",
+                fix="Replace hardlinked files with independent regular files.",
+            )
+        if st.st_size > max_hook_bytes:
+            raise SafetyError(
+                f"Hook file exceeds {max_hook_bytes}-byte limit: {rel_path}",
+                fix="Keep git hook scripts under 2 MB.",
+            )
+        chunks: list[bytes] = []
+        total = 0
+        while total <= max_hook_bytes:
+            chunk = os.read(fd, min(65536, max_hook_bytes + 1 - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+    finally:
+        os.close(fd)
+    if total > max_hook_bytes:
+        raise SafetyError(
+            f"Hook file exceeds {max_hook_bytes}-byte limit: {rel_path}",
+            fix="Keep git hook scripts under 2 MB.",
+        )
+    return b"".join(chunks)
+
+
+def _gitattributes_pins_lf(text: str, *, has_commit_msg: bool) -> bool:
+    pins_pre_commit = False
+    pins_commit_msg = False
+    pins_vibe = False
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        pattern = parts[0].strip('"')
+        attrs = [tok.lower() for tok in parts[1:]]
+        sets_lf: bool | None = None
+        for attr in attrs:
+            if attr == "eol=lf":
+                sets_lf = True
+            elif attr in {"eol=crlf", "eol=native", "!eol", "-eol", "-text", "binary"}:
+                sets_lf = False
+        if sets_lf is None:
+            continue
+        if pattern == "*":
+            pins_pre_commit = sets_lf
+            pins_commit_msg = sets_lf
+            pins_vibe = sets_lf
+        elif pattern in {".githooks/*", ".githooks/**"}:
+            pins_pre_commit = sets_lf
+            pins_commit_msg = sets_lf
+        elif pattern == ".githooks/pre-commit":
+            pins_pre_commit = sets_lf
+        elif pattern == ".githooks/commit-msg":
+            pins_commit_msg = sets_lf
+        elif pattern in {".vibe/*", ".vibe/**"}:
+            pins_vibe = sets_lf
+    return pins_vibe and pins_pre_commit and (pins_commit_msg or not has_commit_msg)
+
+
+def _check_line_endings(repo_root: Path) -> GateResult:
+    started = time.perf_counter()
+    crlf_findings: list[Finding] = []
+    for rel in _HOOK_LF_TARGETS:
+        try:
+            safe_path = _validate_regular_file(repo_root, rel)
+            if safe_path is None:
+                continue
+            raw = _read_hook_bytes_bounded(safe_path, rel)
+        except SafetyError as exc:
+            finding = Finding(
+                path=rel,
+                line=None,
+                rule="line-endings-safety",
+                message=exc.message,
+                fix=exc.fix,
+            )
+            return GateResult("line-endings", "error", _elapsed_ms(started), (finding,))
+        except OSError as exc:
+            finding = Finding(
+                path=rel,
+                line=None,
+                rule="line-endings-safety",
+                message=f"Cannot read {rel}: {exc}",
+                fix="Verify file permissions and retry.",
+            )
+            return GateResult("line-endings", "error", _elapsed_ms(started), (finding,))
+        if b"\r\n" in raw:
+            crlf_findings.append(
+                Finding(
+                    path=rel,
+                    line=None,
+                    rule="hook-crlf",
+                    message=f"CRLF line endings detected in {rel}",
+                    fix=(
+                        "Convert hook to LF and pin '.githooks/* text eol=lf' "
+                        "in .gitattributes"
+                    ),
+                )
+            )
+
+    if crlf_findings:
+        return GateResult("line-endings", "fail", _elapsed_ms(started), tuple(crlf_findings))
+
+    try:
+        in_git = is_git_repo(repo_root)
+        if in_git:
+            proc = run_git(repo_root, ["config", "--get", "core.autocrlf"])
+        else:
+            proc = None
+    except GitError as exc:
+        finding = Finding(
+            path=None,
+            line=None,
+            rule="git-error",
+            message=exc.message,
+            fix=exc.fix,
+        )
+        return GateResult("line-endings", "error", _elapsed_ms(started), (finding,))
+
+    if proc is not None:
+        if proc.returncode not in (0, 1) or (proc.returncode == 1 and proc.stderr.strip()):
+            detail = proc.stderr.strip() or f"exit code {proc.returncode}"
+            finding = Finding(
+                path=None,
+                line=None,
+                rule="git-error",
+                message=f"Failed to read git core.autocrlf: {detail}",
+                fix="Verify git configuration inside the repository.",
+            )
+            return GateResult("line-endings", "error", _elapsed_ms(started), (finding,))
+        if proc.returncode == 0 and proc.stdout.strip().lower() == "true":
+            pinned = False
+            try:
+                attrs_path = _validate_regular_file(repo_root, ".gitattributes")
+                if attrs_path is not None:
+                    attrs_text = read_text_utf8(
+                        attrs_path,
+                        root=repo_root,
+                        allow_bom=True,
+                        refuse_hardlink=True,
+                    )
+                    has_commit_msg = os.path.lexists(repo_root / ".githooks" / "commit-msg")
+                    pinned = _gitattributes_pins_lf(attrs_text, has_commit_msg=has_commit_msg)
+            except SafetyError as exc:
+                finding = Finding(
+                    path=".gitattributes",
+                    line=None,
+                    rule="line-endings-safety",
+                    message=exc.message,
+                    fix=exc.fix,
+                )
+                return GateResult("line-endings", "error", _elapsed_ms(started), (finding,))
+            if not pinned:
+                finding = Finding(
+                    path=".gitattributes",
+                    line=None,
+                    rule="autocrlf-lf-advisory",
+                    message="git core.autocrlf=true without LF pinning in .gitattributes",
+                    fix=(
+                        "Add '.githooks/* text eol=lf' and '.vibe/* text eol=lf' "
+                        "to .gitattributes"
+                    ),
+                )
+                return GateResult("line-endings", "skip", _elapsed_ms(started), (finding,))
+
+    return GateResult("line-endings", "pass", _elapsed_ms(started))
+
+
 def _check_tools(config: VibeConfig, repo_root: Path) -> GateResult:
     started = time.perf_counter()
     checked: set[str] = set()
@@ -220,7 +462,7 @@ def _check_tools(config: VibeConfig, repo_root: Path) -> GateResult:
 
 
 def run_doctor(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
-    """Validate configuration, manifest integrity, git hooks, and stack executables."""
+    """Validate config, manifest integrity, git hooks, line endings, and stack executables."""
     safe_root = ensure_within_root(repo_root, repo_root)
     if not safe_root.exists() or not safe_root.is_dir():
         raise ConfigError(
@@ -231,7 +473,13 @@ def run_doctor(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
     config_result, cfg = _check_config(safe_root)
     manifest_result = _check_manifest(safe_root)
     hooks_result = _check_hooks(safe_root)
-    results: list[GateResult] = [config_result, manifest_result, hooks_result]
+    line_endings_result = _check_line_endings(safe_root)
+    results: list[GateResult] = [
+        config_result,
+        manifest_result,
+        hooks_result,
+        line_endings_result,
+    ]
     if cfg is not None:
         results.append(_check_tools(cfg, safe_root))
 

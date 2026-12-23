@@ -33,8 +33,9 @@ def test_init_templates_and_empty_dirs_contract() -> None:
     assert DOCS_EMPTY_DIRS == expected_dirs
     assert INIT_EMPTY_DIRS == expected_dirs
     assert len(CORE_INIT_TEMPLATES) == 4
-    assert len(DOCS_INIT_TEMPLATES) == 6
-    assert len(INIT_TEMPLATES) == 10
+    assert len(DOCS_INIT_TEMPLATES) == 7
+    assert len(INIT_TEMPLATES) == 11
+    assert "docs/rules/swarm.md" in {spec.rel_path for spec in DOCS_INIT_TEMPLATES}
     assert "docs/README.md" not in {spec.rel_path for spec in INIT_TEMPLATES}
     assert {spec.rel_path for spec in CORE_INIT_TEMPLATES} == {
         "AGENTS.md",
@@ -60,10 +61,11 @@ def test_agents_template_omits_managed_fence_markers() -> None:
 
 @pytest.mark.parametrize(
     "template_name",
-    ["AGENTS.md.tmpl", "RULES.md.tmpl", "rfcs_README.md.tmpl"],
+    ["AGENTS.md.tmpl", "RULES.md.tmpl", "rules_swarm.md.tmpl", "rfcs_README.md.tmpl"],
 )
 def test_router_templates_fit_context_budget(template_name: str) -> None:
     content = load_template(template_name)
+    assert content.isascii()
     assert len(content.splitlines()) <= 200
     assert len(content.encode("utf-8")) < 20_000
 
@@ -114,4 +116,24 @@ def test_pre_commit_template_prefers_venv_over_path() -> None:
     assert win_venv < posix_venv < path_lookup
     assert "VIBE_ALLOW_CONFIG_CHANGE" in content
     assert "--allow-config-change" in content
+    assert "\r" not in content
+
+
+def test_commit_msg_template_prefers_venv_over_path() -> None:
+    content = load_template("githooks_commit-msg.tmpl")
+    win_venv = content.index(".venv/Scripts/vibe.exe")
+    posix_venv = content.index(".venv/bin/vibe")
+    path_lookup = content.index("command -v vibe")
+    assert win_venv < posix_venv < path_lookup
+    assert 'check --gate commit-check --commit-msg-file="$1"' in content
+    assert "exit 2" in content
+    assert content.isascii()
+    assert "\r" not in content
+
+
+def test_agents_template_includes_conditional_worktree_rule() -> None:
+    content = load_template("AGENTS.md.tmpl")
+    assert "git worktree" in content
+    assert "docs/rules/swarm.md" in content
+    assert content.isascii()
     assert "\r" not in content

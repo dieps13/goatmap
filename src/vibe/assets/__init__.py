@@ -22,6 +22,7 @@ CORE_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
 
 DOCS_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("RULES.md", "RULES.md.tmpl"),
+    TemplateSpec("docs/rules/swarm.md", "rules_swarm.md.tmpl"),
     TemplateSpec("docs/decisions/_template.md", "decisions_template.md.tmpl"),
     TemplateSpec("docs/specs/_feature_template.md", "specs_feature_template.md.tmpl"),
     TemplateSpec("docs/specs/_release_template.md", "specs_release_template.md.tmpl"),

@@ -30,6 +30,7 @@ Enforcement:
 ## Execution Loop
 
 - Keep changes small, focused, and reviewable.
+- Keep solo 1-2 file edits on the active tree; use isolated `git worktree` checkouts and disjoint file ownership for parallel or high-conflict edits (see `docs/rules/swarm.md` when present).
 - Run relevant verification commands fresh before claiming a task passed; report exact commands and exit codes.
 - Add tests covering both passing and failing cases for new non-trivial rules or checks.
 - Record architectural decisions in the repository's decision directory (for example, `docs/decisions/`).

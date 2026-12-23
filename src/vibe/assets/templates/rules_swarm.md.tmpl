@@ -1,0 +1,21 @@
+# Swarm and Worktree Rules
+
+## 1. Workspace Isolation and Ownership
+
+- Keep small solo edits (1-2 files) on the active working tree; skip extra worktrees when there is no conflict risk.
+- Use isolated `git worktree` checkouts for parallel writing workers or high-conflict changes (`git worktree add <dir> -b <branch> <base>`).
+- Assign strictly disjoint file ownership before fan-out so no two workers edit the same file.
+- Run read-only reviewers and verifiers against the shared working tree without write scope.
+
+## 2. Verification Discipline
+
+- Lock the slice plan with explicit scope and file ownership before fan-out; avoid editing a locked plan during execution.
+- Run all active verification checks fresh inside each worktree and confirm local imports resolve from the worktree source tree.
+- Record concise run summaries capturing the plan reference, actor, result, commit, and exact check exit codes.
+
+## 3. Two-Stage Review and Human Gate
+
+- Integrate worker edits into the main working tree before stopping workers or removing temporary worktrees.
+- Run all active checks fresh on the merged tree, followed by a fresh-context Two-Stage Review: spec compliance first, then code quality and boundary cleanliness.
+- Give reviewers only the contract and diff, including callers outside the diff.
+- Stop at the human review gate; never run `git commit` or `git push` without explicit human authorization.

@@ -24,6 +24,7 @@
   - `vibe.gates` (`depends_on = ["vibe.core"]`): 5 core gates, language-agnostic external command runner, and gate runner.
   - `vibe.cli` (`depends_on = ["vibe.assets", "vibe.core", "vibe.gates"]`): `argparse` entry point and formatters.
 - **Packaging:** Core MUST keep `dependencies = []` (Python `>= 3.11` stdlib only) and ship offline templates under `vibe.assets` via Hatchling `force-include`.
+- **`vibe doctor` `line-endings` check:** Inspects `.githooks/pre-commit` and `.githooks/commit-msg` (when present) and fails (`exit 1`, rule `hook-crlf`) on CRLF bytes (`\r\n`). When no CRLF hook is found in a git repo with `core.autocrlf=true`, checks `.gitattributes` and emits a non-blocking advisory (`skip`, `exit 0`, rule `autocrlf-lf-advisory`) unless LF is pinned via `*` with `eol=lf` or both `.githooks/*` (or `.githooks/pre-commit`) and `.vibe/*` with `eol=lf`. Symlinks, Windows reparse points, non-regular files, and hardlinks on inspected hook or `.gitattributes` files are refused (`error`, `exit 2`, rule `line-endings-safety`).
 
 ## Invariants & Failure Modes
 
@@ -45,6 +46,10 @@ All modules MUST enforce these 8 Day-1 defenses:
 | Good | UTF-8 stream output under `cp1252` Windows console | `0` | Replaces unencodable characters without `UnicodeEncodeError` |
 | Error | Symlink or path-traversal target outside repo root | `2` | Refuses read/write cleanly before touching filesystem |
 | Error | UTF-16 BOM / malformed `vibe.toml` | `2` | Surfaces actionable config error without stack trace |
+| Fail | CRLF bytes in `.githooks/pre-commit` or `.githooks/commit-msg` | `1` | `vibe doctor` reports `hook-crlf` without echoing file content |
+| Good | `core.autocrlf=true` with LF pinning in `.gitattributes` | `0` | `line-endings` gate passes |
+| Good | `core.autocrlf=true` without LF pinning in `.gitattributes` | `0` | `line-endings` emits `skip` advisory (`autocrlf-lf-advisory`) |
+| Error | Hardlink, symlink, reparse point, or directory at hook/`.gitattributes` | `2` | `line-endings` reports `line-endings-safety` |
 
 ## Acceptance Criteria
 
