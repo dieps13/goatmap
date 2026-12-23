@@ -54,5 +54,5 @@ Follows shared exit codes in [CLI Contract](cli-contract.md) and safety invarian
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/core/memory.py` implements `add_memory`, `supersede_memory`, `recall_memory`, `memory_history`, `doctor_memory`, and `format_memory_recall` using stdlib only.
-- [ ] Unit tests in `tests/unit/test_memory.py` cover both scopes, `.gitignore` enforcement, secret/hidden-Unicode rejection and no-body ack, immutability, `supersede`/`history` + cycle detection, entry/token budgets, relevance floor, nonce fence sanitization, fail-closed `doctor`, and symlink/hardlink/traversal/UTF-8 `exit 2` errors.
+- [x] `src/vibe/core/memory.py` implements `add_memory`, `supersede_memory`, `recall_memory`, `memory_history`, `doctor_memory`, and `format_memory_recall` using stdlib only.
+- [x] Unit tests in `tests/unit/test_memory.py` cover both scopes, `.gitignore` enforcement, secret/hidden-Unicode rejection and no-body ack, immutability, `supersede`/`history` + cycle detection, entry/token budgets, relevance floor, nonce fence sanitization, fail-closed `doctor`, and symlink/hardlink/traversal/UTF-8 `exit 2` errors.
