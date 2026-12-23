@@ -6,12 +6,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from vibe.core.dag import DagNode, evaluate_work_dag, parse_plan_dag_headers
 from vibe.core.evidence import (
     compute_workspace_content_sha256,
     verify_evidence,
 )
 from vibe.core.fs import ensure_within_root, read_text_and_sha256, read_text_utf8
-from vibe.core.git_utils import commit_exists, compute_commit_content_sha256, is_git_repo
+from vibe.core.git_utils import (
+    commit_exists,
+    compute_commit_content_sha256,
+    is_git_repo,
+    list_repo_files,
+)
 from vibe.core.models import STATE_DIR, ConfigError, GitError, SafetyError
 from vibe.core.triage import FINDINGS_FILENAME, UNCOMMITTED_MARKERS, validate_debug_triage
 
@@ -19,7 +25,15 @@ WORK_DIR = "work"
 BUILD_TRACK = "build"
 DEBUG_TRACK = "debug"
 WorkTrack = Literal["build", "debug", "legacy"]
-WorkItemStatus = Literal["PENDING", "IN_PROGRESS", "STALE", "DONE"]
+WorkItemStatus = Literal["PENDING", "BLOCKED", "READY", "IN_PROGRESS", "STALE", "DONE"]
+_VALID_STATUSES: dict[str, WorkItemStatus] = {
+    "PENDING": "PENDING",
+    "BLOCKED": "BLOCKED",
+    "READY": "READY",
+    "IN_PROGRESS": "IN_PROGRESS",
+    "STALE": "STALE",
+    "DONE": "DONE",
+}
 
 _FENCE_MARKER_RE = re.compile(r"(`{3,}|~{3,})")
 _LIST_ITEM_RE = re.compile(r"^( *)((?:[-*+]|\d+[.)])\s+)")
@@ -60,6 +74,8 @@ class WorkItemReport:
     track: WorkTrack = "legacy"
     summary: str | None = None
     notes: tuple[tuple[str, str, str], ...] = ()
+    depends_on: tuple[str, ...] = ()
+    owns: tuple[str, ...] = ()
 
 
 def _expand_leading_tabs(line: str) -> tuple[int, int]:
@@ -167,7 +183,7 @@ def _strip_markdown_fences_and_comments(text: str) -> str:
     fence_indent = 0
     in_comment = False
 
-    for line in text.splitlines():
+    for line in re.split(r"\r\n|\r|\n", text):
         if fence_char is not None:
             leading_col, prefix_len = _expand_leading_tabs(line)
             if fence_indent <= leading_col <= fence_indent + 3:
@@ -275,7 +291,7 @@ def _parse_run_record(safe_root: Path, run_path: Path) -> RunRecord | None:
 
 
 def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
-    """Inspect .vibe/work plans and derive PENDING, IN_PROGRESS, STALE, or DONE."""
+    """Inspect .vibe/work items and derive PENDING/BLOCKED/READY/IN_PROGRESS/STALE/DONE."""
     safe_root = ensure_within_root(repo_root, repo_root)
     work_root = ensure_within_root(safe_root, safe_root / STATE_DIR / WORK_DIR)
     if not work_root.exists():
@@ -409,6 +425,11 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
         issues: list[tuple[str, str, str]] = []
 
         stripped = _strip_markdown_fences_and_comments(plan_text)
+        depends_on, owns = parse_plan_dag_headers(
+            stripped,
+            work_id=work_id,
+            plan_rel=plan_rel,
+        )
         if _PLAN_STATUS_RE.search(stripped):
             issues.append(
                 (
@@ -576,7 +597,57 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
                 latest_commit=latest_commit,
                 issues=tuple(issues),
                 track=track,
+                depends_on=depends_on,
+                owns=owns,
             )
         )
-    reports.sort(key=lambda report: report.work_id)
-    return reports
+
+    dag_nodes = [
+        DagNode(
+            work_id=report.work_id,
+            base_status=report.status,
+            track=report.track,
+            depends_on=report.depends_on,
+            owns=report.owns,
+        )
+        for report in reports
+    ]
+    owners_count = sum(
+        1
+        for node in dag_nodes
+        if node.owns and node.base_status in {"PENDING", "IN_PROGRESS"}
+    )
+    repo_files: list[str] = []
+    if owners_count >= 2:
+        if not git_repo_checked:
+            is_repo = is_git_repo(safe_root)
+            git_repo_checked = True
+        if is_repo:
+            repo_files = list_repo_files(safe_root)
+
+    dag_eval = evaluate_work_dag(dag_nodes, repo_files=repo_files)
+    final_reports: list[WorkItemReport] = []
+    for report in reports:
+        derived_status = _VALID_STATUSES.get(dag_eval.statuses[report.work_id], report.status)
+        extra_issues = tuple(dag_eval.overlap_issues.get(report.work_id, ()))
+        if derived_status != report.status or extra_issues:
+            final_reports.append(
+                WorkItemReport(
+                    work_id=report.work_id,
+                    plan_rel=report.plan_rel,
+                    plan_sha=report.plan_sha,
+                    status=derived_status,
+                    latest_actor=report.latest_actor,
+                    latest_commit=report.latest_commit,
+                    issues=(*report.issues, *extra_issues),
+                    track=report.track,
+                    summary=report.summary,
+                    notes=report.notes,
+                    depends_on=report.depends_on,
+                    owns=report.owns,
+                )
+            )
+        else:
+            final_reports.append(report)
+    final_reports.sort(key=lambda report: report.work_id)
+    return final_reports

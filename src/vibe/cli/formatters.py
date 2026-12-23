@@ -9,10 +9,38 @@ from collections.abc import Sequence
 from vibe.core import CLI_NAME, STATUS_TAGS, ExitCode, GateResult
 
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
+_NON_ALNUM_RE = re.compile(r"[^A-Za-z0-9]+")
+_MERMAID_RESERVED_IDS = frozenset({
+    "class",
+    "classdef",
+    "click",
+    "default",
+    "direction",
+    "end",
+    "flowchart",
+    "graph",
+    "linkstyle",
+    "style",
+    "subgraph",
+})
 
 
 def _sanitize_line(text: str) -> str:
     return _CONTROL_CHARS_RE.sub(" ", text).strip()
+
+
+def _sanitize_mermaid_label(text: str) -> str:
+    cleaned = (
+        _sanitize_line(text)
+        .replace("#", "#35;")
+        .replace('"', "'")
+        .replace("<", "")
+        .replace(">", "")
+        .replace("`", "")
+        .replace("[", "")
+        .replace("]", "")
+    )
+    return cleaned.encode("ascii", "replace").decode("ascii")
 
 
 def configure_stdio() -> None:
@@ -119,3 +147,46 @@ def format_json_report(
         "gates": [result.to_dict() for result in results],
     }
     return json.dumps(payload, ensure_ascii=True)
+
+
+def format_work_mermaid(items: Sequence[tuple[str, str, Sequence[str]]]) -> str:
+    """Format local work items and dependencies as an ASCII Mermaid flowchart."""
+    if not items:
+        return 'flowchart LR\n  empty["No local work items"]'
+
+    sorted_items = sorted(items, key=lambda item: item[0])
+    used_ids: set[str] = set()
+    node_ids: dict[str, str] = {}
+    lines = ["flowchart LR"]
+
+    for work_id, status, _depends_on in sorted_items:
+        cleaned_id = _NON_ALNUM_RE.sub("_", work_id).strip("_")
+        candidate = (
+            f"n_{cleaned_id}"
+            if (
+                not cleaned_id
+                or cleaned_id[0].isdigit()
+                or cleaned_id.lower() in _MERMAID_RESERVED_IDS
+            )
+            else cleaned_id
+        )
+        node_id = candidate
+        suffix = 2
+        while node_id in used_ids:
+            node_id = f"{candidate}_{suffix}"
+            suffix += 1
+        used_ids.add(node_id)
+        node_ids[work_id] = node_id
+
+        safe_work_id = _sanitize_mermaid_label(work_id)
+        safe_status = _sanitize_mermaid_label(status)
+        lines.append(f'  {node_id}["{safe_work_id} ({safe_status})"]')
+
+    for work_id, _status, depends_on in sorted_items:
+        target = node_ids[work_id]
+        for dep in sorted(set(depends_on)):
+            source = node_ids.get(dep)
+            if source is not None:
+                lines.append(f"  {source} --> {target}")
+
+    return "\n".join(lines)

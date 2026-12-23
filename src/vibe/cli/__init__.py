@@ -7,13 +7,14 @@ from pathlib import Path
 from typing import NoReturn
 
 from vibe.cli.check_cmd import run_check
-from vibe.cli.doctor import run_doctor, run_doctor_work
+from vibe.cli.doctor import run_doctor, run_doctor_work, run_doctor_work_reports
 from vibe.cli.formatters import (
     configure_stdio,
     format_check_text,
     format_doctor_text,
     format_error_text,
     format_json_report,
+    format_work_mermaid,
 )
 from vibe.cli.init_cmd import run_init
 from vibe.core import CLI_NAME, ExitCode, Finding, GateResult, VibeError, __version__
@@ -158,6 +159,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--work",
         action="store_true",
         help="Inspect local .vibe/work build/legacy plans and debug/ findings.tsv ledgers.",
+    )
+    doctor_parser.add_argument(
+        "--mermaid",
+        action="store_true",
+        help="Emit a Mermaid flowchart LR DAG for .vibe/work items (requires --work).",
     )
     return root_parser
 
@@ -322,8 +328,35 @@ def main(argv: list[str] | None = None) -> int:
         target_dir_obj: object = getattr(ns, "directory", None)
         target_dir = target_dir_obj if isinstance(target_dir_obj, Path) else Path.cwd()
         wants_work = bool(getattr(ns, "work", False))
+        wants_mermaid = bool(getattr(ns, "mermaid", False))
+        if wants_mermaid and not wants_work:
+            return _emit_error(
+                "--mermaid requires --work.",
+                fix=f"Run '{CLI_NAME} doctor --work --mermaid'.",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
+        if wants_mermaid and wants_json:
+            return _emit_error(
+                "--mermaid cannot be combined with --json.",
+                fix="Pass either --mermaid or --json, not both.",
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
         doctor_stage = "doctor-work" if wants_work else "doctor"
         try:
+            if wants_mermaid:
+                exit_code, results, reports = run_doctor_work_reports(target_dir)
+                print(
+                    format_work_mermaid(
+                        [(r.work_id, r.status, r.depends_on) for r in reports]
+                    )
+                )
+                if exit_code != ExitCode.PASS:
+                    print(format_doctor_text(results, exit_code), file=sys.stderr)
+                return int(exit_code)
             exit_code, results = (
                 run_doctor_work(target_dir) if wants_work else run_doctor(target_dir)
             )

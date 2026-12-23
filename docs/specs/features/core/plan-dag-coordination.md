@@ -1,6 +1,6 @@
 # SPEC: File-Based Multi-Slice DAG Coordination (`Depends-On` / `Owns`)
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Release:** [v0.2](../../releases/v0-2.md)
 - **ADR:** [2026-12-23 Multi-Slice DAG, Local Attach, and Map](../../../decisions/2026-12-23-v0-2-dag-local-attach-and-map.md)
 
@@ -33,7 +33,7 @@
 - **Fail-closed configuration errors (`exit 2`, `ConfigError`):**
   - `work-dag-cycle`: any dependency cycle (including self-dependency `A -> A`).
   - `work-dag-unknown-dep`: any `Depends-On` target that does not match a discovered work ID.
-  - `work-owns-invalid`: any `Owns` glob that is empty, absolute, contains backslashes, contains a drive prefix, contains `..`, or contains control characters.
+  - `work-owns-invalid`: any `Owns` glob that is empty, absolute, contains backslashes, contains a drive prefix, contains `.` or `..` segments, ends with `/` (use `dir/**`), or contains control characters (ASCII or C1).
   - CLI usage errors: `--mermaid` without `--work`, or `--mermaid` combined with `--json`.
 - **Blocking ownership conflict (`exit 1`):**
   - `work-owns-overlap`: emitted when two distinct concurrent items are BOTH in `{READY, IN_PROGRESS}` and share overlapping `Owns` patterns.
@@ -65,6 +65,6 @@
 
 ## Acceptance Criteria
 
-- [ ] `Depends-On` and `Owns` parsing ignores fenced code blocks and HTML comments and keeps `plan.md` immutable.
-- [ ] `vibe doctor --work` accurately derives `PENDING`, `BLOCKED`, `READY`, `IN_PROGRESS`, `STALE`, and `DONE`, fails `exit 2` on cycles/unknown deps/invalid globs, and fails `exit 1` on concurrent `Owns` overlaps.
-- [ ] `vibe doctor --work --mermaid` emits deterministic ASCII `flowchart LR` output while preserving `0`/`1`/`2` exit codes.
+- [x] `Depends-On` and `Owns` parsing ignores fenced code blocks and HTML comments and keeps `plan.md` immutable.
+- [x] `vibe doctor --work` accurately derives `PENDING`, `BLOCKED`, `READY`, `IN_PROGRESS`, `STALE`, and `DONE`, fails `exit 2` on cycles/unknown deps/invalid globs, and fails `exit 1` on concurrent `Owns` overlaps.
+- [x] `vibe doctor --work --mermaid` emits deterministic ASCII `flowchart LR` output while preserving `0`/`1`/`2` exit codes.

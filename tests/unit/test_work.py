@@ -759,3 +759,195 @@ def test_doctor_work_refuses_git_dir_and_dangling_runs_symlink(
     monkeypatch.setattr(Path, "is_symlink", fake_runs_symlink)
     with pytest.raises(SafetyError, match="Symlink or junction refused"):
         inspect_work_dir(repo2)
+
+
+def test_doctor_work_dag_ready_blocked_and_mermaid_and_legacy_pending(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    commit_sha = _git_init_and_commit(tmp_path)
+
+    # Standalone legacy plan stays PENDING
+    _write_plan(tmp_path, "v0-1/standalone")
+
+    # S1 is DONE (with valid green evidence)
+    s1_plan, s1_sha = _write_plan(
+        tmp_path,
+        "build/v0-2/s1",
+        body=(
+            "# S1\n\n"
+            "- **Depends-On:** none\n"
+            "- **Owns:** src/a.py\n"
+        ),
+    )
+    s1_green = write_evidence(
+        tmp_path,
+        s1_plan.parent,
+        kind="green",
+        stage="full",
+        gate=None,
+        recorded_exit_code=0,
+        raw_log_text="SUMMARY: PASS\n",
+    )
+    _write_run(
+        s1_plan,
+        "2026-12-23_solo.md",
+        plan_sha=s1_sha[:8],
+        commit=commit_sha,
+        evidence=s1_green.id,
+    )
+
+    # S2 and S3 depend on DONE S1 with disjoint Owns -> READY
+    _write_plan(
+        tmp_path,
+        "build/v0-2/s2",
+        body=(
+            "# S2\n\n"
+            "- **Depends-On:** build/v0-2/s1\n"
+            "- **Owns:** src/b.py\n"
+            "```\n"
+            "- **Depends-On:** fake/in-fence\n"
+            "```\n"
+            "<!--\n"
+            "- **Owns:** ../evil\n"
+            "-->\n"
+        ),
+    )
+    _write_plan(
+        tmp_path,
+        "build/v0-2/s3",
+        body=(
+            "# S3\n\n"
+            "- **Depends-On:** build/v0-2/s1\n"
+            "- **Owns:** src/c.py\n"
+        ),
+    )
+
+    # S4 depends on S2 and S3 -> BLOCKED
+    _write_plan(
+        tmp_path,
+        "build/v0-2/s4",
+        body=(
+            "# S4\n\n"
+            "- **Depends-On:** build/v0-2/s2, build/v0-2/s3\n"
+            "- **Owns:** src/d.py\n"
+        ),
+    )
+
+    code = main(["doctor", "--work", "--json", "-C", str(tmp_path)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert code == 0
+    gates = {g["id"]: g for g in payload["gates"]}
+    assert gates["v0-1/standalone"]["findings"][0]["rule"] == "work-pending"
+    assert gates["build/v0-2/s1"]["status"] == "pass"
+    assert gates["build/v0-2/s2"]["findings"][0]["rule"] == "work-ready"
+    assert gates["build/v0-2/s3"]["findings"][0]["rule"] == "work-ready"
+    assert gates["build/v0-2/s4"]["findings"][0]["rule"] == "work-blocked"
+    assert "waiting=" in gates["build/v0-2/s4"]["findings"][0]["message"]
+
+    mermaid_code = main(["doctor", "--work", "--mermaid", "-C", str(tmp_path)])
+    mermaid_out = capsys.readouterr()
+    assert mermaid_code == 0
+    assert mermaid_out.err == ""
+    assert mermaid_out.out.isascii()
+    assert mermaid_out.out.startswith("flowchart LR\n")
+    assert "build/v0-2/s2 (READY)" in mermaid_out.out
+    assert "build/v0-2/s4 (BLOCKED)" in mermaid_out.out
+    assert "-->" in mermaid_out.out
+
+
+def test_doctor_work_dag_overlap_exit_1_and_mermaid_preserves_exit_code(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init_and_commit(tmp_path)
+    _write_plan(
+        tmp_path,
+        "build/v0-2/a",
+        body="# A\n\n- **Owns:** src/shared/*.py\n",
+    )
+    _write_plan(
+        tmp_path,
+        "build/v0-2/b",
+        body="# B\n\n- **Owns:** src/shared/util.py\n",
+    )
+
+    code = main(["doctor", "--work", "--json", "-C", str(tmp_path)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert code == 1
+    gates = {g["id"]: g for g in payload["gates"]}
+    assert gates["build/v0-2/a"]["findings"][0]["rule"] == "work-owns-overlap"
+    assert gates["build/v0-2/b"]["findings"][0]["rule"] == "work-owns-overlap"
+
+    mermaid_code = main(["doctor", "--work", "--mermaid", "-C", str(tmp_path)])
+    captured = capsys.readouterr()
+    assert mermaid_code == 1
+    assert captured.out.startswith("flowchart LR\n")
+    assert "overlaps with" in captured.err
+    assert "src/shared/*.py" in captured.err
+    assert "src/shared/util.py" in captured.err
+
+
+@pytest.mark.parametrize(
+    ("plans", "expected_err"),
+    [
+        (
+            [
+                ("build/v0-2/a", "# A\n\n- **Depends-On:** build/v0-2/b\n"),
+                ("build/v0-2/b", "# B\n\n- **Depends-On:** build/v0-2/a\n"),
+            ],
+            "work-dag-cycle",
+        ),
+        (
+            [("build/v0-2/a", "# A\n\n- **Depends-On:** build/v0-2/missing\n")],
+            "work-dag-unknown-dep",
+        ),
+        (
+            [("build/v0-2/a", "# A\n\n- **Owns:** ../escape.py\n")],
+            "work-owns-invalid",
+        ),
+        (
+            [("build/v0-2/a", "# A\n\n- **Owns:** src/a.py\x0c../evil\n")],
+            "work-owns-invalid",
+        ),
+        (
+            [("build/v0-2/a", "# A\n\n- **Owns:** src/\n")],
+            "work-owns-invalid",
+        ),
+    ],
+)
+def test_doctor_work_dag_errors_exit_2(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    plans: list[tuple[str, str]],
+    expected_err: str,
+) -> None:
+    _git_init_and_commit(tmp_path)
+    for work_id, body in plans:
+        _write_plan(tmp_path, work_id, body=body)
+
+    code = main(["doctor", "--work", "-C", str(tmp_path)])
+    err = capsys.readouterr().err
+    assert code == 2
+    assert expected_err in err
+
+    mermaid_code = main(["doctor", "--work", "--mermaid", "-C", str(tmp_path)])
+    mermaid_cap = capsys.readouterr()
+    assert mermaid_code == 2
+    assert mermaid_cap.out == ""
+    assert expected_err in mermaid_cap.err
+
+
+def test_doctor_mermaid_flag_usage_errors_exit_2(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["doctor", "--mermaid", "-C", str(tmp_path)]) == 2
+    assert "--mermaid requires --work" in capsys.readouterr().err
+
+    assert main(["doctor", "--work", "--mermaid", "--json", "-C", str(tmp_path)]) == 2
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert payload["exit_code"] == 2
+    assert "--mermaid cannot be combined with --json" in payload["gates"][0]["findings"][0][
+        "message"
+    ]

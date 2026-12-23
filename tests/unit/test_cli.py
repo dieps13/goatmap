@@ -235,3 +235,104 @@ def test_formatters_strip_control_chars_and_newlines() -> None:
     doc_lines = format_doctor_text([evil], ExitCode.FAIL).splitlines()
     assert len(doc_lines) == 2
     assert doc_lines[1].startswith("SUMMARY: FAIL")
+
+
+def test_format_work_mermaid_empty() -> None:
+    from vibe.cli.formatters import format_work_mermaid
+
+    out = format_work_mermaid([])
+    assert out == 'flowchart LR\n  empty["No local work items"]'
+    assert out.isascii()
+
+
+def test_format_work_mermaid_diamond_dag_is_deterministic() -> None:
+    from vibe.cli.formatters import format_work_mermaid
+
+    items: list[tuple[str, str, list[str]]] = [
+        ("S4", "planned", ["S2", "S3"]),
+        ("S3", "done", ["S1"]),
+        ("S1", "done", []),
+        ("S2", "active", ["S1"]),
+    ]
+    expected = "\n".join(
+        [
+            "flowchart LR",
+            '  S1["S1 (done)"]',
+            '  S2["S2 (active)"]',
+            '  S3["S3 (done)"]',
+            '  S4["S4 (planned)"]',
+            "  S1 --> S2",
+            "  S1 --> S3",
+            "  S2 --> S4",
+            "  S3 --> S4",
+        ]
+    )
+    out = format_work_mermaid(items)
+    assert out == expected
+    assert out == format_work_mermaid(list(reversed(items)))
+    assert out.isascii()
+
+
+def test_format_work_mermaid_node_id_disambiguation_and_digit_prefix() -> None:
+    from vibe.cli.formatters import format_work_mermaid
+
+    items: list[tuple[str, str, list[str]]] = [
+        ("a_b", "planned", ["a-b"]),
+        ("1-slice", "active", []),
+        ("a-b", "done", []),
+    ]
+    out = format_work_mermaid(items)
+    assert out == "\n".join(
+        [
+            "flowchart LR",
+            '  n_1_slice["1-slice (active)"]',
+            '  a_b["a-b (done)"]',
+            '  a_b_2["a_b (planned)"]',
+            "  a_b --> a_b_2",
+        ]
+    )
+    assert out.isascii()
+
+
+def test_format_work_mermaid_sanitizes_labels_and_skips_unknown_deps() -> None:
+    from vibe.cli.formatters import format_work_mermaid
+
+    items = [
+        ('s"1\n<script>\x07\u03b1', "in\tprogress \"ok\" <tag>\u2603", ["missing-dep"]),
+        ("---", "done", ['s"1\n<script>\x07\u03b1']),
+    ]
+    out = format_work_mermaid(items)
+    lines = out.splitlines()
+    assert out.isascii()
+    assert len(lines) == 4
+    assert lines[0] == "flowchart LR"
+    assert lines[1] == '  n_["--- (done)"]'
+    assert lines[2] == "  s_1_script[\"s'1 script ? (in progress 'ok' tag?)\"]"
+    assert lines[3] == "  s_1_script --> n_"
+    assert "<" not in lines[2]
+    assert ">" not in lines[2]
+    assert "\x07" not in out
+    assert "missing-dep" not in out
+
+
+def test_format_work_mermaid_escapes_keywords_special_chars_and_dedups_edges() -> None:
+    from vibe.cli.formatters import format_work_mermaid
+
+    items: list[tuple[str, str, list[str]]] = [
+        ("end", "READY", ["subgraph", "class", "subgraph"]),
+        ("class", "DONE", []),
+        ("subgraph", "DONE", []),
+        ("a#lt;b#gt;[c]`d`", "BLOCKED", []),
+    ]
+    out = format_work_mermaid(items)
+    lines = out.splitlines()
+    assert out.isascii()
+    assert '  n_class["class (DONE)"]' in lines
+    assert '  n_end["end (READY)"]' in lines
+    assert '  n_subgraph["subgraph (DONE)"]' in lines
+    assert '  a_lt_b_gt_c_d["a#35;lt;b#35;gt;cd (BLOCKED)"]' in lines
+    edge_lines = [line for line in lines if "-->" in line]
+    assert edge_lines == [
+        "  n_class --> n_end",
+        "  n_subgraph --> n_end",
+    ]

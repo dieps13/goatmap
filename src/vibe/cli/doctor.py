@@ -16,6 +16,7 @@ from vibe.core import (
     GitError,
     SafetyError,
     VibeConfig,
+    WorkItemReport,
     check_manifest_drift,
     ensure_within_root,
     get_hooks_path,
@@ -224,8 +225,10 @@ def run_doctor(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
     return ExitCode.PASS, results
 
 
-def run_doctor_work(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
-    """Inspect local .vibe/work plans and derive PENDING/IN_PROGRESS/STALE/DONE status."""
+def run_doctor_work_reports(
+    repo_root: Path,
+) -> tuple[ExitCode, list[GateResult], list[WorkItemReport]]:
+    """Inspect local .vibe/work items and return exit code, gate results, and raw reports."""
     started = time.perf_counter()
     safe_root = ensure_within_root(repo_root, repo_root)
     if not safe_root.exists() or not safe_root.is_dir():
@@ -244,8 +247,9 @@ def run_doctor_work(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
             message="No local work items found under .vibe/work",
             fix=None,
         )
-        return ExitCode.PASS, [GateResult("work", "skip", elapsed, (finding,))]
+        return ExitCode.PASS, [GateResult("work", "skip", elapsed, (finding,))], []
 
+    status_by_id = {report.work_id: report.status for report in reports}
     results: list[GateResult] = []
     for report in reports:
         if report.issues:
@@ -300,6 +304,12 @@ def run_doctor_work(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
         else:
             if report.track == "debug":
                 msg = f"{report.status} ({report.summary or 'no findings.tsv'})"
+            elif report.status == "BLOCKED":
+                waiting = [dep for dep in report.depends_on if status_by_id.get(dep) != "DONE"]
+                if waiting:
+                    msg = f"BLOCKED (plan={report.plan_sha}, waiting={', '.join(waiting)})"
+                else:
+                    msg = f"BLOCKED (plan={report.plan_sha})"
             else:
                 msg = f"{report.status} (plan={report.plan_sha})"
             finding = Finding(
@@ -312,5 +322,11 @@ def run_doctor_work(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
             results.append(GateResult(report.work_id, "skip", 0, (finding,)))
 
     if any(result.status == "fail" for result in results):
-        return ExitCode.FAIL, results
-    return ExitCode.PASS, results
+        return ExitCode.FAIL, results, reports
+    return ExitCode.PASS, results, reports
+
+
+def run_doctor_work(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
+    """Inspect local .vibe/work plans and derive PENDING/BLOCKED/READY/IN_PROGRESS/STALE/DONE."""
+    exit_code, results, _ = run_doctor_work_reports(repo_root)
+    return exit_code, results
