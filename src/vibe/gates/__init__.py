@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 from vibe.core import ConfigError, ExitCode, GateResult, VibeConfig
+from vibe.gates.ci_security import run_ci_security
 from vibe.gates.commit_check import run_commit_check
 from vibe.gates.config_protection import run_config_protection
 from vibe.gates.custom_checks import run_custom_checks
@@ -13,6 +14,7 @@ from vibe.gates.external_commands import run_external_command, run_external_comm
 from vibe.gates.floor_guard import run_floor_guard
 from vibe.gates.safety_scan import run_safety_scan
 from vibe.gates.shortcut_debt import run_shortcut_debt
+from vibe.gates.skill_lint import run_skill_lint
 from vibe.gates.spec_freshness import run_spec_freshness
 from vibe.gates.worktree_guard import run_worktree_guard
 
@@ -94,6 +96,26 @@ def _call_spec_freshness(
     return run_spec_freshness(repo_root, config)
 
 
+def _call_ci_security(
+    repo_root: Path,
+    config: VibeConfig,
+    base: str | None,
+    allow_config_change: bool,
+) -> GateResult:
+    _ = (base, allow_config_change)
+    return run_ci_security(repo_root, config)
+
+
+def _call_skill_lint(
+    repo_root: Path,
+    config: VibeConfig,
+    base: str | None,
+    allow_config_change: bool,
+) -> GateResult:
+    _ = (base, allow_config_change)
+    return run_skill_lint(repo_root, config)
+
+
 _GATES: dict[str, tuple[GateStage, GateRunner]] = {
     "doc-check": ("fast", _call_doc_check),
     "safety-scan": ("fast", _call_safety_scan),
@@ -102,6 +124,8 @@ _GATES: dict[str, tuple[GateStage, GateRunner]] = {
     "custom-checks": ("full", _call_custom_checks),
     "shortcut-debt": ("fast", _call_shortcut_debt),
     "spec-freshness": ("full", _call_spec_freshness),
+    "ci-security": ("full", _call_ci_security),
+    "skill-lint": ("full", _call_skill_lint),
 }
 _ALL_GATE_IDS = frozenset((*_GATES, "commit-check", "worktree-guard"))
 

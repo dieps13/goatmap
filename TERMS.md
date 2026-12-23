@@ -21,6 +21,8 @@ Lifecycle flow: `RFC (open) -> RFC (promoted) + ADR -> Release SPEC + Feature SP
 | **Memory Vault** | `.vibe/memory/{project,team}/` | `project` ignored / `team` tracked | Create-only (`supersede`) | Scoped immutable Markdown notes scanned for secrets and hidden Unicode, recalled within token budget and nonce fences (`vibe memory`). |
 | **Verdict Cache** | `.vibe/tmp/verdicts/<sha256>.json` | Ignored | Replace on store | Rebase-safe cache of passing stage verdicts keyed by `git patch-id --stable`, stage, base ref, version, and config digest (`vibe check --reuse-verdict`). |
 | **Convergence Audit** | `vibe doctor --converge <spec>` | Read-only (opt-in `.vibe/work/` append) | Append-only findings | Deterministic check classifying `missing`, `partial`, `contradicts`, and `unrequested` gaps from files/symbols rather than checkboxes. |
+| **CI Security Gate / Anti-Skip Aggregator** | `vibe check --gate ci-security`, `docs/recipes/ci/ci_green.py` | Tracked | Opt-in gate + recipe | Static GitHub Actions workflow security audit plus stdlib `ci-green` job aggregator rejecting skipped, failed, cancelled, missing, or unlisted jobs. |
+| **Language Adapter Recipe / Skill Pack** | `docs/recipes/languages/`, `skills/<name>/SKILL.md` | Tracked | Optional docs / packs | Copy-paste `[commands]`/`floor_patterns`/LSP/MCP setup guides and standalone `SKILL.md` packs validated by `vibe check --gate skill-lint`. |
 
 ## 2. Work Tracks & Derived States
 

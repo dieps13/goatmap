@@ -2,7 +2,7 @@
 
 Deterministic, context-first agent harness CLI: attaches cleanly to any repository to manage context routing, file/git guardrails, and language-agnostic verification commands.
 
-> Status: `v0.4` private development release (Slices 1-5 implemented; package version `0.1.0` until release tag bump). `vibe` is the private CLI/repo name; `CLI_NAME` is centralized so public packaging can be finalized before open-sourcing.
+> Status: `v0.5` private development release (Slices 1-3 implemented; package version `0.1.0` until release tag bump). `vibe` is the private CLI/repo name; `CLI_NAME` is centralized so public packaging can be finalized before open-sourcing.
 
 ## Quickstart
 
@@ -47,6 +47,8 @@ vibe check --gate commit-check --commit-msg-file .git/COMMIT_EDITMSG
 vibe check --gate shortcut-debt
 vibe check --gate spec-freshness
 vibe check --gate worktree-guard --parallel
+vibe check --gate ci-security
+vibe check --gate skill-lint
 vibe check --stage fast --reuse-verdict
 vibe check --stage full --record .vibe/work/build/v0-1-1/my-slice
 vibe check --stage fast --record .vibe/work/debug/2026-12-23-my-bug --expect-fail
@@ -93,6 +95,7 @@ python -m venv .venv
 - Agent instructions: [AGENTS.md](AGENTS.md)
 - Mandatory rules: [RULES.md](RULES.md)
 - Framework terminology: [TERMS.md](TERMS.md)
-- Architecture decisions: [2026-12-16 Initial ADR](docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md), [2026-12-20 Context-First Adapter ADR](docs/decisions/2026-12-20-context-first-adapter-architecture.md), [2026-12-22 Verified Evidence & Work Tracks ADR](docs/decisions/2026-12-22-verified-evidence-and-work-tracks.md), [2026-12-23 Multi-Slice DAG, Local Attach, and Map ADR](docs/decisions/2026-12-23-v0-2-dag-local-attach-and-map.md), [2026-12-23 Quality Gates, Ratchets, and Init Hygiene ADR](docs/decisions/2026-12-23-v0-3-quality-gates-ratchets-and-init-hygiene.md), [2026-12-24 Worktree Guard, Patch-ID Reuse, Memory Vault, and Convergence Audit ADR](docs/decisions/2026-12-24-v0-4-worktree-verdict-memory-and-converge.md)
-- Active release spec: [docs/specs/releases/v0-4.md](docs/specs/releases/v0-4.md)
+- Architecture decisions: [2026-12-16 Initial ADR](docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md), [2026-12-20 Context-First Adapter ADR](docs/decisions/2026-12-20-context-first-adapter-architecture.md), [2026-12-22 Verified Evidence & Work Tracks ADR](docs/decisions/2026-12-22-verified-evidence-and-work-tracks.md), [2026-12-23 Multi-Slice DAG, Local Attach, and Map ADR](docs/decisions/2026-12-23-v0-2-dag-local-attach-and-map.md), [2026-12-23 Quality Gates, Ratchets, and Init Hygiene ADR](docs/decisions/2026-12-23-v0-3-quality-gates-ratchets-and-init-hygiene.md), [2026-12-24 Worktree Guard, Patch-ID Reuse, Memory Vault, and Convergence Audit ADR](docs/decisions/2026-12-24-v0-4-worktree-verdict-memory-and-converge.md), [2026-12-24 CI Workflow Security Gate and Language Adapter Recipes ADR](docs/decisions/2026-12-24-v0-5-ci-security-and-language-adapters.md)
+- Recipes & starter packs: [Language Adapter Recipes](docs/recipes/languages/README.md), [Anti-Skip CI Recipe](docs/recipes/ci/README.md), [Starter Skill Pack](skills/vibe-harness/SKILL.md)
+- Active release spec: [docs/specs/releases/v0-5.md](docs/specs/releases/v0-5.md)
 - Working rules: [commit.md](docs/rules/commit.md), [decisions.md](docs/rules/decisions.md), [swarm.md](docs/rules/swarm.md), [text-style.md](docs/rules/text-style.md)

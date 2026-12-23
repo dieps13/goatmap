@@ -329,6 +329,8 @@ def test_load_config_ratchets_exceptions_and_optional_core_gates(tmp_path: Path)
         "shortcut-debt",
         "spec-freshness",
         "worktree-guard",
+        "ci-security",
+        "skill-lint",
     )
     toml_text = (
         "version = 1\n\n"

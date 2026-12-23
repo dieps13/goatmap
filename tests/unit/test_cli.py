@@ -1045,3 +1045,85 @@ def test_v0_4_review_fix_negative_and_edge_cases(
     assert main(["memory", "recall", "anything", "-C", str(repo), "--json"]) == 1
     corrupt_json = json.loads(capsys.readouterr().out.strip())
     assert "INCOMPLETE:" in corrupt_json["gates"][0]["findings"][0]["message"]
+
+
+def test_check_ci_security_and_skill_lint_wiring(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_committed_repo(repo, branch="main")
+    (repo / CONFIG_FILENAME).write_text(
+        'version = 1\n[gates]\nenabled = ["doc-check", "ci-security", "skill-lint"]\n',
+        encoding="utf-8",
+    )
+
+    # Absent .github/workflows/ and skills/ skip cleanly (exit 0).
+    assert main(["check", "-C", str(repo), "--gate", "ci-security", "--json"]) == 0
+    ci_skip = json.loads(capsys.readouterr().out.strip())["gates"][0]
+    assert ci_skip["status"] == "skip"
+    assert main(["check", "-C", str(repo), "--gate", "skill-lint", "--json"]) == 0
+    sl_skip = json.loads(capsys.readouterr().out.strip())["gates"][0]
+    assert sl_skip["status"] == "skip"
+
+    # Both optional gates are full-only: fast stage excludes both, full stage runs both.
+    assert main(["check", "-C", str(repo), "--stage", "fast", "--json"]) == 0
+    fast_gates = {g["id"] for g in json.loads(capsys.readouterr().out.strip())["gates"]}
+    assert "doc-check" in fast_gates
+    assert "ci-security" not in fast_gates
+    assert "skill-lint" not in fast_gates
+
+    assert main(["check", "-C", str(repo), "--stage", "full", "--json"]) == 0
+    full_gates = {g["id"] for g in json.loads(capsys.readouterr().out.strip())["gates"]}
+    assert {"ci-security", "skill-lint"}.issubset(full_gates)
+
+    # Hardened workflow passes (0); insecure workflow fails (1).
+    wf_dir = repo / ".github" / "workflows"
+    wf_dir.mkdir(parents=True)
+    sha = "a" * 40
+    wf_file = wf_dir / "ci.yml"
+    wf_file.write_text(
+        "on: push\n"
+        "permissions: read-all\n"
+        "jobs:\n"
+        "  t:\n"
+        "    runs-on: ubuntu-latest\n"
+        "    steps:\n"
+        f"      - uses: actions/checkout@{sha}\n"
+        "        with:\n"
+        "          persist-credentials: false\n",
+        encoding="utf-8",
+    )
+    assert main(["check", "-C", str(repo), "--gate", "ci-security", "--json"]) == 0
+    ok_ci = json.loads(capsys.readouterr().out.strip())["gates"][0]
+    assert ok_ci["status"] == "pass"
+
+    wf_file.write_text(
+        "on: push\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+        "    steps:\n      - uses: actions/checkout@v4\n",
+        encoding="utf-8",
+    )
+    assert main(["check", "-C", str(repo), "--gate", "ci-security", "--json"]) == 1
+    bad_ci = json.loads(capsys.readouterr().out.strip())["gates"][0]
+    assert bad_ci["status"] == "fail"
+
+    # Valid skill pack passes (0); extra frontmatter key fails (1).
+    skill_dir = repo / "skills" / "demo-skill"
+    skill_dir.mkdir(parents=True)
+    skill_md = skill_dir / "SKILL.md"
+    skill_md.write_text(
+        "---\nname: demo-skill\ndescription: Valid demo skill.\n---\n\n# Demo\n",
+        encoding="utf-8",
+    )
+    assert main(["check", "-C", str(repo), "--gate", "skill-lint", "--json"]) == 0
+    ok_sl = json.loads(capsys.readouterr().out.strip())["gates"][0]
+    assert ok_sl["status"] == "pass"
+
+    skill_md.write_text(
+        "---\nname: demo-skill\ndescription: Bad key.\nextra: nope\n---\n\n# Demo\n",
+        encoding="utf-8",
+    )
+    assert main(["check", "-C", str(repo), "--gate", "skill-lint", "--json"]) == 1
+    bad_sl = json.loads(capsys.readouterr().out.strip())["gates"][0]
+    assert bad_sl["status"] == "fail"

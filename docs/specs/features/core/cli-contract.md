@@ -1,7 +1,7 @@
 # SPEC: CLI Contract & User Commands
 
 - **Status:** Accepted
-- **Release:** [v0.1](../../releases/v0-1.md), [v0.2](../../releases/v0-2.md), [v0.3](../../releases/v0-3.md), [v0.4](../../releases/v0-4.md)
+- **Release:** [v0.1](../../releases/v0-1.md), [v0.2](../../releases/v0-2.md), [v0.3](../../releases/v0-3.md), [v0.4](../../releases/v0-4.md), [v0.5](../../releases/v0-5.md)
 
 ## Scope
 
@@ -30,7 +30,7 @@
   - `vibe check [--stage fast|full] [--gate <id>] [--base <ref>] [--allow-config-change] [--record <work-dir>] [--expect-fail] [--commit-msg-file <path>] [--parallel] [--reuse-verdict]`:
     - `--stage fast` (target `< 10s`, pre-commit / inner loop): `doc-check`, `safety-scan`, `floor-guard`, `config-protection`, plus configured `[commands].fast` from [External Commands](../gates/external-commands.md).
     - `--stage full` (default for manual/CI runs): all `fast` gates plus `custom-checks` and configured `[commands].full`.
-    - Optional core gates (enabled via `gates.enabled` or `--gate <id>`): `commit-check` (`fast`, requires `--commit-msg-file <path>` when targeted via `--gate`; skips cleanly during stage runs without it; see [commit-check](../gates/commit-check.md)), `shortcut-debt` (`fast`, see [shortcut-debt](../gates/shortcut-debt.md)), `spec-freshness` (`full`, see [spec-freshness](../gates/spec-freshness.md)), and `worktree-guard` (`fast`, see [worktree-guard](worktree-guard.md)).
+    - Optional core gates (enabled via `gates.enabled` or `--gate <id>`): `commit-check` (`fast`, requires `--commit-msg-file <path>` when targeted via `--gate`; skips cleanly during stage runs without it; see [commit-check](../gates/commit-check.md)), `shortcut-debt` (`fast`, see [shortcut-debt](../gates/shortcut-debt.md)), `spec-freshness` (`full`, see [spec-freshness](../gates/spec-freshness.md)), `worktree-guard` (`fast`, see [worktree-guard](worktree-guard.md)), `ci-security` (`full`, skips cleanly when `.github/workflows/` is absent or has no workflow files; see [ci-security](../gates/ci-security.md)), and `skill-lint` (`full`, skips cleanly when no skill packs exist; see [skill-lint](../gates/skill-lint.md)).
     - `--parallel`: signals parallel execution for `worktree-guard`; rejected with exit `2` if targeted at another `--gate` or stage run without `worktree-guard` enabled.
     - `--reuse-verdict`: looks up and stores passing stage verdicts under `.vibe/tmp/verdicts/` keyed by `git patch-id --stable`, `stage`, `base_ref`, `vibe_version`, and config digest (see [Patch-ID Verdict Reuse](patch-id-verdict-reuse.md)). Mutually exclusive with `--record`, `--expect-fail`, `--gate`, `--allow-config-change`, `--parallel`, and `--commit-msg-file` (exit `2`).
     - `--record <work-dir>` (optional, plus `--expect-fail` for red reproduction proofs): writes sanitized verification logs and SHA-256-verified JSON evidence under `<work-dir>/evidence/` (see [Verified Evidence](verified-evidence.md)). `--expect-fail` without `--record` MUST exit `2`.
