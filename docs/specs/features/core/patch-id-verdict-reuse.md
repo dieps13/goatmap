@@ -47,5 +47,5 @@ Follows shared exit codes in [CLI Contract](cli-contract.md) and safety invarian
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/core/verdict_cache.py` implements `compute_verdict_key`, `lookup_verdict`, and `store_verdict` with strict fail-closed validation and zero runtime dependencies.
-- [ ] Unit tests in `tests/unit/test_verdict_cache.py` prove rebase cache hit, patch/config/check-script/stage/version invalidation, dirty-tree & unborn-HEAD miss, corrupt-JSON miss, non-pass store refusal, and symlink/hardlink/invalid-base `exit 2` errors.
+- [x] `src/vibe/core/verdict_cache.py` implements `compute_verdict_key`, `lookup_verdict`, and `store_verdict` with strict fail-closed validation and zero runtime dependencies.
+- [x] Unit tests in `tests/unit/test_verdict_cache.py` prove rebase cache hit, patch/config/check-script/stage/version invalidation, dirty-tree & unborn-HEAD miss, corrupt-JSON miss, non-pass store refusal, and symlink/hardlink/invalid-base `exit 2` errors.
