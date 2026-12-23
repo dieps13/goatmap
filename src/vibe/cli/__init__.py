@@ -157,7 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
     doctor_parser.add_argument(
         "--work",
         action="store_true",
-        help="Inspect local .vibe/work plans and derive PENDING/IN_PROGRESS/STALE/DONE status.",
+        help="Inspect local .vibe/work build/legacy plans and debug/ findings.tsv ledgers.",
     )
     return root_parser
 

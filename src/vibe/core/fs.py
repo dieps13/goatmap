@@ -62,7 +62,7 @@ def _refuse_hardlink(path: Path) -> None:
     if stat_result.st_nlink > 1:
         raise SafetyError(
             f"Hardlink refused: {path}",
-            fix="Replace hardlinked files with independent regular files before writing.",
+            fix="Replace hardlinked files with independent regular files.",
         )
 
 
@@ -126,17 +126,7 @@ def _resolve_checked_path(path: Path, root: Path | None) -> Path:
     return path
 
 
-def read_text_utf8(path: Path, *, root: Path | None = None, allow_bom: bool = False) -> str:
-    """Read UTF-8 text while refusing symlinks and UTF-16/UTF-32 BOM encodings."""
-    safe_path = _resolve_checked_path(path, root)
-    try:
-        raw = safe_path.read_bytes()
-    except OSError as exc:
-        raise SafetyError(
-            f"Cannot read file {safe_path}: {exc}",
-            fix="Verify the file exists and is readable.",
-        ) from exc
-
+def _decode_checked_bytes(raw: bytes, safe_path: Path, *, allow_bom: bool) -> str:
     for bom, label in _DISALLOWED_BOMS:
         if raw.startswith(bom):
             raise SafetyError(
@@ -152,6 +142,49 @@ def read_text_utf8(path: Path, *, root: Path | None = None, allow_bom: bool = Fa
             f"Invalid UTF-8 content in {safe_path}: {exc}",
             fix="Re-save the file using valid UTF-8 encoding.",
         ) from exc
+
+
+def _read_checked_bytes(
+    path: Path,
+    *,
+    root: Path | None = None,
+    refuse_hardlink: bool = False,
+) -> tuple[Path, bytes]:
+    safe_path = _resolve_checked_path(path, root)
+    if refuse_hardlink:
+        _refuse_hardlink(safe_path)
+    try:
+        return safe_path, safe_path.read_bytes()
+    except OSError as exc:
+        raise SafetyError(
+            f"Cannot read file {safe_path}: {exc}",
+            fix="Verify the file exists and is readable.",
+        ) from exc
+
+
+def read_text_utf8(
+    path: Path,
+    *,
+    root: Path | None = None,
+    allow_bom: bool = False,
+    refuse_hardlink: bool = False,
+) -> str:
+    """Read UTF-8 text while refusing symlinks and UTF-16/UTF-32 BOM encodings."""
+    safe_path, raw = _read_checked_bytes(path, root=root, refuse_hardlink=refuse_hardlink)
+    return _decode_checked_bytes(raw, safe_path, allow_bom=allow_bom)
+
+
+def read_text_and_sha256(
+    path: Path,
+    *,
+    root: Path | None = None,
+    allow_bom: bool = False,
+    refuse_hardlink: bool = False,
+) -> tuple[str, str]:
+    """Read UTF-8 text and compute lowercase SHA-256 from the exact same bytes."""
+    safe_path, raw = _read_checked_bytes(path, root=root, refuse_hardlink=refuse_hardlink)
+    text = _decode_checked_bytes(raw, safe_path, allow_bom=allow_bom)
+    return text, hashlib.sha256(raw).hexdigest()
 
 
 def atomic_write_text(
@@ -257,9 +290,11 @@ def update_fenced_block(
     )
 
 
-def sha256_file(path: Path, *, root: Path | None = None) -> str:
+def sha256_file(path: Path, *, root: Path | None = None, refuse_hardlink: bool = False) -> str:
     """Compute lowercase SHA-256 hex digest after containment and symlink validation."""
     safe_path = _resolve_checked_path(path, root)
+    if refuse_hardlink:
+        _refuse_hardlink(safe_path)
     try:
         data = safe_path.read_bytes()
     except OSError as exc:

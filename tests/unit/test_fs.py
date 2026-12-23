@@ -230,6 +230,30 @@ def test_atomic_write_refuses_hardlinks(
         atomic_write_text(target, "overwrite", root=tmp_path)
 
 
+def test_read_and_sha256_refuse_hardlinks_when_requested(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / "shared.txt"
+    target.write_text("original", encoding="utf-8")
+    real_lstat = os.lstat
+
+    def fake_lstat(path: str | os.PathLike[str]) -> object:
+        if Path(path) == target.resolve():
+            return SimpleNamespace(st_nlink=2, st_reparse_tag=0)
+        return real_lstat(path)
+
+    monkeypatch.setattr(os, "lstat", fake_lstat)
+    assert read_text_utf8(target, root=tmp_path) == "original"
+    assert len(sha256_file(target, root=tmp_path)) == 64
+
+    with pytest.raises(SafetyError, match="Hardlink refused"):
+        read_text_utf8(target, root=tmp_path, refuse_hardlink=True)
+
+    with pytest.raises(SafetyError, match="Hardlink refused"):
+        sha256_file(target, root=tmp_path, refuse_hardlink=True)
+
+
 @pytest.mark.parametrize(
     "bad_path",
     ["C:foo.txt", pytest.param("\\rooted.txt", marks=pytest.mark.skipif(

@@ -241,7 +241,7 @@ def run_doctor_work(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
             path=".vibe/work",
             line=None,
             rule="work-empty",
-            message="No local work plans found under .vibe/work",
+            message="No local work items found under .vibe/work",
             fix=None,
         )
         return ExitCode.PASS, [GateResult("work", "skip", elapsed, (finding,))]
@@ -261,23 +261,52 @@ def run_doctor_work(repo_root: Path) -> tuple[ExitCode, list[GateResult]]:
             )
             results.append(GateResult(report.work_id, "fail", 0, findings))
         elif report.status == "DONE":
-            finding = Finding(
-                path=report.plan_rel,
-                line=None,
-                rule="work-done",
-                message=(
-                    f"DONE (plan={report.plan_sha}, commit={report.latest_commit}, "
-                    f"actor={report.latest_actor})"
-                ),
-                fix=None,
-            )
-            results.append(GateResult(report.work_id, "pass", 0, (finding,)))
+            if report.track == "debug":
+                done_finding = Finding(
+                    path=report.plan_rel,
+                    line=None,
+                    rule="work-done",
+                    message=f"DONE ({report.summary})",
+                    fix=None,
+                )
+                if report.notes:
+                    note_findings = tuple(
+                        Finding(
+                            path=report.plan_rel,
+                            line=None,
+                            rule=rule,
+                            message=msg,
+                            fix=fix,
+                        )
+                        for rule, msg, fix in report.notes
+                    )
+                    results.append(
+                        GateResult(report.work_id, "skip", 0, (done_finding, *note_findings))
+                    )
+                else:
+                    results.append(GateResult(report.work_id, "pass", 0, (done_finding,)))
+            else:
+                finding = Finding(
+                    path=report.plan_rel,
+                    line=None,
+                    rule="work-done",
+                    message=(
+                        f"DONE (plan={report.plan_sha}, commit={report.latest_commit}, "
+                        f"actor={report.latest_actor})"
+                    ),
+                    fix=None,
+                )
+                results.append(GateResult(report.work_id, "pass", 0, (finding,)))
         else:
+            if report.track == "debug":
+                msg = f"{report.status} ({report.summary or 'no findings.tsv'})"
+            else:
+                msg = f"{report.status} (plan={report.plan_sha})"
             finding = Finding(
                 path=report.plan_rel,
                 line=None,
                 rule=f"work-{report.status.lower()}",
-                message=f"{report.status} (plan={report.plan_sha})",
+                message=msg,
                 fix=None,
             )
             results.append(GateResult(report.work_id, "skip", 0, (finding,)))

@@ -337,7 +337,7 @@ def load_evidence(repo_root: Path, work_dir: Path, evidence_id: str) -> Evidence
         )
 
     fix_msg = f"Re-record evidence with 'vibe check --record' ({evidence_id})."
-    text = read_text_utf8(json_path, root=safe_root, allow_bom=True)
+    text = read_text_utf8(json_path, root=safe_root, allow_bom=True, refuse_hardlink=True)
     try:
         parsed: object = json.loads(text)
     except json.JSONDecodeError as exc:
@@ -464,7 +464,7 @@ def verify_evidence(
             )
         )
     else:
-        actual_sha = sha256_file(log_path, root=safe_root)
+        actual_sha = sha256_file(log_path, root=safe_root, refuse_hardlink=True)
         if actual_sha != record.output_sha256:
             issues.append(
                 (

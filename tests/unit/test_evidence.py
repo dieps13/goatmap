@@ -5,6 +5,7 @@ import os
 import subprocess
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -450,4 +451,44 @@ def test_verify_evidence_detects_missing_tampered_stale_and_corrupt_json(tmp_pat
     # Corrupt JSON -> ConfigError (exit 2)
     json_path.write_text("{broken json", encoding="utf-8", newline="\n")
     with pytest.raises(ConfigError):
+        verify_evidence(tmp_path, work_dir, rec.id)
+
+
+def test_load_and_verify_evidence_refuse_hardlinks(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _init_committed_repo(tmp_path)
+    work_dir = tmp_path / ".vibe" / "work" / "build" / "v0-1-1" / "s1"
+    rec = write_evidence(
+        tmp_path,
+        work_dir,
+        kind="green",
+        stage="full",
+        gate=None,
+        recorded_exit_code=0,
+        raw_log_text="[PASS] doc-check\nSUMMARY: PASS\n",
+    )
+    json_resolved = (work_dir / EVIDENCE_DIR / f"{rec.id}.json").resolve()
+    log_resolved = (work_dir / EVIDENCE_DIR / rec.log_file).resolve()
+    real_lstat = os.lstat
+
+    def fake_json_lstat(path: str | os.PathLike[str]) -> object:
+        if Path(path) == json_resolved:
+            return SimpleNamespace(st_nlink=2, st_reparse_tag=0)
+        return real_lstat(path)
+
+    monkeypatch.setattr(os, "lstat", fake_json_lstat)
+    with pytest.raises(SafetyError, match="Hardlink refused"):
+        load_evidence(tmp_path, work_dir, rec.id)
+    with pytest.raises(SafetyError, match="Hardlink refused"):
+        verify_evidence(tmp_path, work_dir, rec.id)
+
+    def fake_log_lstat(path: str | os.PathLike[str]) -> object:
+        if Path(path) == log_resolved:
+            return SimpleNamespace(st_nlink=2, st_reparse_tag=0)
+        return real_lstat(path)
+
+    monkeypatch.setattr(os, "lstat", fake_log_lstat)
+    with pytest.raises(SafetyError, match="Hardlink refused"):
         verify_evidence(tmp_path, work_dir, rec.id)

@@ -2,8 +2,10 @@
 
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -492,3 +494,268 @@ def test_doctor_work_requires_evidence_on_build_track_and_validates_lifecycle(
     )
     assert main(["doctor", "--work", "-C", str(tmp_path)]) == 2
     assert "[ERR]" in capsys.readouterr().err
+
+
+_TSV_HEADER = "id\tseverity\tsource\tlocation\tsummary\tdecision\treason\tevidence\tcommit"
+
+
+def _write_findings(repo_dir: Path, slug: str, rows: list[str]) -> Path:
+    tsv_path = repo_dir / STATE_DIR / WORK_DIR / "debug" / slug / "findings.tsv"
+    tsv_path.parent.mkdir(parents=True, exist_ok=True)
+    body = "\n".join([_TSV_HEADER, *rows]) + "\n"
+    tsv_path.write_bytes(body.encode("utf-8"))
+    return tsv_path
+
+
+def test_doctor_work_multi_track_build_debug_and_legacy(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    commit_sha = _git_init_and_commit(tmp_path)
+
+    # Legacy item
+    legacy_plan, legacy_sha = _write_plan(tmp_path, "v0-1/legacy-item")
+    _write_run(legacy_plan, "2026-12-23_solo.md", plan_sha=legacy_sha[:8], commit=commit_sha)
+
+    # Build item with valid green evidence
+    build_plan, build_sha = _write_plan(tmp_path, "build/v0-1-1/slice-x")
+    build_green = write_evidence(
+        tmp_path,
+        build_plan.parent,
+        kind="green",
+        stage="full",
+        gate=None,
+        recorded_exit_code=0,
+        raw_log_text="[PASS] doc-check\nSUMMARY: PASS\n",
+    )
+    _write_run(
+        build_plan,
+        "2026-12-23_solo.md",
+        plan_sha=build_sha[:8],
+        commit=commit_sha,
+        evidence=build_green.id,
+    )
+
+    # Empty debug directory -> PENDING
+    empty_debug = tmp_path / STATE_DIR / WORK_DIR / "debug" / "2026-12-23-empty"
+    empty_debug.mkdir(parents=True, exist_ok=True)
+
+    # Resolved debug item -> DONE (pass)
+    done_debug = tmp_path / STATE_DIR / WORK_DIR / "debug" / "2026-12-23-done"
+    done_debug.mkdir(parents=True, exist_ok=True)
+    done_green = write_evidence(
+        tmp_path,
+        done_debug,
+        kind="green",
+        stage="full",
+        gate=None,
+        recorded_exit_code=0,
+        raw_log_text="[PASS] doc-check\nSUMMARY: PASS\n",
+    )
+    _write_findings(
+        tmp_path,
+        "2026-12-23-done",
+        [
+            f"F1\tHIGH\treview\tREADME.md:1\tfixed bug\tfixed\t\t{done_green.id}\t{commit_sha}",
+            "F2\tLOW\treview\tREADME.md:2\tminor\tdeferred\t'-wontfix\t\t",
+        ],
+    )
+
+    # Debug item with open LOW only -> non-blocking SKIP (exit 0)
+    low_debug = tmp_path / STATE_DIR / WORK_DIR / "debug" / "2026-12-23-low"
+    low_debug.mkdir(parents=True, exist_ok=True)
+    _write_findings(
+        tmp_path,
+        "2026-12-23-low",
+        ["L1\tLOW\taudit\tREADME.md:3\tpolish\topen\t\t\t"],
+    )
+
+    # Non-directory file inside debug/ is ignored cleanly
+    (tmp_path / STATE_DIR / WORK_DIR / "debug" / "notes.txt").write_text(
+        "ignore\n",
+        encoding="utf-8",
+    )
+
+    json_code = main(["doctor", "--work", "--json", "-C", str(tmp_path)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert json_code == 0
+    assert payload["status"] == "pass"
+    gates = {g["id"]: g for g in payload["gates"]}
+    assert list(gates.keys()) == sorted(gates.keys())
+    assert gates["v0-1/legacy-item"]["status"] == "pass"
+    assert gates["build/v0-1-1/slice-x"]["status"] == "pass"
+    assert gates["debug/2026-12-23-empty"]["status"] == "skip"
+    assert "PENDING (no findings.tsv)" in gates["debug/2026-12-23-empty"]["findings"][0]["message"]
+    assert gates["debug/2026-12-23-done"]["status"] == "pass"
+    assert "DONE (findings=2, fixed=1, deferred=1" in (
+        gates["debug/2026-12-23-done"]["findings"][0]["message"]
+    )
+    assert gates["debug/2026-12-23-low"]["status"] == "skip"
+    low_rules = [f["rule"] for f in gates["debug/2026-12-23-low"]["findings"]]
+    assert low_rules == ["work-done", "triage-open-low"]
+
+    text_code = main(["doctor", "--work", "-C", str(tmp_path)])
+    text_out = capsys.readouterr().out
+    assert text_code == 0
+    assert "[PASS] debug/2026-12-23-done: DONE" in text_out
+    assert "[SKIP] debug/2026-12-23-low: DONE" in text_out
+    assert "[SKIP] debug/2026-12-23-empty: PENDING (no findings.tsv)" in text_out
+
+
+def test_doctor_work_flags_debug_triage_violations(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init_and_commit(tmp_path)
+
+    _write_findings(
+        tmp_path,
+        "2026-12-23-open",
+        ["H1\tHIGH\taudit\ta.py:1\topen high\topen\t\t\t"],
+    )
+    _write_findings(
+        tmp_path,
+        "2026-12-23-no-ev",
+        ["H2\tHIGH\taudit\ta.py:2\tno evidence\tfixed\t\t\t"],
+    )
+    _write_findings(
+        tmp_path,
+        "2026-12-23-no-reason",
+        ["M1\tMEDIUM\taudit\ta.py:3\tno reason\tdeferred\t\t\t"],
+    )
+    _write_findings(
+        tmp_path,
+        "2026-12-23-invalid",
+        ["F1\tHIGH\taudit\ta.py:4\t=SUM(A1)\topen\t\t\t"],
+    )
+
+    code = main(["doctor", "--work", "--json", "-C", str(tmp_path)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert code == 1
+    assert payload["status"] == "fail"
+    gates = {g["id"]: g for g in payload["gates"]}
+    assert gates["debug/2026-12-23-open"]["findings"][0]["rule"] == "triage-open"
+    assert gates["debug/2026-12-23-no-ev"]["findings"][0]["rule"] == "triage-missing-evidence"
+    assert gates["debug/2026-12-23-no-reason"]["findings"][0]["rule"] == "triage-missing-reason"
+    assert gates["debug/2026-12-23-invalid"]["findings"][0]["rule"] == "triage-invalid"
+
+
+@pytest.mark.parametrize(
+    ("target_name", "rel_path"),
+    [
+        ("plan.md", "v0-1/hardlink-plan/plan.md"),
+        ("2026-12-23_solo.md", "v0-1/hardlink-run/runs/2026-12-23_solo.md"),
+        ("findings.tsv", "debug/2026-12-23-hardlink/findings.tsv"),
+    ],
+)
+def test_doctor_work_refuses_hardlinks_on_ledger_files(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    target_name: str,
+    rel_path: str,
+) -> None:
+    if target_name == "findings.tsv":
+        _write_findings(tmp_path, "2026-12-23-hardlink", [])
+    elif target_name == "plan.md":
+        _write_plan(tmp_path, "v0-1/hardlink-plan")
+    else:
+        plan_path, digest = _write_plan(tmp_path, "v0-1/hardlink-run")
+        _write_run(plan_path, "2026-12-23_solo.md", plan_sha=digest[:8])
+
+    assert (tmp_path / STATE_DIR / WORK_DIR / rel_path).is_file()
+    real_lstat = os.lstat
+
+    def fake_lstat(path: str | os.PathLike[str]) -> object:
+        res = real_lstat(path)
+        if Path(path).name == target_name:
+            return SimpleNamespace(st_reparse_tag=0, st_nlink=2)
+        return res
+
+    monkeypatch.setattr(os, "lstat", fake_lstat)
+    with pytest.raises(SafetyError, match="Hardlink refused"):
+        inspect_work_dir(tmp_path)
+
+
+@pytest.mark.parametrize("bad_kind", ["debug-file", "build-file", "findings-dir"])
+def test_doctor_work_rejects_invalid_track_entry_types_with_exit_2(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    bad_kind: str,
+) -> None:
+    work_root = tmp_path / STATE_DIR / WORK_DIR
+    work_root.mkdir(parents=True, exist_ok=True)
+    if bad_kind == "debug-file":
+        (work_root / "debug").write_text("not a dir\n", encoding="utf-8")
+    elif bad_kind == "build-file":
+        (work_root / "build").write_text("not a dir\n", encoding="utf-8")
+    else:
+        (work_root / "debug" / "2026-12-23-bad" / "findings.tsv").mkdir(parents=True)
+
+    code = main(["doctor", "--work", "-C", str(tmp_path)])
+    err = capsys.readouterr().err
+    assert code == 2
+    assert "[ERR]" in err
+
+
+def test_doctor_work_windows_mixed_case_tracks_and_stale_debug(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    commit_sha = _git_init_and_commit(tmp_path)
+    monkeypatch.setattr(os, "name", "nt")
+
+    build_plan, build_sha = _write_plan(tmp_path, "Build/v0-1-1/slice-case")
+    _write_run(build_plan, "2026-12-23_solo.md", plan_sha=build_sha[:8], commit=commit_sha)
+
+    debug_dir = tmp_path / STATE_DIR / WORK_DIR / "DEBUG" / "2026-12-23-case"
+    debug_dir.mkdir(parents=True, exist_ok=True)
+    green_rec = write_evidence(
+        tmp_path,
+        debug_dir,
+        kind="green",
+        stage="full",
+        gate=None,
+        recorded_exit_code=0,
+        raw_log_text="[PASS] doc-check\nSUMMARY: PASS\n",
+    )
+    (tmp_path / "README.md").write_text("# Changed\n", encoding="utf-8", newline="\n")
+    tsv_path = debug_dir / "findings.tsv"
+    tsv_path.write_bytes(
+        (
+            f"{_TSV_HEADER}\n"
+            f"F1\tHIGH\taudit\tREADME.md:1\tstale fix\tfixed\t\t{green_rec.id}\tpending\n"
+        ).encode()
+    )
+
+    code = main(["doctor", "--work", "--json", "-C", str(tmp_path)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert code == 1
+    gates = {g["id"]: g for g in payload["gates"]}
+    assert gates["Build/v0-1-1/slice-case"]["findings"][0]["rule"] == "evidence-missing"
+    stale_gate = gates["DEBUG/2026-12-23-case"]
+    assert stale_gate["findings"][0]["rule"] == "evidence-stale"
+    assert "STALE |" in stale_gate["findings"][0]["message"]
+
+
+def test_doctor_work_refuses_git_dir_and_dangling_runs_symlink(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    git_entry = tmp_path / STATE_DIR / WORK_DIR / "debug" / ".git"
+    git_entry.mkdir(parents=True, exist_ok=True)
+    with pytest.raises(SafetyError, match=r"\.git"):
+        inspect_work_dir(tmp_path)
+
+    repo2 = tmp_path / "dangling"
+    _write_plan(repo2, "v0-1/sym-runs")
+    real_is_symlink = Path.is_symlink
+
+    def fake_runs_symlink(self: Path) -> bool:
+        if self.name == "runs":
+            return True
+        return real_is_symlink(self)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_runs_symlink)
+    with pytest.raises(SafetyError, match="Symlink or junction refused"):
+        inspect_work_dir(repo2)

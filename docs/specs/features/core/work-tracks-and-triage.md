@@ -1,6 +1,6 @@
 # SPEC: Two-Track Work Ledger (`build/` and `debug/`) and Triage
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Release:** [v0.1.1](../../releases/v0-1-1.md)
 - **ADR:** [2026-12-22 Verified Evidence & Work Tracks](../../../decisions/2026-12-22-verified-evidence-and-work-tracks.md)
 
@@ -22,7 +22,7 @@
 
 - **Directory tracks:**
   - `build`: `.vibe/work/build/<release>/<work-id>/` containing immutable `plan.md` (no `- **Status:**`), `runs/*.md`, and optional `evidence/`.
-  - `debug`: `.vibe/work/debug/<YYYY-MM-DD-slug>/` containing `findings.tsv`, optional `runs/*.md`, and optional `evidence/` (no `plan.md` required).
+  - `debug`: `.vibe/work/debug/<YYYY-MM-DD-slug>/` containing `findings.tsv`, optional `runs/*.md` (not inspected by `vibe doctor --work`), and optional `evidence/` (no `plan.md` required).
   - `legacy`: `.vibe/work/<release>/<work-id>/` (any non-`build`, non-`debug` top-level directory under `.vibe/work/` containing `plan.md`) continues to validate with existing rules.
 - **`findings.tsv` schema:**
   - UTF-8 LF tab-separated file with exact header row:
@@ -30,7 +30,7 @@
   - Allowed `severity`: `HIGH`, `MEDIUM`, `LOW`.
   - Allowed `decision`: `open`, `fixed`, `deferred`, `rejected`.
   - `id` values MUST be non-empty and unique within the file.
-  - Free-text columns (`source`, `location`, `summary`, `reason`) starting with `=`, `+`, `-`, or `@` MUST be escaped with a leading `'` to prevent spreadsheet formula injection.
+  - `id`, free-text columns (`source`, `location`, `summary`, `reason`), and non-marker `commit` values starting with `=`, `+`, `-`, or `@` (after leading whitespace/control chars) MUST be escaped with a leading `'` to prevent spreadsheet formula injection.
 - **Triage enforcement in `vibe doctor --work`:**
   - Any `HIGH` or `MEDIUM` row with `decision == open` blocks completion and emits `triage-open` (exit `1`).
   - `LOW` rows with `decision == open` remain visible as non-blocking skip/note unless policy tightens later.
@@ -58,6 +58,6 @@
 
 ## Acceptance Criteria
 
-- [ ] `vibe doctor --work` discovers and validates `build/`, `debug/`, and legacy `v0-1/*` tracks cleanly in both text and `--json` modes.
-- [ ] All `findings.tsv` validation, formula-escape, and evidence-linking rules have `good` + `bad` tests.
-- [ ] An E2E test exercises the full audit-and-fix flow: capture `red` proof -> record `HIGH` finding -> fix -> capture `green` proof -> update `findings.tsv` -> `vibe doctor --work` exits `0`.
+- [x] `vibe doctor --work` discovers and validates `build/`, `debug/`, and legacy `v0-1/*` tracks cleanly in both text and `--json` modes.
+- [x] All `findings.tsv` validation, formula-escape, and evidence-linking rules have `good` + `bad` tests.
+- [x] An E2E test exercises the full audit-and-fix flow: capture `red` proof -> record `HIGH` finding -> fix -> capture `green` proof -> update `findings.tsv` -> `vibe doctor --work` exits `0`.

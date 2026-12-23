@@ -1,5 +1,6 @@
 """Local work-ledger inspection deriving plan status from runs/ and git."""
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,11 +10,15 @@ from vibe.core.evidence import (
     compute_workspace_content_sha256,
     verify_evidence,
 )
-from vibe.core.fs import ensure_within_root, read_text_utf8, sha256_file
+from vibe.core.fs import ensure_within_root, read_text_and_sha256, read_text_utf8
 from vibe.core.git_utils import commit_exists, compute_commit_content_sha256, is_git_repo
-from vibe.core.models import STATE_DIR, ConfigError, GitError
+from vibe.core.models import STATE_DIR, ConfigError, GitError, SafetyError
+from vibe.core.triage import FINDINGS_FILENAME, UNCOMMITTED_MARKERS, validate_debug_triage
 
 WORK_DIR = "work"
+BUILD_TRACK = "build"
+DEBUG_TRACK = "debug"
+WorkTrack = Literal["build", "debug", "legacy"]
 WorkItemStatus = Literal["PENDING", "IN_PROGRESS", "STALE", "DONE"]
 
 _FENCE_MARKER_RE = re.compile(r"(`{3,}|~{3,})")
@@ -24,7 +29,6 @@ _RUN_HEADER_RE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 _VALID_RESULTS = frozenset({"pass", "fail", "error"})
-_UNCOMMITTED_MARKERS = frozenset({"", "none", "pending", "-"})
 _COORDINATOR_ACTORS = frozenset({"coordinator", "solo"})
 
 
@@ -44,7 +48,7 @@ class RunRecord:
 
 @dataclass(frozen=True, slots=True)
 class WorkItemReport:
-    """Derived status and integrity issues for a single local plan.md."""
+    """Derived status and integrity issues for a single local work item."""
 
     work_id: str
     plan_rel: str
@@ -53,6 +57,9 @@ class WorkItemReport:
     latest_actor: str | None
     latest_commit: str | None
     issues: tuple[tuple[str, str, str], ...] = ()
+    track: WorkTrack = "legacy"
+    summary: str | None = None
+    notes: tuple[tuple[str, str, str], ...] = ()
 
 
 def _expand_leading_tabs(line: str) -> tuple[int, int]:
@@ -213,10 +220,19 @@ def _strip_markdown_fences_and_comments(text: str) -> str:
     return "\n".join(cleaned)
 
 
+def _refuse_git_entry(checked: Path) -> None:
+    if checked.name.lower() == ".git":
+        raise SafetyError(
+            f"Refusing to read work ledger under .git: {checked}",
+            fix="Remove .git directories from .vibe/work/.",
+        )
+
+
 def _iter_plan_paths(safe_root: Path, directory: Path) -> list[Path]:
     plans: list[Path] = []
     for entry in sorted(directory.iterdir(), key=lambda path: path.name):
         checked = ensure_within_root(safe_root, entry)
+        _refuse_git_entry(checked)
         if checked.is_dir():
             plans.extend(_iter_plan_paths(safe_root, checked))
         elif checked.is_file() and checked.name == "plan.md":
@@ -226,19 +242,15 @@ def _iter_plan_paths(safe_root: Path, directory: Path) -> list[Path]:
 
 def _parse_evidence_ids(raw: str) -> tuple[str, ...]:
     cleaned = raw.strip()
-    if not cleaned or cleaned.lower() in _UNCOMMITTED_MARKERS:
+    if not cleaned or cleaned.lower() in UNCOMMITTED_MARKERS:
         return ()
     parts = [part.strip() for part in cleaned.split(",")]
-    return tuple(part for part in parts if part and part.lower() not in _UNCOMMITTED_MARKERS)
-
-
-def _is_build_track(work_id: str) -> bool:
-    return work_id == "build" or work_id.startswith("build/")
+    return tuple(part for part in parts if part and part.lower() not in UNCOMMITTED_MARKERS)
 
 
 def _parse_run_record(safe_root: Path, run_path: Path) -> RunRecord | None:
     run_rel = run_path.relative_to(safe_root).as_posix()
-    text = read_text_utf8(run_path, root=safe_root, allow_bom=True)
+    text = read_text_utf8(run_path, root=safe_root, allow_bom=True, refuse_hardlink=True)
     fields: dict[str, str] = {}
     for match in _RUN_HEADER_RE.finditer(text):
         key = match.group(1).lower()
@@ -274,8 +286,38 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
             fix=f"Replace {STATE_DIR}/{WORK_DIR} with a regular directory.",
         )
 
-    plan_paths = _iter_plan_paths(safe_root, work_root)
-    plan_paths.sort(key=lambda path: path.relative_to(work_root).as_posix())
+    top_entries = sorted(work_root.iterdir(), key=lambda path: path.name)
+    plan_entries: list[tuple[Path, WorkTrack]] = []
+    debug_dirs: list[Path] = []
+    for entry in top_entries:
+        checked = ensure_within_root(safe_root, entry)
+        _refuse_git_entry(checked)
+        track_name = checked.name.lower() if os.name == "nt" else checked.name
+        if track_name == DEBUG_TRACK:
+            if not checked.is_dir():
+                raise ConfigError(
+                    f"{STATE_DIR}/{WORK_DIR}/{DEBUG_TRACK} is not a directory.",
+                    fix=f"Replace {STATE_DIR}/{WORK_DIR}/{DEBUG_TRACK} with a regular directory.",
+                )
+            for debug_entry in sorted(checked.iterdir(), key=lambda path: path.name):
+                safe_debug_dir = ensure_within_root(safe_root, debug_entry)
+                _refuse_git_entry(safe_debug_dir)
+                if safe_debug_dir.is_dir():
+                    debug_dirs.append(safe_debug_dir)
+        elif track_name == BUILD_TRACK:
+            if not checked.is_dir():
+                raise ConfigError(
+                    f"{STATE_DIR}/{WORK_DIR}/{BUILD_TRACK} is not a directory.",
+                    fix=f"Replace {STATE_DIR}/{WORK_DIR}/{BUILD_TRACK} with a regular directory.",
+                )
+            for plan_path in _iter_plan_paths(safe_root, checked):
+                plan_entries.append((plan_path, "build"))
+        elif checked.is_dir():
+            for plan_path in _iter_plan_paths(safe_root, checked):
+                plan_entries.append((plan_path, "legacy"))
+        elif checked.is_file() and checked.name == "plan.md":
+            plan_entries.append((checked, "legacy"))
+
     reports: list[WorkItemReport] = []
     git_repo_checked = False
     is_repo = False
@@ -307,11 +349,63 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
             cached_commit_shas[commit_ref] = cached
         return cached
 
-    for plan_path in plan_paths:
+    for debug_dir in debug_dirs:
+        work_id = debug_dir.relative_to(work_root).as_posix()
+        tsv_path = ensure_within_root(safe_root, debug_dir / FINDINGS_FILENAME)
+        if not tsv_path.exists():
+            reports.append(
+                WorkItemReport(
+                    work_id=work_id,
+                    plan_rel=debug_dir.relative_to(safe_root).as_posix(),
+                    plan_sha="",
+                    status="PENDING",
+                    latest_actor=None,
+                    latest_commit=None,
+                    issues=(),
+                    track="debug",
+                    summary="no findings.tsv",
+                    notes=(),
+                )
+            )
+            continue
+        if not tsv_path.is_file():
+            tsv_rel = tsv_path.relative_to(safe_root).as_posix()
+            raise ConfigError(
+                f"{tsv_rel} is not a regular file.",
+                fix=f"Replace {tsv_rel} with a regular UTF-8 LF tab-separated file.",
+            )
+        triage_res = validate_debug_triage(
+            safe_root,
+            debug_dir,
+            get_workspace_sha=_get_workspace_sha,
+            get_commit_sha=_get_commit_sha,
+            require_git_repo=_require_git_repo,
+        )
+        reports.append(
+            WorkItemReport(
+                work_id=work_id,
+                plan_rel=tsv_path.relative_to(safe_root).as_posix(),
+                plan_sha=triage_res.tsv_sha,
+                status=triage_res.status,
+                latest_actor=None,
+                latest_commit=None,
+                issues=triage_res.issues,
+                track="debug",
+                summary=triage_res.summary,
+                notes=triage_res.notes,
+            )
+        )
+
+    for plan_path, track in plan_entries:
         plan_rel = plan_path.relative_to(safe_root).as_posix()
         work_id = plan_path.parent.relative_to(work_root).as_posix()
-        plan_text = read_text_utf8(plan_path, root=safe_root, allow_bom=True)
-        plan_sha = sha256_file(plan_path, root=safe_root)[:8]
+        plan_text, plan_digest = read_text_and_sha256(
+            plan_path,
+            root=safe_root,
+            allow_bom=True,
+            refuse_hardlink=True,
+        )
+        plan_sha = plan_digest[:8]
         issues: list[tuple[str, str, str]] = []
 
         stripped = _strip_markdown_fences_and_comments(plan_text)
@@ -325,10 +419,10 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
             )
 
         runs_dir = plan_path.parent / "runs"
+        safe_runs_dir = ensure_within_root(safe_root, runs_dir)
         run_files: list[Path] = []
         valid_runs: list[RunRecord] = []
-        if runs_dir.exists():
-            safe_runs_dir = ensure_within_root(safe_root, runs_dir)
+        if safe_runs_dir.exists():
             if not safe_runs_dir.is_dir():
                 raise ConfigError(
                     f"{safe_runs_dir.relative_to(safe_root).as_posix()} is not a directory.",
@@ -385,7 +479,7 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
                 and latest.result.lower() == "pass"
             ):
                 commit_val = latest.commit.strip()
-                is_uncommitted = commit_val.lower() in _UNCOMMITTED_MARKERS
+                is_uncommitted = commit_val.lower() in UNCOMMITTED_MARKERS
                 commit_valid = False
                 if not is_uncommitted:
                     _require_git_repo()
@@ -407,7 +501,7 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
                         )
 
                 evidence_issues: list[tuple[str, str, str]] = []
-                if _is_build_track(work_id) and not latest.evidence:
+                if track == "build" and not latest.evidence:
                     evidence_issues.append(
                         (
                             "evidence-missing",
@@ -481,6 +575,8 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
                 latest_actor=latest_actor,
                 latest_commit=latest_commit,
                 issues=tuple(issues),
+                track=track,
             )
         )
+    reports.sort(key=lambda report: report.work_id)
     return reports
