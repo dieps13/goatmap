@@ -2,7 +2,7 @@
 
 ## Start a Session
 
-1. Read this file and [RULES.md](RULES.md).
+1. Read this file, [RULES.md](RULES.md), and [TERMS.md](TERMS.md).
 2. Active release spec: read [docs/specs/releases/v0-2.md](docs/specs/releases/v0-2.md) before planning or implementing any v0.2 slice, and open only the `docs/specs/features/` files needed for that slice.
 3. Read other files in `docs/decisions/` or `docs/specs/` only when changing architecture.
 4. Do **not** preload `docs/rfcs/`, `.vibe/work/`, or `.vibe/refs/` at session start; open them only when explicitly requested.
@@ -13,6 +13,7 @@
 ```text
 Session Start:
   AGENTS.md (router) -> RULES.md (hard laws)
+                     -> TERMS.md (framework vocabulary)
                      -> docs/specs/ (contracts, on-demand)
                      -> docs/decisions/ (ADRs, when changing arch)
                      -> docs/rules/ (topic rules, on-demand)
@@ -41,6 +42,7 @@ Enforcement:
 
 - Keep changes in small vertical slices reviewed by the human maintainer.
 - Skip multi-page planning for 1–2 file edits; store non-trivial slice plans and concise run summaries (`<= 50` lines) in gitignored `.vibe/work/<release>/<work-id>/{plan.md, runs/YYYY-MM-DD_<actor>.md}`, and record architectural shifts as a new ADR in `docs/decisions/`.
+- **Write before locking:** Always create slice `plan.md` file(s) on disk for human inspection before asking to lock a plan or start coding; never conflate `docs/specs/` (SPEC) with `.vibe/work/.../plan.md` (Slice Plan) (see [TERMS.md](TERMS.md)).
 - For parallel multi-agent or worktree runs, follow [docs/rules/swarm.md](docs/rules/swarm.md).
 - **Decision prompts:** Whenever asking the user to choose between options, follow [docs/rules/decisions.md](docs/rules/decisions.md).
 - **Prove it fails:** Every new gate or non-trivial rule must include tests proving both valid pass (exit `0`) and real failure (exit `1` or `2`).

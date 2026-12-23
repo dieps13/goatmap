@@ -70,6 +70,7 @@ python -m venv .venv
 
 - Agent instructions: [AGENTS.md](AGENTS.md)
 - Mandatory rules: [RULES.md](RULES.md)
+- Framework terminology: [TERMS.md](TERMS.md)
 - Architecture decisions: [2026-12-16 Initial ADR](docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md), [2026-12-20 Context-First Adapter ADR](docs/decisions/2026-12-20-context-first-adapter-architecture.md), [2026-12-22 Verified Evidence & Work Tracks ADR](docs/decisions/2026-12-22-verified-evidence-and-work-tracks.md)
 - Active release spec: [docs/specs/releases/v0-1-1.md](docs/specs/releases/v0-1-1.md)
 - Working rules: [commit.md](docs/rules/commit.md), [decisions.md](docs/rules/decisions.md), [swarm.md](docs/rules/swarm.md), [text-style.md](docs/rules/text-style.md)
