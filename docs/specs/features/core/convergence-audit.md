@@ -50,5 +50,5 @@ Follows shared exit codes in [CLI Contract](cli-contract.md) and safety invarian
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/core/converge.py` implements `run_convergence_audit`, `append_remediation_report`, and gap classification (`missing`, `partial`, `contradicts`, `unrequested`) using stdlib + existing `vibe.core` helpers only.
-- [ ] Unit tests in `tests/unit/test_converge.py` prove checkboxes are ignored, all 4 categories trigger (`exit 1`), converged runs leave `--append-to` untouched (`exit 0`), append preserves prior bytes verbatim, and symlink/hardlink/outside-`.vibe/work/`/invalid-base paths fail with `exit 2`.
+- [x] `src/vibe/core/converge.py` implements `run_convergence_audit`, `append_remediation_report`, and gap classification (`missing`, `partial`, `contradicts`, `unrequested`) using stdlib + existing `vibe.core` helpers only.
+- [x] Unit tests in `tests/unit/test_converge.py` prove checkboxes are ignored, all 4 categories trigger (`exit 1`), converged runs leave `--append-to` untouched (`exit 0`), append preserves prior bytes verbatim, and symlink/hardlink/outside-`.vibe/work/`/invalid-base paths fail with `exit 2`.
