@@ -39,6 +39,8 @@ Run checks and diagnostics:
 ```powershell
 vibe check --stage fast
 vibe check --stage full
+vibe check --stage full --record .vibe/work/build/v0-1-1/my-slice
+vibe check --stage fast --record .vibe/work/debug/my-bug --expect-fail
 vibe doctor
 vibe doctor --work
 ```

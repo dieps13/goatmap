@@ -138,6 +138,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Allow changes to protected configuration files.",
     )
+    check_parser.add_argument(
+        "--record",
+        type=Path,
+        default=None,
+        help="Write sanitized verification log and JSON evidence under <work-dir>/evidence/.",
+    )
+    check_parser.add_argument(
+        "--expect-fail",
+        action="store_true",
+        help="Capture red reproduction proof with --record; exit 0 only when check fails.",
+    )
     doctor_parser = subparsers.add_parser(
         "doctor",
         parents=[shared_parent],
@@ -260,6 +271,20 @@ def main(argv: list[str] | None = None) -> int:
         base_obj: object = getattr(ns, "base", None)
         base_ref = base_obj if isinstance(base_obj, str) else None
         allow_config_change = bool(getattr(ns, "allow_config_change", False))
+        record_obj: object = getattr(ns, "record", None)
+        record_dir = record_obj if isinstance(record_obj, Path) else None
+        expect_fail = bool(getattr(ns, "expect_fail", False))
+        if expect_fail and record_dir is None:
+            return _emit_error(
+                "--expect-fail requires --record <work-dir>.",
+                fix=(
+                    "Pass --record <work-dir> alongside --expect-fail "
+                    f"(see '{CLI_NAME} check --help')."
+                ),
+                exit_code=ExitCode.ERROR,
+                wants_json=wants_json,
+                wants_debug=wants_debug,
+            )
         try:
             exit_code, results = run_check(
                 target_dir,
@@ -267,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
                 gate=gate_id,
                 base=base_ref,
                 allow_config_change=allow_config_change,
+                record_dir=record_dir,
+                expect_fail=expect_fail,
             )
         except VibeError as exc:
             return _emit_error(

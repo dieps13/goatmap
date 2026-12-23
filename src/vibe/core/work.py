@@ -5,8 +5,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from vibe.core.evidence import (
+    compute_workspace_content_sha256,
+    verify_evidence,
+)
 from vibe.core.fs import ensure_within_root, read_text_utf8, sha256_file
-from vibe.core.git_utils import commit_exists, is_git_repo
+from vibe.core.git_utils import commit_exists, compute_commit_content_sha256, is_git_repo
 from vibe.core.models import STATE_DIR, ConfigError, GitError
 
 WORK_DIR = "work"
@@ -16,7 +20,7 @@ _FENCE_MARKER_RE = re.compile(r"(`{3,}|~{3,})")
 _LIST_ITEM_RE = re.compile(r"^( *)((?:[-*+]|\d+[.)])\s+)")
 _PLAN_STATUS_RE = re.compile(r"^\s*-\s*\*\*Status:\*\*", re.IGNORECASE | re.MULTILINE)
 _RUN_HEADER_RE = re.compile(
-    r"^\s*-\s*\*\*(Plan|Plan-SHA|Member|Actor|Result|Commit|Checks):\*\*\s*(.+?)\s*$",
+    r"^\s*-\s*\*\*(Plan|Plan-SHA|Member|Actor|Result|Commit|Checks|Evidence):\*\*\s*(.+?)\s*$",
     re.IGNORECASE | re.MULTILINE,
 )
 _VALID_RESULTS = frozenset({"pass", "fail", "error"})
@@ -26,7 +30,7 @@ _COORDINATOR_ACTORS = frozenset({"coordinator", "solo"})
 
 @dataclass(frozen=True, slots=True)
 class RunRecord:
-    """Parsed 7-line metadata header from a .vibe/work run summary."""
+    """Parsed metadata header from a .vibe/work run summary."""
 
     rel_path: str
     plan_sha: str
@@ -35,6 +39,7 @@ class RunRecord:
     result: str
     commit: str
     checks: str
+    evidence: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,6 +224,18 @@ def _iter_plan_paths(safe_root: Path, directory: Path) -> list[Path]:
     return plans
 
 
+def _parse_evidence_ids(raw: str) -> tuple[str, ...]:
+    cleaned = raw.strip()
+    if not cleaned or cleaned.lower() in _UNCOMMITTED_MARKERS:
+        return ()
+    parts = [part.strip() for part in cleaned.split(",")]
+    return tuple(part for part in parts if part and part.lower() not in _UNCOMMITTED_MARKERS)
+
+
+def _is_build_track(work_id: str) -> bool:
+    return work_id == "build" or work_id.startswith("build/")
+
+
 def _parse_run_record(safe_root: Path, run_path: Path) -> RunRecord | None:
     run_rel = run_path.relative_to(safe_root).as_posix()
     text = read_text_utf8(run_path, root=safe_root, allow_bom=True)
@@ -241,6 +258,7 @@ def _parse_run_record(safe_root: Path, run_path: Path) -> RunRecord | None:
         result=result,
         commit=fields.get("commit", "none"),
         checks=fields.get("checks", ""),
+        evidence=_parse_evidence_ids(fields.get("evidence", "")),
     )
 
 
@@ -261,6 +279,33 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
     reports: list[WorkItemReport] = []
     git_repo_checked = False
     is_repo = False
+    cached_workspace_sha: str | None = None
+    cached_commit_shas: dict[str, str] = {}
+
+    def _require_git_repo() -> None:
+        nonlocal git_repo_checked, is_repo
+        if not git_repo_checked:
+            is_repo = is_git_repo(safe_root)
+            git_repo_checked = True
+        if not is_repo:
+            raise GitError(
+                "Target directory is not inside a git repository.",
+                fix="Run 'vibe doctor --work' inside a git repository.",
+            )
+
+    def _get_workspace_sha() -> str:
+        nonlocal cached_workspace_sha
+        if cached_workspace_sha is None:
+            _require_git_repo()
+            cached_workspace_sha = compute_workspace_content_sha256(safe_root)
+        return cached_workspace_sha
+
+    def _get_commit_sha(commit_ref: str) -> str:
+        cached = cached_commit_shas.get(commit_ref)
+        if cached is None:
+            cached = compute_commit_content_sha256(safe_root, commit_ref)
+            cached_commit_shas[commit_ref] = cached
+        return cached
 
     for plan_path in plan_paths:
         plan_rel = plan_path.relative_to(safe_root).as_posix()
@@ -340,21 +385,13 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
                 and latest.result.lower() == "pass"
             ):
                 commit_val = latest.commit.strip()
-                if commit_val.lower() in _UNCOMMITTED_MARKERS:
-                    status = "IN_PROGRESS"
-                else:
-                    if not git_repo_checked:
-                        is_repo = is_git_repo(safe_root)
-                        git_repo_checked = True
-                    if not is_repo:
-                        raise GitError(
-                            "Target directory is not inside a git repository.",
-                            fix="Run 'vibe doctor --work' inside a git repository.",
-                        )
+                is_uncommitted = commit_val.lower() in _UNCOMMITTED_MARKERS
+                commit_valid = False
+                if not is_uncommitted:
+                    _require_git_repo()
                     if commit_exists(safe_root, commit_val):
-                        status = "DONE"
+                        commit_valid = True
                     else:
-                        status = "IN_PROGRESS"
                         issues.append(
                             (
                                 "work-missing-commit",
@@ -368,6 +405,70 @@ def inspect_work_dir(repo_root: Path) -> list[WorkItemReport]:
                                 ),
                             )
                         )
+
+                evidence_issues: list[tuple[str, str, str]] = []
+                if _is_build_track(work_id) and not latest.evidence:
+                    evidence_issues.append(
+                        (
+                            "evidence-missing",
+                            f"Build run {latest.rel_path} is missing an Evidence header",
+                            (
+                                "Run 'vibe check --stage full --record <work-dir>' "
+                                f"and add '- **Evidence:** <id>' to {latest.rel_path}"
+                            ),
+                        )
+                    )
+                elif latest.evidence:
+                    expected_sha: str | None = None
+                    if is_uncommitted:
+                        expected_sha = _get_workspace_sha()
+                    elif commit_valid:
+                        expected_sha = _get_commit_sha(commit_val)
+
+                    has_valid_green = False
+                    for ev_id in latest.evidence:
+                        rec, ev_errs = verify_evidence(
+                            safe_root,
+                            plan_path.parent,
+                            ev_id,
+                            expected_content_sha256=expected_sha,
+                        )
+                        evidence_issues.extend(ev_errs)
+                        if rec is not None and rec.kind == "fail":
+                            evidence_issues.append(
+                                (
+                                    "evidence-failed",
+                                    f"Run {latest.rel_path} references failing evidence {rec.id}",
+                                    (
+                                        "Replace diagnostic fail evidence with passing green "
+                                        "(and optional red) evidence"
+                                    ),
+                                )
+                            )
+                        elif rec is not None and rec.kind == "green" and not ev_errs:
+                            has_valid_green = True
+                    if not has_valid_green and not evidence_issues:
+                        evidence_issues.append(
+                            (
+                                "evidence-failed",
+                                (
+                                    f"Run {latest.rel_path} has no passing green evidence "
+                                    f"({', '.join(latest.evidence)})"
+                                ),
+                                (
+                                    "Run 'vibe check --stage full --record <work-dir>' "
+                                    "and reference the passing green evidence ID"
+                                ),
+                            )
+                        )
+
+                issues.extend(evidence_issues)
+                if any(rule == "evidence-stale" for rule, _, _ in evidence_issues):
+                    status = "STALE"
+                elif commit_valid and not evidence_issues:
+                    status = "DONE"
+                else:
+                    status = "IN_PROGRESS"
             else:
                 status = "IN_PROGRESS"
 
