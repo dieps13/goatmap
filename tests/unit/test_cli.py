@@ -336,3 +336,138 @@ def test_format_work_mermaid_escapes_keywords_special_chars_and_dedups_edges() -
         "  n_class --> n_end",
         "  n_subgraph --> n_end",
     ]
+
+
+def test_cli_check_optional_v0_3_gates(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _git_init(tmp_path)
+    subprocess.run(
+        ["git", "config", "user.name", "Test User"],
+        cwd=tmp_path,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"],
+        cwd=tmp_path,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (tmp_path / CONFIG_FILENAME).write_text(
+        'version = 1\n[gates]\nenabled = ["commit-check", "shortcut-debt", "spec-freshness"]\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "app.py").write_text("def ok() -> int:\n    return 1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "chore: seed"],
+        cwd=tmp_path,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+
+    msg_good = tmp_path / "COMMIT_GOOD"
+    msg_good.write_text("feat(cli): wire commit check\n", encoding="utf-8")
+    msg_bad = tmp_path / "COMMIT_BAD"
+    msg_bad.write_text("Added bad commit.\n", encoding="utf-8")
+
+    # Targeted commit-check: pass (0), fail (1), missing flag (2).
+    assert (
+        main(
+            [
+                "check",
+                "-C",
+                str(tmp_path),
+                "--gate",
+                "commit-check",
+                "--commit-msg-file",
+                str(msg_good),
+            ]
+        )
+        == 0
+    )
+    assert "SUMMARY: PASS" in capsys.readouterr().out
+
+    assert (
+        main(
+            [
+                "check",
+                "-C",
+                str(tmp_path),
+                "--gate",
+                "commit-check",
+                "--commit-msg-file",
+                str(msg_bad),
+            ]
+        )
+        == 1
+    )
+    assert "commit-header-format" in capsys.readouterr().out
+
+    assert main(["check", "-C", str(tmp_path), "--gate", "commit-check", "--json"]) == 2
+    err_payload = json.loads(capsys.readouterr().out.strip())
+    assert err_payload["exit_code"] == 2
+    assert err_payload["gates"][0]["status"] == "error"
+
+    # Stage fast run skips commit-check cleanly and excludes full-only spec-freshness.
+    assert main(["check", "-C", str(tmp_path), "--stage", "fast", "--json"]) == 0
+    fast_payload = json.loads(capsys.readouterr().out.strip())
+    gates = {g["id"]: g for g in fast_payload["gates"]}
+    assert gates["commit-check"]["status"] == "skip"
+    assert gates["shortcut-debt"]["status"] == "pass"
+    assert "spec-freshness" not in gates
+
+    # Stage full run includes spec-freshness.
+    assert main(["check", "-C", str(tmp_path), "--stage", "full", "--json"]) == 0
+    full_payload = json.loads(capsys.readouterr().out.strip())
+    full_gates = {g["id"]: g for g in full_payload["gates"]}
+    assert full_gates["spec-freshness"]["status"] == "pass"
+
+    # Passing --commit-msg-file to a non-commit-check gate fails closed (exit 2).
+    assert (
+        main(
+            [
+                "check",
+                "-C",
+                str(tmp_path),
+                "--gate",
+                "shortcut-debt",
+                "--commit-msg-file",
+                str(msg_good),
+            ]
+        )
+        == 2
+    )
+    capsys.readouterr()
+
+    # Passing --commit-msg-file in a stage run without commit-check enabled exits 2.
+    (tmp_path / CONFIG_FILENAME).write_text(
+        'version = 1\n[gates]\nenabled = ["shortcut-debt"]\n',
+        encoding="utf-8",
+    )
+    assert (
+        main(
+            [
+                "check",
+                "-C",
+                str(tmp_path),
+                "--stage",
+                "fast",
+                "--commit-msg-file",
+                str(msg_good),
+            ]
+        )
+        == 2
+    )
+    capsys.readouterr()
+
+    # Targeted shortcut-debt and spec-freshness pass on clean repo.
+    assert main(["check", "-C", str(tmp_path), "--gate", "shortcut-debt"]) == 0
+    capsys.readouterr()
+    assert main(["check", "-C", str(tmp_path), "--gate", "spec-freshness"]) == 0
+    capsys.readouterr()

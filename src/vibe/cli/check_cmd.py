@@ -32,6 +32,7 @@ def run_check(
     allow_config_change: bool = False,
     record_dir: Path | None = None,
     expect_fail: bool = False,
+    commit_msg_file: Path | None = None,
 ) -> tuple[ExitCode, list[GateResult]]:
     """Load configuration, run requested gates, and optionally record verified evidence."""
     safe_root = ensure_within_root(repo_root, repo_root)
@@ -59,6 +60,7 @@ def run_check(
         gate_id=gate,
         base=base,
         allow_config_change=allow_config_change,
+        commit_msg_file=commit_msg_file,
     )
 
     if safe_record_dir is None or exit_code == ExitCode.ERROR:

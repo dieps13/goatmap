@@ -117,12 +117,20 @@ def build_parser() -> argparse.ArgumentParser:
     init_parser.add_argument(
         "--with-docs",
         action="store_true",
-        help="Also scaffold starter RULES.md and docs/{decisions,specs,rfcs} templates.",
+        help=(
+            "Also scaffold starter RULES.md, docs/rules/swarm.md, "
+            "and docs/{decisions,specs,rfcs} templates."
+        ),
     )
     init_parser.add_argument(
         "--install-hooks",
         action="store_true",
         help="Set git core.hooksPath to .githooks.",
+    )
+    init_parser.add_argument(
+        "--with-commit-hook",
+        action="store_true",
+        help="Also scaffold .githooks/commit-msg invoking commit-check.",
     )
     init_parser.add_argument(
         "--local",
@@ -165,6 +173,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--expect-fail",
         action="store_true",
         help="Capture red reproduction proof with --record; exit 0 only when check fails.",
+    )
+    check_parser.add_argument(
+        "--commit-msg-file",
+        type=Path,
+        default=None,
+        help="Commit message file path for the commit-check gate.",
     )
     doctor_parser = subparsers.add_parser(
         "doctor",
@@ -268,6 +282,7 @@ def main(argv: list[str] | None = None) -> int:
         force = bool(getattr(ns, "force", False))
         with_docs = bool(getattr(ns, "with_docs", False))
         install_hooks = bool(getattr(ns, "install_hooks", False))
+        with_commit_hook = bool(getattr(ns, "with_commit_hook", False))
         local = bool(getattr(ns, "local", False))
         try:
             exit_code, results = run_init(
@@ -276,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
                 force=force,
                 with_docs=with_docs,
                 install_hooks=install_hooks,
+                with_commit_hook=with_commit_hook,
                 local=local,
             )
         except VibeError as exc:
@@ -314,6 +330,8 @@ def main(argv: list[str] | None = None) -> int:
         record_obj: object = getattr(ns, "record", None)
         record_dir = record_obj if isinstance(record_obj, Path) else None
         expect_fail = bool(getattr(ns, "expect_fail", False))
+        commit_msg_obj: object = getattr(ns, "commit_msg_file", None)
+        commit_msg_file = commit_msg_obj if isinstance(commit_msg_obj, Path) else None
         if expect_fail and record_dir is None:
             return _emit_error(
                 "--expect-fail requires --record <work-dir>.",
@@ -334,6 +352,7 @@ def main(argv: list[str] | None = None) -> int:
                 allow_config_change=allow_config_change,
                 record_dir=record_dir,
                 expect_fail=expect_fail,
+                commit_msg_file=commit_msg_file,
             )
         except VibeError as exc:
             return _emit_error(

@@ -37,6 +37,8 @@ from vibe.core import (
 )
 
 _PRE_COMMIT_REL_PATH = ".githooks/pre-commit"
+_COMMIT_MSG_REL_PATH = ".githooks/commit-msg"
+_COMMIT_MSG_TEMPLATE_NAME = "githooks_commit-msg.tmpl"
 _DISALLOWED_REPARSE_TAGS = frozenset({
     0xA0000003,  # IO_REPARSE_TAG_MOUNT_POINT (junction)
     0xA000000C,  # IO_REPARSE_TAG_SYMLINK
@@ -151,13 +153,20 @@ def run_init(
     force: bool = False,
     with_docs: bool = False,
     install_hooks: bool = False,
+    with_commit_hook: bool = False,
     local: bool = False,
 ) -> tuple[ExitCode, list[GateResult]]:
     """Scaffold Vibe files, manifest ledger, optional starter docs, and optional git hooks."""
-    if local and (with_docs or install_hooks):
+    if local and (with_docs or install_hooks or with_commit_hook):
         raise ConfigError(
-            "--local cannot be combined with --with-docs or --install-hooks.",
-            fix=f"Run '{CLI_NAME} init --local' without --with-docs or --install-hooks.",
+            (
+                "--local cannot be combined with --with-docs, "
+                "--install-hooks, or --with-commit-hook."
+            ),
+            fix=(
+                f"Run '{CLI_NAME} init --local' without --with-docs, "
+                "--install-hooks, or --with-commit-hook."
+            ),
         )
 
     local_config_rel = f"{STATE_DIR}/{CONFIG_FILENAME}"
@@ -169,8 +178,13 @@ def run_init(
         )
         empty_dirs: tuple[str, ...] = ()
     else:
-        templates = (
+        base_templates = (
             (*CORE_INIT_TEMPLATES, *DOCS_INIT_TEMPLATES) if with_docs else CORE_INIT_TEMPLATES
+        )
+        templates = (
+            (*base_templates, TemplateSpec(_COMMIT_MSG_REL_PATH, _COMMIT_MSG_TEMPLATE_NAME))
+            if with_commit_hook
+            else base_templates
         )
         empty_dirs = DOCS_EMPTY_DIRS if with_docs else ()
 
@@ -299,7 +313,7 @@ def run_init(
 
         for rel_path, target, content in planned_writes:
             atomic_write_text(target, content, root=safe_root)
-            if os.name != "nt" and rel_path == _PRE_COMMIT_REL_PATH:
+            if os.name != "nt" and rel_path in {_PRE_COMMIT_REL_PATH, _COMMIT_MSG_REL_PATH}:
                 target.chmod(0o755)
         if local_exclude_plan is not None:
             exclude_path, exclude_content = local_exclude_plan
@@ -356,17 +370,41 @@ def run_init(
             else None
         )
         pre_commit_path = _resolve_git_path_via_cli(safe_root, "hooks/pre-commit")
+        check_commit_msg_conflict = with_commit_hook or os.path.lexists(
+            safe_root / _COMMIT_MSG_REL_PATH
+        )
+        commit_msg_hook_path = (
+            _resolve_git_path_via_cli(safe_root, "hooks/commit-msg")
+            if check_commit_msg_conflict
+            else None
+        )
         hooks_path_conflict = (
             normalized_hooks_path is not None and normalized_hooks_path != ".githooks"
         )
         pre_commit_conflict = existing_hooks_path is None and os.path.lexists(pre_commit_path)
-        if (hooks_path_conflict or pre_commit_conflict) and not force:
+        commit_msg_conflict = (
+            existing_hooks_path is None
+            and commit_msg_hook_path is not None
+            and os.path.lexists(commit_msg_hook_path)
+        )
+        if (hooks_path_conflict or pre_commit_conflict or commit_msg_conflict) and not force:
+            conflict_fix = (
+                f"Add '{CLI_NAME} check --stage fast' to your existing hook "
+                "or re-run with --force"
+            )
             if hooks_path_conflict and existing_hooks_path is not None:
                 conflict_label = existing_hooks_path if existing_hooks_path else "<empty>"
                 conflict_msg = f"Existing git core.hooksPath configured: {conflict_label}"
-            else:
+            elif pre_commit_conflict:
                 conflict_label = "hooks/pre-commit"
                 conflict_msg = "Existing pre-commit hook found at hooks/pre-commit"
+            else:
+                conflict_label = "hooks/commit-msg"
+                conflict_msg = "Existing commit-msg hook found at hooks/commit-msg"
+                conflict_fix = (
+                    f'Add \'{CLI_NAME} check --gate commit-check --commit-msg-file="$1"\' '
+                    "to your existing hook or re-run with --force"
+                )
             hooks_result = GateResult(
                 "hooks",
                 "fail",
@@ -377,10 +415,7 @@ def run_init(
                         line=None,
                         rule="hooks-conflict",
                         message=conflict_msg,
-                        fix=(
-                            f"Add '{CLI_NAME} check --stage fast' to your existing hook "
-                            "or re-run with --force"
-                        ),
+                        fix=conflict_fix,
                     ),
                 ),
             )

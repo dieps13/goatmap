@@ -2,7 +2,7 @@
 
 Deterministic, context-first agent harness CLI: attaches cleanly to any repository to manage context routing, file/git guardrails, and language-agnostic verification commands.
 
-> Status: `v0.2` private development release (Slices 1-4 implemented; package version `0.1.0` until release tag bump). `vibe` is the private CLI/repo name; `CLI_NAME` is centralized so public packaging can be finalized before open-sourcing.
+> Status: `v0.3` private development release (Slices 1-5 implemented; package version `0.1.0` until release tag bump). `vibe` is the private CLI/repo name; `CLI_NAME` is centralized so public packaging can be finalized before open-sourcing.
 
 ## Quickstart
 
@@ -16,8 +16,10 @@ Attach Vibe to a target Git repository:
 
 ```powershell
 vibe init --install-hooks
-# Optional: also scaffold RULES.md and docs/{decisions,specs,rfcs}/ starter templates
+# Optional: also scaffold RULES.md, docs/rules/swarm.md, and docs/{decisions,specs,rfcs}/
 vibe init --with-docs --install-hooks
+# Optional: also scaffold .githooks/commit-msg for Conventional Commits
+vibe init --with-commit-hook --install-hooks
 # Optional: zero-tracked-file brownfield attach inside .vibe/ only
 vibe init --local
 ```
@@ -41,6 +43,9 @@ Run checks and diagnostics:
 ```powershell
 vibe check --stage fast
 vibe check --stage full
+vibe check --gate commit-check --commit-msg-file .git/COMMIT_EDITMSG
+vibe check --gate shortcut-debt
+vibe check --gate spec-freshness
 vibe check --stage full --record .vibe/work/build/v0-1-1/my-slice
 vibe check --stage fast --record .vibe/work/debug/2026-12-23-my-bug --expect-fail
 vibe doctor
@@ -56,7 +61,7 @@ Use `--json` and `--non-interactive` for machine-readable CI/agent output. Exit 
 ## Core Design
 
 - **Context-first & agent-agnostic:** Works with any coding agent via `AGENTS.md` (managed fence with embedded Harness Flow), shell CLI (`vibe init`, `vibe check`, `vibe doctor`, `vibe map`), and Git hooks/CI.
-- **Plug-in & adapt:** Default `vibe init` scaffolds only Vibe's own footprint (`.vibe/`, `vibe.toml`, managed `AGENTS.md` block, `.githooks/pre-commit`); optional `--with-docs` scaffolds starter `RULES.md` and `docs/{decisions,specs,rfcs}/`, and `[paths]` adapts `doc-check` to existing layouts.
+- **Plug-in & adapt:** Default `vibe init` scaffolds only Vibe's own footprint (`.vibe/`, `vibe.toml`, managed `AGENTS.md` block, `.githooks/pre-commit`); optional `--with-docs` scaffolds starter `RULES.md`, `docs/rules/swarm.md`, and `docs/{decisions,specs,rfcs}/`, and `[paths]` adapts `doc-check` to existing layouts.
 - **Language-agnostic:** No stack plugins in Vibe; language intelligence stays with Skills, LSP, and MCP while any repo declares its own fast/full checks under `[commands]` in `vibe.toml`.
 - **Zero runtime dependencies in core:** Pure Python `>= 3.11` stdlib.
 
@@ -76,6 +81,6 @@ python -m venv .venv
 - Agent instructions: [AGENTS.md](AGENTS.md)
 - Mandatory rules: [RULES.md](RULES.md)
 - Framework terminology: [TERMS.md](TERMS.md)
-- Architecture decisions: [2026-12-16 Initial ADR](docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md), [2026-12-20 Context-First Adapter ADR](docs/decisions/2026-12-20-context-first-adapter-architecture.md), [2026-12-22 Verified Evidence & Work Tracks ADR](docs/decisions/2026-12-22-verified-evidence-and-work-tracks.md), [2026-12-23 Multi-Slice DAG, Local Attach, and Map ADR](docs/decisions/2026-12-23-v0-2-dag-local-attach-and-map.md)
-- Active release spec: [docs/specs/releases/v0-2.md](docs/specs/releases/v0-2.md)
+- Architecture decisions: [2026-12-16 Initial ADR](docs/decisions/2026-12-16-v0-1-architecture-and-boundaries.md), [2026-12-20 Context-First Adapter ADR](docs/decisions/2026-12-20-context-first-adapter-architecture.md), [2026-12-22 Verified Evidence & Work Tracks ADR](docs/decisions/2026-12-22-verified-evidence-and-work-tracks.md), [2026-12-23 Multi-Slice DAG, Local Attach, and Map ADR](docs/decisions/2026-12-23-v0-2-dag-local-attach-and-map.md), [2026-12-23 Quality Gates, Ratchets, and Init Hygiene ADR](docs/decisions/2026-12-23-v0-3-quality-gates-ratchets-and-init-hygiene.md)
+- Active release spec: [docs/specs/releases/v0-3.md](docs/specs/releases/v0-3.md)
 - Working rules: [commit.md](docs/rules/commit.md), [decisions.md](docs/rules/decisions.md), [swarm.md](docs/rules/swarm.md), [text-style.md](docs/rules/text-style.md)

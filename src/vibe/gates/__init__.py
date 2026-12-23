@@ -5,12 +5,15 @@ from pathlib import Path
 from typing import Literal
 
 from vibe.core import ConfigError, ExitCode, GateResult, VibeConfig
+from vibe.gates.commit_check import run_commit_check
 from vibe.gates.config_protection import run_config_protection
 from vibe.gates.custom_checks import run_custom_checks
 from vibe.gates.doc_check import run_doc_check
 from vibe.gates.external_commands import run_external_command, run_external_commands
 from vibe.gates.floor_guard import run_floor_guard
 from vibe.gates.safety_scan import run_safety_scan
+from vibe.gates.shortcut_debt import run_shortcut_debt
+from vibe.gates.spec_freshness import run_spec_freshness
 
 GateStage = Literal["fast", "full"]
 GateRunner = Callable[[Path, VibeConfig, str | None, bool], GateResult]
@@ -70,13 +73,36 @@ def _call_custom_checks(
     return run_custom_checks(repo_root, config)
 
 
+def _call_shortcut_debt(
+    repo_root: Path,
+    config: VibeConfig,
+    base: str | None,
+    allow_config_change: bool,
+) -> GateResult:
+    _ = (base, allow_config_change)
+    return run_shortcut_debt(repo_root, config)
+
+
+def _call_spec_freshness(
+    repo_root: Path,
+    config: VibeConfig,
+    base: str | None,
+    allow_config_change: bool,
+) -> GateResult:
+    _ = (base, allow_config_change)
+    return run_spec_freshness(repo_root, config)
+
+
 _GATES: dict[str, tuple[GateStage, GateRunner]] = {
     "doc-check": ("fast", _call_doc_check),
     "safety-scan": ("fast", _call_safety_scan),
     "floor-guard": ("fast", _call_floor_guard),
     "config-protection": ("fast", _call_config_protection),
     "custom-checks": ("full", _call_custom_checks),
+    "shortcut-debt": ("fast", _call_shortcut_debt),
+    "spec-freshness": ("full", _call_spec_freshness),
 }
+_ALL_GATE_IDS = frozenset((*_GATES, "commit-check"))
 
 
 def run_gates(
@@ -87,10 +113,24 @@ def run_gates(
     gate_id: str | None = None,
     base: str | None = None,
     allow_config_change: bool = False,
+    commit_msg_file: Path | None = None,
 ) -> tuple[ExitCode, list[GateResult]]:
     """Run enabled core gates filtered by stage or execute a single gate/command by ID."""
     all_commands = (*config.commands.fast, *config.commands.full)
     if gate_id is not None:
+        if commit_msg_file is not None and gate_id != "commit-check":
+            raise ConfigError(
+                "--commit-msg-file is valid only with commit-check.",
+                fix="Pass --gate commit-check alongside --commit-msg-file.",
+            )
+        if gate_id == "commit-check":
+            result = run_commit_check(
+                repo_root,
+                config,
+                commit_msg_file=commit_msg_file,
+                required=True,
+            )
+            return _compute_exit_code([result]), [result]
         entry = _GATES.get(gate_id)
         if entry is not None:
             _, gate_fn = entry
@@ -102,17 +142,33 @@ def run_gates(
             result = run_external_command(repo_root, cmd_spec)
             return _compute_exit_code([result]), [result]
 
-        known = ", ".join(sorted((*_GATES, *(spec.id for spec in all_commands))))
+        known = ", ".join(sorted((*_ALL_GATE_IDS, *(spec.id for spec in all_commands))))
         raise ConfigError(
             f"Unknown gate '{gate_id}'.",
             fix=f"Use a valid gate or command ID ({known}).",
         )
 
+    if commit_msg_file is not None and "commit-check" not in config.gates.enabled:
+        raise ConfigError(
+            "--commit-msg-file requires commit-check to be enabled or targeted via --gate.",
+            fix="Pass --gate commit-check or add 'commit-check' to gates.enabled.",
+        )
+
     results: list[GateResult] = []
     for name in config.gates.enabled:
+        if name == "commit-check":
+            results.append(
+                run_commit_check(
+                    repo_root,
+                    config,
+                    commit_msg_file=commit_msg_file,
+                    required=False,
+                )
+            )
+            continue
         entry = _GATES.get(name)
         if entry is None:
-            known = ", ".join(sorted(_GATES))
+            known = ", ".join(sorted(_ALL_GATE_IDS))
             raise ConfigError(
                 f"Unknown gate '{name}' in gates.enabled.",
                 fix=f"Remove unknown gate names from vibe.toml (valid: {known}).",

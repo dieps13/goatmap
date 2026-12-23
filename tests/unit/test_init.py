@@ -595,3 +595,86 @@ def test_init_local_leading_space_exclude_and_empty_or_normalized_hooks_path(
     norm_code, norm_results = run_init(repo_norm, install_hooks=True)
     assert norm_code == ExitCode.PASS
     assert next(r for r in norm_results if r.id == "hooks").status == "pass"
+
+
+def test_init_with_commit_hook_dry_run_local_reject_and_conflict_guard(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo_dry = tmp_path / "dry_commit_hook"
+    repo_dry.mkdir()
+    _git_init(repo_dry)
+    assert main(["init", "-C", str(repo_dry), "--with-commit-hook", "--dry-run"]) == 0
+    capsys.readouterr()
+    assert not (repo_dry / ".githooks" / "commit-msg").exists()
+
+    repo = tmp_path / "commit_hook_repo"
+    repo.mkdir()
+    _git_init(repo)
+    assert main(["init", "-C", str(repo), "--with-commit-hook"]) == 0
+    capsys.readouterr()
+    commit_msg_hook = repo / ".githooks" / "commit-msg"
+    assert commit_msg_hook.is_file()
+    hook_text = commit_msg_hook.read_text(encoding="utf-8")
+    assert '--commit-msg-file="$1"' in hook_text
+    assert "\r" not in hook_text
+    manifest_data = json.loads(
+        (repo / STATE_DIR / MANIFEST_FILENAME).read_text(encoding="utf-8")
+    )
+    assert ".githooks/commit-msg" in manifest_data["files"]
+
+    # --local rejects --with-commit-hook with exit 2.
+    repo_local = tmp_path / "local_commit_hook"
+    repo_local.mkdir()
+    _git_init(repo_local)
+    assert main(["init", "-C", str(repo_local), "--local", "--with-commit-hook"]) == 2
+    capsys.readouterr()
+    assert not (repo_local / STATE_DIR).exists()
+
+    # Existing hooks/commit-msg triggers hooks-conflict without --force.
+    repo_conflict = tmp_path / "conflict_commit_hook"
+    repo_conflict.mkdir()
+    _git_init(repo_conflict)
+    existing_hook = resolve_git_path(repo_conflict, "hooks/commit-msg")
+    existing_hook.parent.mkdir(parents=True, exist_ok=True)
+    existing_hook.write_text("#!/bin/sh\necho existing\n", encoding="utf-8")
+
+    conflict_code, conflict_results = run_init(
+        repo_conflict,
+        install_hooks=True,
+        with_commit_hook=True,
+    )
+    assert conflict_code == ExitCode.FAIL
+    hooks_gate = next(r for r in conflict_results if r.id == "hooks")
+    assert hooks_gate.status == "fail"
+    assert hooks_gate.findings[0].rule == "hooks-conflict"
+    assert hooks_gate.findings[0].path == "hooks/commit-msg"
+    assert '--gate commit-check --commit-msg-file="$1"' in (hooks_gate.findings[0].fix or "")
+    assert get_hooks_path(repo_conflict) is None
+    assert existing_hook.read_text(encoding="utf-8") == "#!/bin/sh\necho existing\n"
+
+    # Two-step init (--with-commit-hook then --install-hooks) still guards hooks/commit-msg.
+    repo_two = tmp_path / "two_step_commit_hook"
+    repo_two.mkdir()
+    _git_init(repo_two)
+    two_existing = resolve_git_path(repo_two, "hooks/commit-msg")
+    two_existing.parent.mkdir(parents=True, exist_ok=True)
+    two_existing.write_text("#!/bin/sh\necho existing\n", encoding="utf-8")
+    step1_code, _ = run_init(repo_two, with_commit_hook=True)
+    assert step1_code == ExitCode.PASS
+    step2_code, step2_results = run_init(repo_two, install_hooks=True)
+    assert step2_code == ExitCode.FAIL
+    step2_gate = next(r for r in step2_results if r.id == "hooks")
+    assert step2_gate.findings[0].rule == "hooks-conflict"
+    assert step2_gate.findings[0].path == "hooks/commit-msg"
+    assert get_hooks_path(repo_two) is None
+
+    force_code, _ = run_init(
+        repo_conflict,
+        install_hooks=True,
+        with_commit_hook=True,
+        force=True,
+    )
+    assert force_code == ExitCode.PASS
+    assert get_hooks_path(repo_conflict) == ".githooks"
+    assert existing_hook.read_text(encoding="utf-8") == "#!/bin/sh\necho existing\n"
