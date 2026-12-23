@@ -26,7 +26,7 @@ Follows shared exit codes in [CLI Contract](cli-contract.md) and safety invarian
   - Inside a submodule on detached HEAD or protected branch when `--parallel` is true: emit `worktree-submodule-guard` (`1`).
 - **Classification (`list_worktrees`):**
   - Parse `git worktree list --porcelain` (strict UTF-8, no `shell=True`).
-  - Classify each worktree as `main` (first entry / `git_dir == git_common_dir`), `harness-owned` (path under `.claude/worktrees/`, `.codex/worktrees/`, or `.gemini/antigravity-cli/worktrees/`), `wip` (dirty or unmerged vs base), or `scratch` (clean and merged into base or detached clean).
+  - Classify each worktree as `main` (first entry / `git_dir == git_common_dir`), `harness-owned` (path under `.claude/worktrees/`, `.codex/worktrees/`, or `.gemini/antigravity-cli/worktrees/`), `wip` (dirty or unmerged vs base, including detached unmerged or unknown merge state), or `scratch` (clean and verified merged into base).
   - Never emit destructive cleanup instructions for `harness-owned` or `main` worktrees.
 - **Cleanup safety (`check_worktree_cleanup`):**
   - Refuse (`1`) removing `main` or `harness-owned` worktrees or dirty `wip` worktrees without explicit warning, and emit `cd <main_root>` before `git worktree remove <path>` guidance when safe.
@@ -53,5 +53,5 @@ Follows shared exit codes in [CLI Contract](cli-contract.md) and safety invarian
 
 ## Acceptance Criteria
 
-- [ ] `src/vibe/core/worktree.py` implements canonical detection, conditional guard, porcelain classification, safe cleanup check, and `BASE..HEAD` review package builder using stdlib + existing `vibe.core` helpers only.
-- [ ] Unit tests in `tests/unit/test_worktree.py` verify real linked worktrees, solo vs parallel/large edits on `main`/`master`, `harness-owned` protection (including Windows case/separators), review package, and non-git / invalid-base `exit 2` errors.
+- [x] `src/vibe/core/worktree.py` implements canonical detection, conditional guard, porcelain classification, safe cleanup check, and `BASE..HEAD` review package builder using stdlib + existing `vibe.core` helpers only.
+- [x] Unit tests in `tests/unit/test_worktree.py` verify real linked worktrees, solo vs parallel/large edits on `main`/`master`, `harness-owned` protection (including Windows case/separators), review package, and non-git / invalid-base `exit 2` errors.
