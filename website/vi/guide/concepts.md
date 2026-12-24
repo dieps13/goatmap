@@ -92,7 +92,7 @@ Quy tắc dùng chung cho cả hai hồ sơ:
 `vibe/works/` thay bảng trạng thái sửa tay bằng các track chỉ ghi nối khai báo dưới `[works]` (`plan_tracks`, `log_tracks`, `lab_tracks`):
 
 - **Track theo plan (`build`, `deliver`):** `plan.md` + `runs/*.md` chỉ ghi nối (`Plan-SHA`, `Result` thuộc `pass`/`fail`/`partial`, `Actor`, `Commit` tùy chọn).
-- **Track `lab`:** `plan.md` + `runs/*.md` chỉ ghi nối (`Result` thuộc `confirmed`, `disproved`, `inconclusive`). Cả `confirmed` lẫn `disproved` đều đóng ở `DONE` khi có bằng chứng/commit để không lặp lại hướng cụt đã kiểm chứng; `inconclusive` giữ trạng thái đang mở.
+- **Track `lab`:** `plan.md` + `runs/*.md` chỉ ghi nối (`Outcome` thuộc `confirmed`, `disproved`, `inconclusive`). Cả `confirmed` lẫn `disproved` đều đóng ở `DONE` khi có bằng chứng/commit để không lặp lại hướng cụt đã kiểm chứng; `inconclusive` giữ trạng thái đang mở.
 - **Track theo log (`debug`, `survey`):**
   - `debug`: `issue.md` + `notes/*.md` chỉ ghi nối (`Type` thuộc `repro`, `hypothesis`, `fix`, `verified`, `wontfix`).
   - `survey`: `topic.md` + `notes/*.md` chỉ ghi nối (`Type` thuộc `search`, `screen`, `extract`, `complete`).

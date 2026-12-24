@@ -92,7 +92,7 @@ In `lab` mode, `vibe/refs/pdfs/` is excluded from `markdown-dag` scanning, and d
 `vibe/works/` replaces hand-edited status boards with append-only tracks configured under `[works]` (`plan_tracks`, `log_tracks`, `lab_tracks`):
 
 - **Plan-driven tracks (`build`, `deliver`):** `plan.md` + append-only `runs/*.md` (`Plan-SHA`, `Result` in `pass`/`fail`/`partial`, `Actor`, optional `Commit`).
-- **Lab track (`lab`):** `plan.md` + append-only `runs/*.md` (`Result` in `confirmed`, `disproved`, `inconclusive`). Both `confirmed` and `disproved` close as `DONE` with recorded evidence/commit so verified dead ends are never repeated; `inconclusive` stays active.
+- **Lab track (`lab`):** `plan.md` + append-only `runs/*.md` (`Outcome` in `confirmed`, `disproved`, `inconclusive`). Both `confirmed` and `disproved` close as `DONE` with recorded evidence/commit so verified dead ends are never repeated; `inconclusive` stays active.
 - **Log-driven tracks (`debug`, `survey`):**
   - `debug`: `issue.md` + append-only `notes/*.md` (`Type` in `repro`, `hypothesis`, `fix`, `verified`, `wontfix`).
   - `survey`: `topic.md` + append-only `notes/*.md` (`Type` in `search`, `screen`, `extract`, `complete`).

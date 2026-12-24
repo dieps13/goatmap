@@ -12,7 +12,7 @@
   - `log_tracks`: log-driven tracks using `issue.md` or `topic.md` + append-only `notes/*.md` (default `prod`: `["debug"]`; default `lab`: `["survey"]`).
   - `lab_tracks`: subset of `plan_tracks` using hypothesis/experiment outcome semantics (default `lab`: `["lab"]`).
 - **Plan-driven tracks (`build`, `deliver`):** Immutable `plan.md` (optional `Depends-On:`) and append-only `runs/*.md` (`Plan-SHA`, `Result` in `pass`/`fail`/`partial`, `Actor`, optional `Commit`).
-- **Lab tracks (`lab`):** Immutable `plan.md` (optional `Depends-On:`) and append-only `runs/*.md` accepting `Result` in `confirmed`, `disproved`, or `inconclusive` (plus `Plan-SHA`, `Actor`, optional `Commit`). Both `confirmed` and `disproved` close as `DONE` when backed by recorded evidence/commit so verified dead ends are preserved and not repeated.
+- **Lab tracks (`lab`):** Immutable `plan.md` (optional `Depends-On:`) and append-only `runs/*.md` accepting `Outcome` (or `Result`) in `confirmed`, `disproved`, or `inconclusive` (plus `Plan-SHA`, `Actor`, optional `Commit`). Both `confirmed` and `disproved` close as `DONE` when backed by recorded evidence/commit so verified dead ends are preserved and not repeated.
 - **Log-driven tracks (`debug`, `survey`):**
   - `debug`: `issue.md` + append-only `notes/*.md` (`Type` in `repro`, `hypothesis`, `fix`, `verified`, `wontfix`; optional `Commit`, `Actor`).
   - `survey`: `topic.md` (queries, sources, inclusion/exclusion criteria) + append-only `notes/*.md` (`Type` in `search`, `screen`, `extract`, `complete`; optional `Commit`, `Actor`).
@@ -20,7 +20,7 @@
 
 Derived states:
 
-- Plan-driven (`build`, `deliver`, `lab`): `READY`, `BLOCKED` (waiting on `Depends-On`), `IN_PROGRESS`, `STALE` (`Plan-SHA` mismatch), `DONE` (`Result: pass` or lab `confirmed`/`disproved` with existing git commit), `ERROR` (missing `plan.md`, `Status:` line, cycle, unknown `Depends-On`, or invalid `Result`).
+- Plan-driven (`build`, `deliver`, `lab`): `READY`, `BLOCKED` (waiting on `Depends-On`), `IN_PROGRESS`, `STALE` (`Plan-SHA` mismatch), `DONE` (`Result: pass` with existing git commit, or lab `Outcome: confirmed`/`disproved` with valid or omitted commit), `ERROR` (missing `plan.md`, `Status:` line, cycle, unknown `Depends-On`, or invalid `Outcome` or `Result`).
 - Log-driven (`debug`, `survey`): `OPEN`, `INVESTIGATING`, `DONE` (`wontfix`, `verified`, or `complete` with valid/omitted commit), `ERROR` (missing `issue.md`/`topic.md`, `Status:` line, or invalid `Type`).
 
 `vibe status` is strictly read-only: it reports active `profile`, `mode`, and `reviewer`, checks `config`, `core-docs`, `hooks`, `tmp-guard` (`prune=False`), `works`, and git summary (branch, dirty count, recent commits). By default it hides `DONE` items (`--all` shows all). `--map` attaches a compact deterministic codebase symbol map.

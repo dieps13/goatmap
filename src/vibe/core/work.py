@@ -245,25 +245,27 @@ def _evaluate_plan_run(
             f"Plan-SHA mismatch ({rec_sha or 'missing'} != {plan_sha})",
         )
 
-    if is_lab and outcome:
-        if outcome not in _VALID_LAB_OUTCOMES:
+    lab_outcome = outcome or (result if result in _VALID_LAB_OUTCOMES else "")
+    if is_lab and lab_outcome:
+        if lab_outcome not in _VALID_LAB_OUTCOMES:
             return (
                 "ERROR",
-                f"invalid Outcome '{outcome}' in {latest_name}",
+                f"invalid Outcome '{lab_outcome}' in {latest_name}",
             )
-        if outcome in {"confirmed", "disproved"}:
+        if lab_outcome in {"confirmed", "disproved"}:
             if commit.lower() not in _EMPTY_MARKERS:
                 if has_git and commit_exists(safe_root, commit):
                     return (
                         "DONE",
-                        f"plan={plan_sha}, outcome={outcome}, commit={commit[:7]}, actor={actor}",
+                        f"plan={plan_sha}, outcome={lab_outcome}, "
+                        f"commit={commit[:7]}, actor={actor}",
                     )
                 return (
                     "IN_PROGRESS",
                     f"commit '{commit}' not found in git",
                 )
-            return ("DONE", f"plan={plan_sha}, outcome={outcome}, actor={actor}")
-        return ("IN_PROGRESS", f"outcome={outcome}, actor={actor}")
+            return ("DONE", f"plan={plan_sha}, outcome={lab_outcome}, actor={actor}")
+        return ("IN_PROGRESS", f"outcome={lab_outcome}, actor={actor}")
 
     if result not in _VALID_RESULTS:
         label = "Outcome or Result" if is_lab else "Result"

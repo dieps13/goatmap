@@ -418,3 +418,67 @@ def test_cross_track_cycle_and_ambiguous_dep(tmp_path: Path) -> None:
     assert by_key[("ops", "waiter")].status == "ERROR"
     assert "ambiguous" in by_key[("ops", "waiter")].detail.lower()
     assert lab_cfg.plan_tracks == ("lab", "deliver")
+
+
+def test_lab_result_fallback_and_non_lab_rejection(tmp_path: Path) -> None:
+    lab_cfg = WorksConfig(
+        plan_tracks=("lab", "deliver"),
+        log_tracks=(),
+        lab_tracks=("lab",),
+    )
+
+    c_sha = _write_plan(tmp_path, "lab", "01-res-confirmed", "# C\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "01-res-confirmed",
+        "01.md",
+        f"Plan-SHA: {c_sha}\nActor: dev\nResult: confirmed\n",
+    )
+
+    d_sha = _write_plan(tmp_path, "lab", "02-res-disproved", "# D\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "02-res-disproved",
+        "01.md",
+        f"Plan-SHA: {d_sha}\nActor: dev\nResult: disproved\n",
+    )
+
+    i_sha = _write_plan(tmp_path, "lab", "03-res-inconclusive", "# I\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "03-res-inconclusive",
+        "01.md",
+        f"Plan-SHA: {i_sha}\nActor: dev\nResult: inconclusive\n",
+    )
+
+    b_sha = _write_plan(tmp_path, "lab", "04-bad-explicit-outcome", "# B\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "04-bad-explicit-outcome",
+        "01.md",
+        f"Plan-SHA: {b_sha}\nActor: dev\nOutcome: maybe\nResult: confirmed\n",
+    )
+
+    nl_sha = _write_plan(tmp_path, "deliver", "01-non-lab-confirmed", "# NL\n")
+    _write_track_run(
+        tmp_path,
+        "deliver",
+        "01-non-lab-confirmed",
+        "01.md",
+        f"Plan-SHA: {nl_sha}\nActor: dev\nResult: confirmed\n",
+    )
+
+    by_key = {(item.track, item.work_id): item for item in inspect_works(tmp_path, lab_cfg)}
+    assert by_key[("lab", "01-res-confirmed")].status == "DONE"
+    assert "outcome=confirmed" in by_key[("lab", "01-res-confirmed")].detail
+    assert by_key[("lab", "02-res-disproved")].status == "DONE"
+    assert "outcome=disproved" in by_key[("lab", "02-res-disproved")].detail
+    assert by_key[("lab", "03-res-inconclusive")].status == "IN_PROGRESS"
+    assert "outcome=inconclusive" in by_key[("lab", "03-res-inconclusive")].detail
+    assert by_key[("lab", "04-bad-explicit-outcome")].status == "ERROR"
+    assert "invalid Outcome 'maybe'" in by_key[("lab", "04-bad-explicit-outcome")].detail
+    assert by_key[("deliver", "01-non-lab-confirmed")].status == "ERROR"
