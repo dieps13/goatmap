@@ -63,14 +63,14 @@ _LAB_ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "RULES": frozenset({"TERMS", "STDS"}),
     "TERMS": frozenset(),
     "STDS": frozenset(),
-    "DESIGN": frozenset({"DESIGN", "ADR", "LIT_SURVEY", "STDS"}),
+    "PROTOCOL": frozenset({"PROTOCOL", "ADR", "LIT_SURVEY", "LIT_PAPER", "STDS"}),
     "ADR": frozenset({"ADR", "LIT_SURVEY", "LIT_PAPER", "RFC_PROMOTED"}),
-    "LIT_SURVEY": frozenset({"LIT_PAPER"}),
+    "LIT_SURVEY": frozenset({"LIT_SURVEY", "LIT_PAPER"}),
     "LIT_PAPER": frozenset(),
     "RFC_PROMOTED": frozenset(),
     "RFC_REJECTED": frozenset(),
     "RFC_OPEN": frozenset(),
-    "WORKS": frozenset({"DESIGN", "ADR", "LIT_SURVEY", "LIT_PAPER", "STDS"}),
+    "WORKS": frozenset({"PROTOCOL", "ADR", "LIT_SURVEY", "LIT_PAPER", "STDS"}),
     "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
 }
 _LAB_LEAF_CATEGORIES = _LEAF_CATEGORIES | frozenset({"LIT_PAPER"})
@@ -367,8 +367,8 @@ def _categorize_path(rel: str, profile: ProfileName = "prod") -> str:
     if norm == "vibe/docs/stds" or norm.startswith("vibe/docs/stds/"):
         return "STDS"
     if profile == "lab":
-        if norm == "vibe/docs/design" or norm.startswith("vibe/docs/design/"):
-            return "DESIGN"
+        if norm == "vibe/docs/protocol" or norm.startswith("vibe/docs/protocol/"):
+            return "PROTOCOL"
         if norm == "vibe/docs/lit/surveys" or norm.startswith("vibe/docs/lit/surveys/"):
             return "LIT_SURVEY"
         if norm == "vibe/docs/lit/papers" or norm.startswith("vibe/docs/lit/papers/"):
@@ -657,19 +657,6 @@ def _check_doc_hygiene(
                 )
             )
     if profile == "lab":
-        if rel.startswith("vibe/docs/design/"):
-            if "Hypotheses & Kill Criteria" not in h2_titles:
-                findings.append(
-                    Finding(
-                        path=rel,
-                        line=None,
-                        rule="design-missing-section",
-                        message=(
-                            "Design doc is missing required section: ## Hypotheses & Kill Criteria"
-                        ),
-                        fix="Add a '## Hypotheses & Kill Criteria' heading to the design doc",
-                    )
-                )
         if rel.startswith("vibe/docs/lit/papers/"):
             if "Key Numbers & Claims" not in h2_titles:
                 findings.append(
@@ -683,6 +670,14 @@ def _check_doc_hygiene(
                         fix="Add a '## Key Numbers & Claims' heading to the paper summary",
                     )
                 )
+
+
+def _protocol_group_key(rel: str) -> str:
+    """Return the protocol group directory key for a file under vibe/docs/protocol/."""
+    parts = PurePosixPath(rel).parts
+    if len(parts) == 4:
+        return "vibe/docs/protocol"
+    return f"vibe/docs/protocol/{parts[3]}"
 
 
 def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
@@ -717,6 +712,7 @@ def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
 
         findings: list[Finding] = []
         graph: dict[str, list[tuple[str, int]]] = {}
+        protocol_groups: dict[str, bool] = {}
 
         for rel in sorted(docs):
             non_fenced = stripped_by_rel[rel]
@@ -845,6 +841,29 @@ def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
 
             graph[rel] = edges
             _check_doc_hygiene(rel, non_fenced, config.profile, findings)
+            if config.profile == "lab" and rel.startswith("vibe/docs/protocol/"):
+                group_key = _protocol_group_key(rel)
+                has_required = "Hypotheses & Kill Criteria" in _extract_h2_titles(non_fenced)
+                protocol_groups[group_key] = protocol_groups.get(group_key, False) or has_required
+
+        if config.profile == "lab":
+            for group_key, has_required in sorted(protocol_groups.items()):
+                if not has_required:
+                    findings.append(
+                        Finding(
+                            path=group_key,
+                            line=None,
+                            rule="protocol-missing-section",
+                            message=(
+                                "Protocol folder is missing required section: "
+                                "## Hypotheses & Kill Criteria"
+                            ),
+                            fix=(
+                                "Add a '## Hypotheses & Kill Criteria' heading "
+                                "(for example in hypotheses.md) under this protocol folder"
+                            ),
+                        )
+                    )
 
         if config.dag.enforce:
             findings.extend(_detect_cycles(graph))

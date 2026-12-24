@@ -8,10 +8,10 @@ Shared vocabulary for humans and agents. Backticks mark paths intentionally to k
 | :--- | :--- | :--- | :--- | :--- |
 | Router | `AGENTS.md` | Tracked | Rarely edited | Static entry map for agents. |
 | Rules | `vibe/RULES.md` | Tracked | Protected | Always-on research laws and invariants. |
-| Process | `vibe/PROCESS.md` | Tracked | Rare | Survey-design-lab-deliver lifecycle. |
+| Process | `vibe/PROCESS.md` | Tracked | Rare | Survey-protocol-lab-deliver lifecycle. |
 | Terms | `vibe/TERMS.md` | Tracked | Rare | Shared vocabulary (zero links out). |
 | Standard | `vibe/docs/stds/<topic>.md` | Tracked | Updated as needed | On-demand playbook (zero links out). |
-| Design Doc | `vibe/docs/design/<slug>.md` | Tracked | Contract | Questions, hypotheses, kill criteria, metrics. |
+| Protocol | `vibe/docs/protocol/` | Tracked | Contract | Problem statement, RQs, hypotheses, kill criteria, methodology. |
 | Paper Note | `vibe/docs/lit/papers/<citekey>.md` | Tracked | Append/refine | Structured notes for one paper. |
 | Survey | `vibe/docs/lit/surveys/<slug>.md` | Tracked | Updated | Comparison matrix and research gaps. |
 | Bibliography | `vibe/refs/sources.bib` | Tracked | Append/refine | Canonical BibTeX citekeys. |
@@ -43,6 +43,6 @@ Never write `Status:` manually inside `plan.md` or `issue.md`; `vibe status` der
 
 - **`data/raw/` vs `data/processed/`:** `raw/` is immutable input; `processed/` holds reproducible derived outputs.
 - **`src/` vs `labs/`:** `src/` holds reusable library code; `labs/` holds one-way experiment drivers importing `src/`.
-- **Design Doc vs Lab `plan.md`:** Design doc states hypotheses and methodology; `plan.md` tracks one experiment batch.
+- **Protocol vs Lab `plan.md`:** `vibe/docs/protocol/` (`problem-statement.md`, `research-questions.md`, `hypotheses.md`, `methodology.md`) states hypotheses and methodology; `plan.md` tracks one experiment batch.
 - **`vibe/refs/sources.bib` vs `vibe/refs/pdfs/`:** `sources.bib` is tracked metadata; `pdfs/` is gitignored local storage.
 - **`vibe/works/` vs `vibe/tmp/`:** `works/` is tracked append-only history; `tmp/` is gitignored CLI scratch space.

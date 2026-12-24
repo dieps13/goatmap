@@ -57,7 +57,7 @@ Cả hai hồ sơ dùng chung `README.md`, `AGENTS.md`, `.githooks/pre-commit`, 
 prod (mặc định):                    lab (nghiên cứu & R&D):
 vibe/                               vibe/
 |-- docs/                           |-- docs/
-|   |-- specs/                      |   |-- design/
+|   |-- specs/                      |   |-- protocol/
 |   |   |-- releases/               |   `-- lit/
 |   |   `-- features/               |       |-- surveys/
 |   |-- stds/ adrs/ rfcs/           |       `-- papers/    # ghi chú lá

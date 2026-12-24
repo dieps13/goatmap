@@ -70,7 +70,7 @@ full = [
 
 | Check ID | Runs In `--fast` | Runs In Full | Purpose |
 | :--- | :---: | :---: | :--- |
-| `markdown-dag` | Yes | Yes | Validates relative `.md` links, anchors, unclosed fences, `prod`/`lab` one-way DAG maps, DFS cycle detection, budgets, RFC no-`Status:`, ADR `## Decision`, feature spec `## Acceptance Criteria`, `design-missing-section`, `lit-missing-section`, and `dag-refs-pdf-link` (excludes `vibe/tmp/` and `vibe/refs/pdfs/`) |
+| `markdown-dag` | Yes | Yes | Validates relative `.md` links, anchors, unclosed fences, `prod`/`lab` one-way DAG maps, DFS cycle detection, budgets, RFC no-`Status:`, ADR `## Decision`, feature spec `## Acceptance Criteria`, `protocol-missing-section` (per protocol folder), `lit-missing-section`, and `dag-refs-pdf-link` (excludes `vibe/tmp/` and `vibe/refs/pdfs/`) |
 | `tmp-guard` | Yes | Yes | Enforces strict `vibe/tmp/logs/*.log` and `vibe/tmp/cache/*.json` whitelist, flags foreign files/dirs/hardlinks (`tmp-foreign-file`), and prunes expired whitelisted files older than `tmp.ttl_days` |
 | `safety` | Yes | Yes | Scans tracked, non-ignored, and `vibe/` files (excluding `vibe/tmp/`; skipping full-body scan of `vibe/refs/pdfs/` while probing header prefix) for sensitive filenames, secret patterns, and hidden/bidi Unicode without echoing secret values |
 | `protected-files` | Yes | Yes | Fails on git `M`, `D`, `R`, or `T` changes matching `protected.files` unless `--allow-protected` or `VIBE_ALLOW_PROTECTED=1` is set |
@@ -82,8 +82,8 @@ Shared edges (`README`, `AGENTS`, `PROCESS`, `RULES`, `TERMS`, `STDS`, `RFC_OPEN
 
 | Source Category | Path | Allowed Targets |
 | :--- | :--- | :--- |
-| `WORKS` | `vibe/works/` | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`, same work item |
-| `DESIGN` | `vibe/docs/design/` | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` |
+| `WORKS` | `vibe/works/` | `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`, same work item |
+| `PROTOCOL` | `vibe/docs/protocol/` | `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` |
 | `ADR` | `vibe/docs/adrs/` | `ADR` (older or same-day acyclic), `LIT_SURVEY`, `LIT_PAPER`, `RFC_PROMOTED` |
 | `LIT_SURVEY` | `vibe/docs/lit/surveys/` | `LIT_SURVEY`, `LIT_PAPER` |
 | `LIT_PAPER` | `vibe/docs/lit/papers/` | None (leaf) |

@@ -73,7 +73,7 @@ LAB_LOCAL_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("vibe/docs/stds/testing.md", "stds_testing.md.tmpl"),
     TemplateSpec("vibe/docs/stds/citations.md", "stds_citations.md.tmpl"),
     TemplateSpec("vibe/docs/stds/experiments.md", "stds_experiments.md.tmpl"),
-    TemplateSpec("vibe/docs/design/_template.md", "design_template.md.tmpl"),
+    TemplateSpec("vibe/docs/protocol/_template.md", "protocol_template.md.tmpl"),
     TemplateSpec("vibe/docs/lit/papers/_template.md", "lit_paper_template.md.tmpl"),
     TemplateSpec("vibe/docs/lit/surveys/_template.md", "lit_survey_template.md.tmpl"),
     TemplateSpec("vibe/docs/adrs/_template.md", "adrs_template.md.tmpl"),

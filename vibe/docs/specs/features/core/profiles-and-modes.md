@@ -1,6 +1,6 @@
 # Feature Spec: Profiles and Control Modes
 
-- **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md)
+- **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Protocol Folder and Group Validation](../../../adrs/2026-12-24-v0-3-lab-protocol-folder.md)
 - **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
 
 ## Contract
@@ -20,7 +20,7 @@ Allowed values: `"prod"` (default), `"lab"`.
 
 - **`prod`:** Software delivery layout with `vibe/docs/specs/{releases,features/core}/` and `vibe/works/{build,debug}/`.
 - **`lab`:** Academic research and applied R&D layout with:
-  - `vibe/docs/design/` for experiment/system designs.
+  - `vibe/docs/protocol/` for study/experiment protocols (either a single `<slug>.md` file, modular full-name files such as `problem-statement.md`, `research-questions.md`, `hypotheses.md`, and `methodology.md`, or per-study subfolders `vibe/docs/protocol/<study>/`).
   - `vibe/docs/lit/surveys/` for synthesis matrices comparing papers.
   - `vibe/docs/lit/papers/` for atomic leaf paper notes (`<citekey>.md`, zero outbound links, `<= 80` lines recommended).
   - `vibe/refs/sources.bib` (tracked single-source BibTeX registry) and `vibe/refs/pdfs/` (gitignored full-text PDFs named `<citekey>.pdf`).
@@ -34,7 +34,7 @@ Allowed values: `"cruise"`, `"guided"` (default), `"strict"`.
 
 - **`cruise`:** Zero mid-flight approval gates; agent chooses design, builds, verifies, and reports gaps. Keeps the non-negotiable safety floor (`safety`, `tmp-guard`, no destructive git commands, no faked green results) and defaults to human-approved commits (no automatic `git commit`).
 - **`guided`:** 2-Gate Batch Autonomy (Gate 1 batch alignment -> autonomous parallel waves -> Gate 2 review and commit approval).
-- **`strict`:** Tight governance locks, expanded `[protected].files` (including `vibe/PROCESS.md` and approved specs/design), and explicit verification evidence required before closeout.
+- **`strict`:** Tight governance locks, expanded `[protected].files` (including `vibe/PROCESS.md` and approved specs/protocol), and explicit verification evidence required before closeout.
 
 ### Reviewers (`reviewer`)
 

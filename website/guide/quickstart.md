@@ -57,7 +57,7 @@ Both profiles share `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `vibe/{.gi
 prod (default):                     lab (research & R&D):
 vibe/                               vibe/
 |-- docs/                           |-- docs/
-|   |-- specs/                      |   |-- design/
+|   |-- specs/                      |   |-- protocol/
 |   |   |-- releases/               |   `-- lit/
 |   |   `-- features/               |       |-- surveys/
 |   |-- stds/ adrs/ rfcs/           |       `-- papers/    # leaf notes

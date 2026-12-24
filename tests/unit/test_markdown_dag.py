@@ -290,6 +290,11 @@ def _seed_valid_lab_tree(root: Path) -> None:
     )
     _write(
         root,
+        "vibe/docs/lit/surveys/overview.md",
+        "# Overview Survey\n\n[baseline](baseline.md)\n",
+    )
+    _write(
+        root,
         "vibe/docs/adrs/2026-12-10-model.md",
         "# Model ADR\n\n## Decision\nUse transformer.\n\n"
         "[survey](../lit/surveys/baseline.md) "
@@ -298,16 +303,34 @@ def _seed_valid_lab_tree(root: Path) -> None:
     )
     _write(
         root,
-        "vibe/docs/design/arch.md",
-        "# Design\n\n## Hypotheses & Kill Criteria\nKill if acc < 0.8.\n\n"
+        "vibe/docs/protocol/problem-statement.md",
+        "# Problem Statement\n\nMeasure generalization.\n",
+    )
+    _write(
+        root,
+        "vibe/docs/protocol/hypotheses.md",
+        "# Hypotheses\n\n## Hypotheses & Kill Criteria\nKill if acc < 0.8.\n",
+    )
+    _write(
+        root,
+        "vibe/docs/protocol/research-questions.md",
+        "# Research Questions\n\n"
+        "[problem](problem-statement.md) [hypotheses](hypotheses.md)\n",
+    )
+    _write(
+        root,
+        "vibe/docs/protocol/methodology.md",
+        "# Methodology\n\n"
+        "[rqs](research-questions.md) "
         "[adr](../adrs/2026-12-10-model.md) "
-        "[survey](../lit/surveys/baseline.md) "
+        "[survey](../lit/surveys/overview.md) "
+        "[paper](../lit/papers/smith2025.md) "
         "[std](../stds/methods.md)\n",
     )
     _write(
         root,
         "vibe/works/lab/01-exp/plan.md",
-        "# Exp\n\n[design](../../../docs/design/arch.md) "
+        "# Exp\n\n[protocol](../../../docs/protocol/methodology.md) "
         "[adr](../../../docs/adrs/2026-12-10-model.md) "
         "[survey](../../../docs/lit/surveys/baseline.md) "
         "[paper](../../../docs/lit/papers/smith2025.md) "
@@ -316,7 +339,7 @@ def _seed_valid_lab_tree(root: Path) -> None:
     )
     _write(root, "vibe/works/lab/01-exp/runs/01.md", "# Run\n")
     # Templates and vibe/refs/pdfs/ markdown are skipped.
-    _write(root, "vibe/docs/design/_template.md", "# Template\n")
+    _write(root, "vibe/docs/protocol/_template.md", "# Template\n")
     _write(root, "vibe/docs/lit/papers/_template.md", "# Template\n")
     _write(root, "vibe/refs/pdfs/notes.md", "# Ignored\n[broken](missing.md)\n")
 
@@ -337,24 +360,33 @@ def test_markdown_dag_lab_profile_rules_and_refs_pdf_link(tmp_path: Path) -> Non
         "vibe/docs/lit/papers/bad-leaf.md",
         "# Bad\n\n## Key Numbers & Claims\n1.\n[other](smith2025.md)\n",
     )
-    # Missing required lab sections
-    _write(tmp_path, "vibe/docs/design/no-sec.md", "# Design\n\n## Goal\nNone.\n")
+    # Missing required lab sections (subfolder protocol group and paper note)
+    _write(
+        tmp_path,
+        "vibe/docs/protocol/missing-hyp/problem-statement.md",
+        "# Problem\n\nNone.\n",
+    )
+    _write(
+        tmp_path,
+        "vibe/docs/protocol/missing-hyp/methodology.md",
+        "# Methodology\n\nNone.\n",
+    )
     _write(tmp_path, "vibe/docs/lit/papers/no-sec.md", "# Paper\n\n## Summary\nNone.\n")
     # Forbidden lab edges
     _write(
         tmp_path,
-        "vibe/docs/design/bad-edge.md",
-        "# D\n\n## Hypotheses & Kill Criteria\nX.\n[p](../lit/papers/smith2025.md)\n",
+        "vibe/docs/protocol/bad-edge.md",
+        "# P\n\n## Hypotheses & Kill Criteria\nX.\n[rfc](../rfcs/promoted/2026-12-01-idea.md)\n",
     )
     _write(
         tmp_path,
         "vibe/docs/adrs/2026-12-11-bad.md",
-        "# A\n\n## Decision\nX.\n[d](../design/arch.md)\n",
+        "# A\n\n## Decision\nX.\n[p](../protocol/methodology.md)\n",
     )
     _write(
         tmp_path,
         "vibe/docs/lit/surveys/bad.md",
-        "# S\n\n[d](../../design/arch.md)\n",
+        "# S\n\n[p](../../protocol/methodology.md)\n",
     )
     # Direct link into vibe/refs/pdfs/
     _write(
@@ -373,9 +405,9 @@ def test_markdown_dag_lab_profile_rules_and_refs_pdf_link(tmp_path: Path) -> Non
     assert lab_result.status == "fail"
     rules_by_path = {(f.path, f.rule) for f in lab_result.findings}
     assert ("vibe/docs/lit/papers/bad-leaf.md", "dag-forbidden-link") in rules_by_path
-    assert ("vibe/docs/design/no-sec.md", "design-missing-section") in rules_by_path
+    assert ("vibe/docs/protocol/missing-hyp", "protocol-missing-section") in rules_by_path
     assert ("vibe/docs/lit/papers/no-sec.md", "lit-missing-section") in rules_by_path
-    assert ("vibe/docs/design/bad-edge.md", "dag-forbidden-link") in rules_by_path
+    assert ("vibe/docs/protocol/bad-edge.md", "dag-forbidden-link") in rules_by_path
     assert ("vibe/docs/adrs/2026-12-11-bad.md", "dag-forbidden-link") in rules_by_path
     assert ("vibe/docs/lit/surveys/bad.md", "dag-forbidden-link") in rules_by_path
     assert ("vibe/docs/lit/surveys/pdf-link.md", "dag-refs-pdf-link") in rules_by_path
@@ -385,5 +417,49 @@ def test_markdown_dag_lab_profile_rules_and_refs_pdf_link(tmp_path: Path) -> Non
     prod_result = run_markdown_dag(tmp_path, _cfg(profile="prod"))
     prod_rules = {(f.path, f.rule) for f in prod_result.findings}
     assert ("vibe/docs/lit/surveys/pdf-link.md", "dag-refs-pdf-link") in prod_rules
-    assert ("vibe/docs/design/no-sec.md", "design-missing-section") not in prod_rules
+    assert ("vibe/docs/protocol/missing-hyp", "protocol-missing-section") not in prod_rules
     assert ("vibe/docs/lit/papers/no-sec.md", "lit-missing-section") not in prod_rules
+
+
+def test_markdown_dag_lab_protocol_groups_and_cycles(tmp_path: Path) -> None:
+    _init_git(tmp_path)
+    # Root protocol files missing Hypotheses & Kill Criteria fail on vibe/docs/protocol.
+    _write(tmp_path, "vibe/docs/protocol/problem-statement.md", "# Problem\n")
+    _write(tmp_path, "vibe/docs/protocol/methodology.md", "# Methodology\n")
+    root_missing = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    assert root_missing.status == "fail"
+    assert ("vibe/docs/protocol", "protocol-missing-section") in {
+        (f.path, f.rule) for f in root_missing.findings
+    }
+
+    # Multi-study subfolders are validated independently.
+    _write(
+        tmp_path,
+        "vibe/docs/protocol/hypotheses.md",
+        "# H\n\n## Hypotheses & Kill Criteria\nH1\n",
+    )
+    _write(tmp_path, "vibe/docs/protocol/study-a/problem-statement.md", "# A\n")
+    _write(
+        tmp_path,
+        "vibe/docs/protocol/study-a/hypotheses.md",
+        "# A H\n\n## Hypotheses & Kill Criteria\nH1\n",
+    )
+    _write(tmp_path, "vibe/docs/protocol/study-b/problem-statement.md", "# B\n")
+    _write(tmp_path, "vibe/docs/protocol/study-b/methodology.md", "# B Method\n")
+    multi_result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    assert multi_result.status == "fail"
+    multi_rules = {(f.path, f.rule) for f in multi_result.findings}
+    assert ("vibe/docs/protocol/study-b", "protocol-missing-section") in multi_rules
+    assert ("vibe/docs/protocol/study-a", "protocol-missing-section") not in multi_rules
+    assert ("vibe/docs/protocol", "protocol-missing-section") not in multi_rules
+
+    # Directed cycles inside PROTOCOL and LIT_SURVEY are rejected.
+    _write(tmp_path, "vibe/docs/protocol/a.md", "# A\n\n[b](b.md)\n")
+    _write(tmp_path, "vibe/docs/protocol/b.md", "# B\n\n[a](a.md)\n")
+    _write(tmp_path, "vibe/docs/lit/surveys/s1.md", "# S1\n\n[s2](s2.md)\n")
+    _write(tmp_path, "vibe/docs/lit/surveys/s2.md", "# S2\n\n[s1](s1.md)\n")
+    cycle_result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    assert cycle_result.status == "fail"
+    cycle_paths = {f.path for f in cycle_result.findings if f.rule == "dag-cycle"}
+    assert cycle_paths & {"vibe/docs/protocol/a.md", "vibe/docs/protocol/b.md"}
+    assert cycle_paths & {"vibe/docs/lit/surveys/s1.md", "vibe/docs/lit/surveys/s2.md"}

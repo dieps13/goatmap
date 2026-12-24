@@ -1,6 +1,6 @@
 # Feature Spec: Markdown DAG (`markdown-dag`)
 
-- **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md)
+- **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Protocol Folder and Group Validation](../../../adrs/2026-12-24-v0-3-lab-protocol-folder.md)
 - **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
 
 ## Contract
@@ -21,8 +21,8 @@
   - `ADR` -> older or same-day acyclic `ADR`, `RFC_PROMOTED`.
   - `WORKS` -> `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS` (plus same work-item links).
 - **`lab` DAG map:**
-  - `WORKS` -> `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` (plus same work-item links).
-  - `DESIGN` (`vibe/docs/design/`) -> `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`.
+  - `WORKS` -> `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` (plus same work-item links).
+  - `PROTOCOL` (`vibe/docs/protocol/`) -> `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`.
   - `ADR` -> older or same-day acyclic `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `RFC_PROMOTED`.
   - `LIT_SURVEY` (`vibe/docs/lit/surveys/`) -> `LIT_SURVEY`, `LIT_PAPER`.
   - `LIT_PAPER` (`vibe/docs/lit/papers/`) -> leaf (zero outbound links; cite whitepapers via inline backtick citekeys matching `vibe/refs/sources.bib`).
@@ -33,7 +33,7 @@
   - `vibe/docs/rfcs/`: forbid `- **Status:**` metadata lines.
   - `vibe/docs/adrs/`: require `## Decision`.
   - `vibe/docs/specs/features/` (`prod`): require `## Acceptance Criteria`.
-  - `vibe/docs/design/` (`lab`): require required design sections (`design-missing-section`).
+  - `vibe/docs/protocol/` (`lab`): require `## Hypotheses & Kill Criteria` in at least one non-template Markdown file per protocol group (`vibe/docs/protocol` for root files and each `vibe/docs/protocol/<study>` subfolder), reporting `protocol-missing-section` on the missing group path.
   - `vibe/docs/lit/` (`lab`): require required paper/survey sections (`lit-missing-section`).
   - Skip link/hygiene checks on template files whose basename starts with `_` (still check unclosed fences).
 
@@ -41,5 +41,5 @@
 
 - Valid `prod` and `lab` Markdown DAG trees pass with exit `0`, including same-day acyclic ADR links and `--local` excluded `vibe/` docs.
 - `vibe/refs/pdfs/` is excluded from `markdown-dag` scanning, and relative links targeting `vibe/refs/pdfs/` fail with `dag-refs-pdf-link` (exit `1`).
-- Broken links, missing anchors, unclosed fences, forbidden upward/leaf/open-RFC/works links, directed cycles, budget overruns, RFC status lines, missing ADR `## Decision`, missing spec `## Acceptance Criteria`, `design-missing-section`, and `lit-missing-section` fail with exit `1`.
+- Broken links, missing anchors, unclosed fences, forbidden upward/leaf/open-RFC/works links, directed cycles, budget overruns, RFC status lines, missing ADR `## Decision`, missing spec `## Acceptance Criteria`, `protocol-missing-section`, and `lit-missing-section` fail with exit `1`.
 - Symlink/reparse, git, safety, or config errors return exit `2`.

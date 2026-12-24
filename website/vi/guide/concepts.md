@@ -15,7 +15,7 @@ Vibe (`0.3.0`) kết hợp **Markdown Context OS linh hoạt 2 trục** dưới 
 
 - **`prod` (mặc định):** Giao phần mềm với `vibe/docs/specs/{releases,features}/` và `vibe/works/{build,debug}/`.
 - **`lab`:** Nghiên cứu học thuật và R&D ứng dụng gồm:
-  - `vibe/docs/design/` cho thiết kế thí nghiệm và hệ thống.
+  - `vibe/docs/protocol/` cho protocol nghiên cứu và thí nghiệm (1 file `<slug>.md`, tách nhiều file đầy đủ tên như `problem-statement.md`, `research-questions.md`, `hypotheses.md`, `methodology.md`, hoặc chia thư mục con theo từng đề tài `vibe/docs/protocol/<study>/`).
   - `vibe/docs/lit/surveys/` cho bảng tổng hợp so sánh các bài báo.
   - `vibe/docs/lit/papers/` cho ghi chú nguyên tử dạng lá (`<citekey>.md`, không link ra ngoài, khuyến nghị `<= 80` dòng).
   - `vibe/refs/sources.bib` (registry BibTeX nguồn duy nhất, tracked) và `vibe/refs/pdfs/<citekey>.pdf` (PDF toàn văn, gitignore).
@@ -38,7 +38,7 @@ Khi repo `lab` trưởng thành sang giai đoạn duy trì sản phẩm ổn đ�
 | :--- | :--- | :--- |
 | `mode` | `cruise` | Không có cổng duyệt giữa chừng. Giữ safety floor bắt buộc (`safety`, `tmp-guard`, cấm git phá hủy, cấm giả pass) và mặc định vẫn cần người duyệt commit (không auto-commit). |
 | `mode` | `guided` (mặc định) | Tự chủ theo đợt 2 cổng: Cổng 1 thống nhất theo đợt, thực thi song song tự chủ tới xanh, Cổng 2 rà soát cuối và duyệt commit. |
-| `mode` | `strict` | Khóa chặt quản trị, mở rộng `[protected].files` (thêm `vibe/PROCESS.md` và specs/design đã duyệt), yêu cầu bằng chứng kiểm chứng rõ ràng trước khi đóng. |
+| `mode` | `strict` | Khóa chặt quản trị, mở rộng `[protected].files` (thêm `vibe/PROCESS.md` và specs/protocol đã duyệt), yêu cầu bằng chứng kiểm chứng rõ ràng trước khi đóng. |
 | `reviewer` | `human` | Con người trực tiếp rà soát đầu ra. |
 | `reviewer` | `agent` (mặc định trong `cruise`) | Verifier agent độc lập với context mới kiểm tra hợp đồng, diff, caller và kết quả tool tươi trước khi bàn giao. |
 | `reviewer` | `both` (mặc định trong `guided`/`strict`) | Verifier agent kiểm tra kỹ thuật và an toàn trước; con người duyệt định hướng, mức phù hợp hoặc kết luận nghiên cứu. |
@@ -79,8 +79,8 @@ Quy tắc dùng chung cho cả hai hồ sơ:
 | `prod` | `SPEC_FEATURE` (`vibe/docs/specs/features/`) | `SPEC_FEATURE`, `ADR`, `STDS` |
 | `prod` | `ADR` (`vibe/docs/adrs/`) | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `RFC_PROMOTED` |
 | `prod` | `WORKS` (`vibe/works/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS`, cùng work item |
-| `lab` | `WORKS` (`vibe/works/`) | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`, cùng work item |
-| `lab` | `DESIGN` (`vibe/docs/design/`) | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` |
+| `lab` | `WORKS` (`vibe/works/`) | `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`, cùng work item |
+| `lab` | `PROTOCOL` (`vibe/docs/protocol/`) | `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` |
 | `lab` | `ADR` (`vibe/docs/adrs/`) | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `LIT_SURVEY`, `LIT_PAPER`, `RFC_PROMOTED` |
 | `lab` | `LIT_SURVEY` (`vibe/docs/lit/surveys/`) | `LIT_SURVEY`, `LIT_PAPER` |
 | `lab` | `LIT_PAPER` (`vibe/docs/lit/papers/`) | Không (lá; trích dẫn bài báo bằng backtick citekey) |

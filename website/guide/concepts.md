@@ -15,7 +15,7 @@ Vibe (`0.3.0`) pairs a **2-Axis Composable Markdown Context OS** under `vibe/` w
 
 - **`prod` (default):** Software delivery with `vibe/docs/specs/{releases,features}/` and `vibe/works/{build,debug}/`.
 - **`lab`:** Academic research and applied R&D with:
-  - `vibe/docs/design/` for experiment and system designs.
+  - `vibe/docs/protocol/` for study/experiment protocols (single `<slug>.md`, modular files such as `problem-statement.md`, `research-questions.md`, `hypotheses.md`, and `methodology.md`, or per-study subfolders `vibe/docs/protocol/<study>/`).
   - `vibe/docs/lit/surveys/` for synthesis matrices comparing papers.
   - `vibe/docs/lit/papers/` for atomic leaf notes (`<citekey>.md`, zero outbound links, `<= 80` lines recommended).
   - `vibe/refs/sources.bib` (tracked single-source BibTeX registry) and `vibe/refs/pdfs/<citekey>.pdf` (gitignored full-text PDFs).
@@ -38,7 +38,7 @@ When a `lab` repo matures into stable shipping software, switch `profile = "prod
 | :--- | :--- | :--- |
 | `mode` | `cruise` | Zero mid-flight approval gates. Keeps the non-negotiable safety floor (`safety`, `tmp-guard`, no destructive git ops, no faked green results) and defaults to human-approved commits (no auto-commit). |
 | `mode` | `guided` (default) | 2-Gate Batch Autonomy: Gate 1 upfront batch alignment, autonomous parallel waves through green checks, Gate 2 final review and commit approval. |
-| `mode` | `strict` | Tight governance locks, expanded `[protected].files` (including `vibe/PROCESS.md` and approved specs/design), and explicit verification evidence before closeout. |
+| `mode` | `strict` | Tight governance locks, expanded `[protected].files` (including `vibe/PROCESS.md` and approved specs/protocol), and explicit verification evidence before closeout. |
 | `reviewer` | `human` | Human reviews outputs directly. |
 | `reviewer` | `agent` (default in `cruise`) | Independent fresh-context verifier agent inspects contract, diff, callers, and fresh tool output before handoff. |
 | `reviewer` | `both` (default in `guided`/`strict`) | Verifier agent runs technical/safety review first; human approves direction, product fit, or research conclusions. |
@@ -79,8 +79,8 @@ Shared rules across both profiles:
 | `prod` | `SPEC_FEATURE` (`vibe/docs/specs/features/`) | `SPEC_FEATURE`, `ADR`, `STDS` |
 | `prod` | `ADR` (`vibe/docs/adrs/`) | `ADR` (older or same-day acyclic), `RFC_PROMOTED` |
 | `prod` | `WORKS` (`vibe/works/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS`, same work item |
-| `lab` | `WORKS` (`vibe/works/`) | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`, same work item |
-| `lab` | `DESIGN` (`vibe/docs/design/`) | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` |
+| `lab` | `WORKS` (`vibe/works/`) | `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`, same work item |
+| `lab` | `PROTOCOL` (`vibe/docs/protocol/`) | `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` |
 | `lab` | `ADR` (`vibe/docs/adrs/`) | `ADR` (older or same-day acyclic), `LIT_SURVEY`, `LIT_PAPER`, `RFC_PROMOTED` |
 | `lab` | `LIT_SURVEY` (`vibe/docs/lit/surveys/`) | `LIT_SURVEY`, `LIT_PAPER` |
 | `lab` | `LIT_PAPER` (`vibe/docs/lit/papers/`) | None (leaf; cite whitepapers via backtick citekeys) |

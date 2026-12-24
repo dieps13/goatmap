@@ -31,7 +31,7 @@ Scaffold `README.md`, managed `AGENTS.md` fence, profile-specific `vibe/` Contex
 vibe init [--profile {prod,lab}] [--mode {cruise,guided,strict}] [--reviewer {human,agent,both}] [--local] [--dry-run] [--force]
 ```
 
-- `--profile {prod,lab}`: Choose `prod` (default, software delivery) or `lab` (research/R&D with `design/`, `lit/{surveys,papers}/`, `refs/{sources.bib,pdfs/}`, `works/{survey,lab,deliver}/`).
+- `--profile {prod,lab}`: Choose `prod` (default, software delivery) or `lab` (research/R&D with `protocol/`, `lit/{surveys,papers}/`, `refs/{sources.bib,pdfs/}`, `works/{survey,lab,deliver}/`).
 - `--mode {cruise,guided,strict}`: Choose `cruise` (zero mid-flight gates, safety floor intact, human-approved commits), `guided` (default, 2-Gate Batch Autonomy), or `strict` (expanded protected files and explicit verification evidence).
 - `--reviewer {human,agent,both}`: Choose `human`, `agent`, or `both` (defaults to `both` for `guided`/`strict`, `agent` for `cruise`).
 - `--local`: Scaffold inside `vibe/` only, append `vibe/` to `.git/info/exclude`, and leave `README.md`, `AGENTS.md`, and git hooks untouched.
@@ -74,7 +74,7 @@ vibe check [--fast] [--only <id>] [--allow-protected]
 Default text output uses ASCII tags (`[PASS]`, `[FAIL]`, `[ERR]`, `[SKIP]`):
 
 ```text
-[FAIL] markdown-dag vibe/docs/design/exp.md:12 | dag-refs-pdf-link (Relative link into vibe/refs/pdfs/ forbidden) | fix: Cite the paper by backtick citekey matching vibe/refs/sources.bib
+[FAIL] markdown-dag vibe/docs/protocol/methodology.md:12 | dag-refs-pdf-link (Relative link into vibe/refs/pdfs/ forbidden) | fix: Cite the paper by backtick citekey matching vibe/refs/sources.bib
 [PASS] tmp-guard (0 issues, 0.01s)
 SUMMARY: FAIL (1 passed, 1 failed, 0 errors)
 ```
