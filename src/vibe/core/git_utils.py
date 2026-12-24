@@ -1,12 +1,11 @@
 """Git subprocess wrappers."""
 
-import hashlib
 import os
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from vibe.core.models import STATE_DIR, GitError, SafetyError
+from vibe.core.models import GitError
 
 
 def run_git(
@@ -131,51 +130,6 @@ def set_hooks_path(repo_root: Path, hooks_path: str) -> None:
         )
 
 
-def _run_git_bytes(
-    repo_root: Path,
-    args: Sequence[str],
-    *,
-    input_bytes: bytes | None = None,
-    timeout: float = 30.0,
-) -> subprocess.CompletedProcess[bytes]:
-    """Run git without shell=True and return raw stdout/stderr bytes."""
-    try:
-        if input_bytes is None:
-            return subprocess.run(
-                ["git", *args],
-                cwd=repo_root,
-                shell=False,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                timeout=timeout,
-                check=False,
-            )
-        return subprocess.run(
-            ["git", *args],
-            cwd=repo_root,
-            shell=False,
-            input=input_bytes,
-            capture_output=True,
-            timeout=timeout,
-            check=False,
-        )
-    except FileNotFoundError as exc:
-        raise GitError(
-            "git executable not found on PATH.",
-            fix="Install Git and ensure 'git' is available on PATH.",
-        ) from exc
-    except subprocess.TimeoutExpired as exc:
-        raise GitError(
-            f"git {' '.join(args)} timed out after {timeout}s.",
-            fix="Verify repository health and retry.",
-        ) from exc
-    except OSError as exc:
-        raise GitError(
-            f"Failed to execute git in {repo_root}: {exc}",
-            fix="Verify repository directory and git installation.",
-        ) from exc
-
-
 def get_head_commit(repo_root: Path) -> str | None:
     """Return the full HEAD commit SHA, or None when HEAD is unborn."""
     if not is_git_repo(repo_root):
@@ -190,123 +144,6 @@ def get_head_commit(repo_root: Path) -> str | None:
     return sha or None
 
 
-def compute_commit_content_sha256(repo_root: Path, commit_ref: str) -> str:
-    """Hash sorted (path, git_blob_oid) pairs for commit_ref (excluding .vibe/work/)."""
-    cleaned = commit_ref.strip()
-    if not cleaned or cleaned.startswith("-"):
-        raise GitError(
-            f"Invalid git reference: '{commit_ref}'.",
-            fix="Pass a valid git commit SHA or ref.",
-        )
-
-    ls_proc = _run_git_bytes(repo_root, ["ls-tree", "-r", "-z", cleaned])
-    if ls_proc.returncode != 0:
-        detail = ls_proc.stderr.decode("utf-8", errors="replace").strip() or (
-            f"exit code {ls_proc.returncode}"
-        )
-        raise GitError(
-            f"Failed to inspect git tree for '{cleaned}': {detail}",
-            fix="Verify the commit exists in this repository.",
-        )
-
-    work_prefix = f"{STATE_DIR}/work"
-    items: list[tuple[str, str]] = []
-    for entry in ls_proc.stdout.split(b"\x00"):
-        if not entry:
-            continue
-        meta_raw, sep, path_raw = entry.partition(b"\t")
-        if not sep:
-            raise GitError(
-                f"Malformed git ls-tree output for '{cleaned}'.",
-                fix="Verify repository integrity with 'git fsck'.",
-            )
-        meta_parts = meta_raw.decode("ascii", errors="replace").split()
-        if len(meta_parts) != 3:
-            raise GitError(
-                f"Malformed git ls-tree metadata for '{cleaned}'.",
-                fix="Verify repository integrity with 'git fsck'.",
-            )
-        mode, obj_type, oid = meta_parts
-        rel = path_raw.decode("utf-8", errors="replace").replace("\\", "/")
-        if rel == work_prefix or rel.startswith(f"{work_prefix}/"):
-            continue
-        if mode == "120000":
-            raise SafetyError(
-                f"Symlink in git tree refused: {rel}",
-                fix="Replace symlinks in git history/tree with regular files.",
-            )
-        if obj_type != "blob":
-            continue
-        items.append((rel, oid.lower()))
-
-    items.sort(key=lambda pair: pair[0])
-    hasher = hashlib.sha256()
-    for rel, oid in items:
-        hasher.update(f"{rel}\0{oid}\n".encode())
-    return hasher.hexdigest()
-
-
-def _format_git_stdin_path(path: str) -> str:
-    """C-quote paths that git hash-object --stdin-paths would otherwise misparse."""
-    if path.startswith('"') or any(ch in path for ch in ("\\", "\n", "\r")):
-        escaped = (
-            path.replace("\\", "\\\\")
-            .replace('"', '\\"')
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-        )
-        return f'"{escaped}"'
-    return path
-
-
-def _get_git_prefix(repo_root: Path) -> str:
-    """Return the POSIX subdirectory prefix from git toplevel to repo_root."""
-    proc = run_git(repo_root, ["rev-parse", "--show-prefix"])
-    if proc.returncode != 0:
-        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
-        raise GitError(
-            f"Failed to determine git working tree prefix: {detail}",
-            fix="Ensure the target directory is inside a git repository and retry.",
-        )
-    prefix = proc.stdout.strip().replace("\\", "/").lstrip("/")
-    if prefix and not prefix.endswith("/"):
-        prefix += "/"
-    return prefix
-
-
-def hash_workspace_blobs(repo_root: Path, rel_paths: Sequence[str]) -> list[str]:
-    """Compute read-only git blob OIDs for rel_paths matching git commit filters."""
-    if not rel_paths:
-        return []
-    prefix = _get_git_prefix(repo_root)
-    stdin_lines = [_format_git_stdin_path(f"{prefix}{rel}") for rel in rel_paths]
-    payload = ("\n".join(stdin_lines) + "\n").encode("utf-8")
-    proc = _run_git_bytes(
-        repo_root,
-        ["hash-object", "--stdin-paths"],
-        input_bytes=payload,
-    )
-    if proc.returncode != 0:
-        detail = proc.stderr.decode("utf-8", errors="replace").strip() or (
-            f"exit code {proc.returncode}"
-        )
-        raise GitError(
-            f"Failed to hash workspace files with git: {detail}",
-            fix="Verify repository files are readable and retry.",
-        )
-    oids = [
-        line.strip().lower()
-        for line in proc.stdout.decode("ascii", errors="replace").splitlines()
-        if line.strip()
-    ]
-    if len(oids) != len(rel_paths):
-        raise GitError(
-            "Unexpected git hash-object output count.",
-            fix="Verify repository file paths contain no malformed characters.",
-        )
-    return oids
-
-
 def commit_exists(repo_root: Path, commit_ref: str) -> bool:
     """Return True when commit_ref resolves to an existing git commit object."""
     cleaned = commit_ref.strip()
@@ -314,6 +151,38 @@ def commit_exists(repo_root: Path, commit_ref: str) -> bool:
         return False
     proc = run_git(repo_root, ["cat-file", "-e", f"{cleaned}^{{commit}}"])
     return proc.returncode == 0
+
+
+def has_head_commit(repo_root: Path) -> bool:
+    """Return True when the repository has at least one commit at HEAD."""
+    if not is_git_repo(repo_root):
+        raise GitError(
+            "Target directory is not inside a git repository.",
+            fix="Run inside a git repository or initialize with 'git init'.",
+        )
+    proc = run_git(repo_root, ["rev-parse", "--verify", "--quiet", "HEAD"])
+    return proc.returncode == 0
+
+
+def validate_git_ref(repo_root: Path, ref: str) -> None:
+    """Verify ref resolves to an existing commit without allowing flag injection."""
+    if not is_git_repo(repo_root):
+        raise GitError(
+            "Target directory is not inside a git repository.",
+            fix="Run inside a git repository or initialize with 'git init'.",
+        )
+    cleaned = ref.strip()
+    if not cleaned or cleaned.startswith("-"):
+        raise GitError(
+            f"Invalid git reference: '{ref}'.",
+            fix="Pass a valid commit, branch, or tag ref.",
+        )
+    proc = run_git(repo_root, ["rev-parse", "--verify", "--quiet", f"{cleaned}^{{commit}}"])
+    if proc.returncode != 0:
+        raise GitError(
+            f"Git reference not found: '{cleaned}'.",
+            fix="Pass an existing commit, branch, or tag ref.",
+        )
 
 
 def list_repo_files(repo_root: Path) -> list[str]:
@@ -339,38 +208,6 @@ def list_repo_files(repo_root: Path) -> list[str]:
         if os.path.lexists(repo_root / rel):
             seen.add(rel)
     return sorted(seen)
-
-
-def has_head_commit(repo_root: Path) -> bool:
-    """Return True when the repository has at least one commit at HEAD."""
-    if not is_git_repo(repo_root):
-        raise GitError(
-            "Target directory is not inside a git repository.",
-            fix="Run inside a git repository or initialize with 'git init'.",
-        )
-    proc = run_git(repo_root, ["rev-parse", "--verify", "--quiet", "HEAD"])
-    return proc.returncode == 0
-
-
-def validate_git_ref(repo_root: Path, ref: str) -> None:
-    """Verify ref resolves to an existing commit without allowing flag injection."""
-    if not is_git_repo(repo_root):
-        raise GitError(
-            "Target directory is not inside a git repository.",
-            fix="Run inside a git repository or initialize with 'git init'.",
-        )
-    cleaned = ref.strip()
-    if not cleaned or cleaned.startswith("-"):
-        raise GitError(
-            f"Invalid git reference: '{ref}'.",
-            fix="Pass a valid commit, branch, or tag ref with --base <ref>.",
-        )
-    proc = run_git(repo_root, ["rev-parse", "--verify", "--quiet", f"{cleaned}^{{commit}}"])
-    if proc.returncode != 0:
-        raise GitError(
-            f"Git reference not found: '{cleaned}'.",
-            fix="Pass an existing commit, branch, or tag ref with --base <ref>.",
-        )
 
 
 def list_untracked_files(repo_root: Path) -> list[str]:
@@ -413,7 +250,7 @@ def get_diff_name_status(
         detail = proc.stderr.strip() or f"exit code {proc.returncode}"
         raise GitError(
             f"Failed to inspect git diff status: {detail}",
-            fix="Verify repository health and --base reference, then retry.",
+            fix="Verify repository health and retry.",
         )
 
     tokens = [tok for tok in proc.stdout.split("\0") if tok != ""]
@@ -435,49 +272,47 @@ def get_diff_name_status(
     return changes
 
 
-def get_unified_diff(repo_root: Path, base: str | None = None) -> str:
-    """Return zero-context unified git diff against base, HEAD, or unborn index/worktree."""
-    diff_flags = [
-        "diff",
-        "--unified=0",
-        "--no-color",
-        "--no-ext-diff",
-        "--src-prefix=a/",
-        "--dst-prefix=b/",
-    ]
-    if base is not None:
-        validate_git_ref(repo_root, base)
-        proc = run_git(repo_root, [*diff_flags, base.strip(), "--"], preserve_newlines=True)
-        if proc.returncode != 0:
-            detail = proc.stderr.strip() or f"exit code {proc.returncode}"
-            raise GitError(
-                f"Failed to compute git diff: {detail}",
-                fix="Verify repository health and --base reference, then retry.",
-            )
-        return proc.stdout
+def get_current_branch(repo_root: Path) -> str:
+    """Return active branch name, short detached HEAD SHA, or '(unborn)'."""
+    proc = run_git(repo_root, ["symbolic-ref", "--short", "-q", "HEAD"])
+    if proc.returncode == 0:
+        branch = proc.stdout.strip()
+        if branch:
+            return branch
+    head = get_head_commit(repo_root)
+    return head[:7] if head is not None else "(unborn)"
 
-    if has_head_commit(repo_root):
-        proc = run_git(repo_root, [*diff_flags, "HEAD", "--"], preserve_newlines=True)
-        if proc.returncode != 0:
-            detail = proc.stderr.strip() or f"exit code {proc.returncode}"
-            raise GitError(
-                f"Failed to compute git diff: {detail}",
-                fix="Verify repository health and retry.",
-            )
-        return proc.stdout
 
-    staged = run_git(repo_root, [*diff_flags, "--cached", "--"], preserve_newlines=True)
-    if staged.returncode != 0:
-        detail = staged.stderr.strip() or f"exit code {staged.returncode}"
+def get_dirty_count(repo_root: Path) -> int:
+    """Return count of modified, staged, or untracked entries in git status."""
+    proc = run_git(repo_root, ["status", "--porcelain=v1", "-z"])
+    if proc.returncode != 0:
+        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
         raise GitError(
-            f"Failed to compute staged git diff: {detail}",
+            f"Failed to inspect git status: {detail}",
             fix="Verify repository health and retry.",
         )
-    unstaged = run_git(repo_root, [*diff_flags, "--"], preserve_newlines=True)
-    if unstaged.returncode != 0:
-        detail = unstaged.stderr.strip() or f"exit code {unstaged.returncode}"
+    tokens = [tok for tok in proc.stdout.split("\0") if tok]
+    count = 0
+    idx = 0
+    while idx < len(tokens):
+        entry = tokens[idx]
+        idx += 1
+        count += 1
+        if len(entry) >= 2 and (entry[0] in {"R", "C"} or entry[1] in {"R", "C"}):
+            idx += 1
+    return count
+
+
+def get_recent_commits(repo_root: Path, *, limit: int = 3) -> list[str]:
+    """Return up to limit recent one-line commits, or [] when HEAD is unborn."""
+    if limit <= 0 or not has_head_commit(repo_root):
+        return []
+    proc = run_git(repo_root, ["log", "-n", str(limit), "--oneline"])
+    if proc.returncode != 0:
+        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
         raise GitError(
-            f"Failed to compute working tree git diff: {detail}",
+            f"Failed to read recent commits: {detail}",
             fix="Verify repository health and retry.",
         )
-    return staged.stdout + unstaged.stdout
+    return [line.strip() for line in proc.stdout.splitlines() if line.strip()]

@@ -197,6 +197,8 @@ def _list_candidate_paths(safe_root: Path) -> list[str]:
         if _CONTROL_CHAR_RE.search(rel) is not None:
             continue
         posix_path = PurePosixPath(rel)
+        if rel == "vibe/tmp" or rel.startswith("vibe/tmp/"):
+            continue
         if any(part.lower() in _EXCLUDED_SEGMENTS for part in posix_path.parts):
             continue
         if posix_path.suffix.lower() not in _EXT_PATTERNS:

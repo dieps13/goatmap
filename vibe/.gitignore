@@ -1,0 +1,4 @@
+# CLI-owned ephemeral artifacts (whitelist: logs/*.log, cache/*.json)
+tmp/
+# Uncomment below if this repo prefers keeping works/ local-only:
+# works/

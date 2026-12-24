@@ -1,46 +1,27 @@
-"""Terminal stdio setup and text/JSON output formatters."""
+"""Terminal stdio setup and ASCII text/JSON output formatters."""
 
 import io
 import json
 import re
 import sys
 from collections.abc import Sequence
+from typing import cast
 
-from vibe.core import CLI_NAME, STATUS_TAGS, ExitCode, GateResult
+from vibe.core import (
+    CLI_NAME,
+    STATUS_TAGS,
+    CodebaseMapResult,
+    ExitCode,
+    GateResult,
+    WorkItemReport,
+    format_codebase_map_text,
+)
 
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
-_NON_ALNUM_RE = re.compile(r"[^A-Za-z0-9]+")
-_MERMAID_RESERVED_IDS = frozenset({
-    "class",
-    "classdef",
-    "click",
-    "default",
-    "direction",
-    "end",
-    "flowchart",
-    "graph",
-    "linkstyle",
-    "style",
-    "subgraph",
-})
 
 
 def _sanitize_line(text: str) -> str:
     return _CONTROL_CHARS_RE.sub(" ", text).strip()
-
-
-def _sanitize_mermaid_label(text: str) -> str:
-    cleaned = (
-        _sanitize_line(text)
-        .replace("#", "#35;")
-        .replace('"', "'")
-        .replace("<", "")
-        .replace(">", "")
-        .replace("`", "")
-        .replace("[", "")
-        .replace("]", "")
-    )
-    return cleaned.encode("ascii", "replace").decode("ascii")
 
 
 def configure_stdio() -> None:
@@ -62,35 +43,8 @@ def format_error_text(message: str, *, fix: str | None = None) -> str:
     return " | ".join(parts)
 
 
-def format_doctor_text(results: Sequence[GateResult], exit_code: ExitCode) -> str:
-    """Format doctor results as deterministic ASCII-tagged lines plus summary."""
-    lines: list[str] = []
-    for result in results:
-        tag = STATUS_TAGS[result.status]
-        if result.status == "pass" and not result.findings:
-            lines.append(f"{tag} {result.id} (0 issues, {result.duration_ms / 1000:.2f}s)")
-            continue
-        if result.findings:
-            for finding in result.findings:
-                suffix = f" | fix: {_sanitize_line(finding.fix)}" if finding.fix else ""
-                lines.append(f"{tag} {result.id}: {_sanitize_line(finding.message)}{suffix}")
-        else:
-            lines.append(f"{tag} {result.id}")
-
-    passed = sum(1 for item in results if item.status == "pass")
-    failed = sum(1 for item in results if item.status == "fail")
-    errors = sum(1 for item in results if item.status == "error")
-    status_label = {
-        ExitCode.PASS: "PASS",
-        ExitCode.FAIL: "FAIL",
-        ExitCode.ERROR: "ERROR",
-    }[exit_code]
-    lines.append(f"SUMMARY: {status_label} ({passed} passed, {failed} failed, {errors} errors)")
-    return "\n".join(lines)
-
-
 def format_check_text(results: Sequence[GateResult], exit_code: ExitCode) -> str:
-    """Format gate check results as concise ASCII-tagged lines plus summary."""
+    """Format check or init results as concise ASCII-tagged lines plus summary."""
     lines: list[str] = []
     for result in results:
         tag = STATUS_TAGS[result.status]
@@ -133,60 +87,93 @@ def format_json_report(
     results: Sequence[GateResult],
     exit_code: ExitCode,
 ) -> str:
-    """Serialize results into a single ASCII-only JSON object."""
+    """Serialize check or init results into a single ASCII-only JSON object."""
     status_label = {
         ExitCode.PASS: "pass",
         ExitCode.FAIL: "fail",
         ExitCode.ERROR: "error",
     }[exit_code]
     payload: dict[str, object] = {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": status_label,
         "exit_code": int(exit_code),
         "stage": stage,
-        "gates": [result.to_dict() for result in results],
+        "checks": [result.to_dict() for result in results],
     }
     return json.dumps(payload, ensure_ascii=True)
 
 
-def format_work_mermaid(items: Sequence[tuple[str, str, Sequence[str]]]) -> str:
-    """Format local work items and dependencies as an ASCII Mermaid flowchart."""
-    if not items:
-        return 'flowchart LR\n  empty["No local work items"]'
+def format_status_text(
+    health: Sequence[GateResult],
+    works: Sequence[WorkItemReport],
+    repo_info: dict[str, object],
+    exit_code: ExitCode,
+    *,
+    codebase_map: CodebaseMapResult | None = None,
+) -> str:
+    """Format `vibe status` output with health, derived works, git summary, and optional map."""
+    lines: list[str] = ["HEALTH:"]
+    lines.append(format_check_text(health, exit_code))
 
-    sorted_items = sorted(items, key=lambda item: item[0])
-    used_ids: set[str] = set()
-    node_ids: dict[str, str] = {}
-    lines = ["flowchart LR"]
+    lines.append("REPO:")
+    if repo_info.get("is_git"):
+        branch = _sanitize_line(str(repo_info.get("branch", "")))
+        dirty = repo_info.get("dirty", 0)
+        lines.append(f"  branch={branch} dirty={dirty}")
+        recent_obj = repo_info.get("recent_commits")
+        if isinstance(recent_obj, list):
+            for commit_line in cast(list[object], recent_obj):
+                lines.append(f"  commit: {_sanitize_line(str(commit_line))}")
+    else:
+        lines.append("  not a git repository")
 
-    for work_id, status, _depends_on in sorted_items:
-        cleaned_id = _NON_ALNUM_RE.sub("_", work_id).strip("_")
-        candidate = (
-            f"n_{cleaned_id}"
-            if (
-                not cleaned_id
-                or cleaned_id[0].isdigit()
-                or cleaned_id.lower() in _MERMAID_RESERVED_IDS
+    lines.append("WORKS:")
+    if not works:
+        lines.append("  (none)")
+    else:
+        for item in works:
+            detail_part = f" ({_sanitize_line(item.detail)})" if item.detail else ""
+            lines.append(
+                f"  [{item.status}] {item.track}/{_sanitize_line(item.work_id)}{detail_part}"
             )
-            else cleaned_id
-        )
-        node_id = candidate
-        suffix = 2
-        while node_id in used_ids:
-            node_id = f"{candidate}_{suffix}"
-            suffix += 1
-        used_ids.add(node_id)
-        node_ids[work_id] = node_id
 
-        safe_work_id = _sanitize_mermaid_label(work_id)
-        safe_status = _sanitize_mermaid_label(status)
-        lines.append(f'  {node_id}["{safe_work_id} ({safe_status})"]')
-
-    for work_id, _status, depends_on in sorted_items:
-        target = node_ids[work_id]
-        for dep in sorted(set(depends_on)):
-            source = node_ids.get(dep)
-            if source is not None:
-                lines.append(f"  {source} --> {target}")
-
+    if codebase_map is not None:
+        lines.append("MAP:")
+        lines.append(format_codebase_map_text(codebase_map, fence=True))
     return "\n".join(lines)
+
+
+def format_status_json(
+    health: Sequence[GateResult],
+    works: Sequence[WorkItemReport],
+    repo_info: dict[str, object],
+    exit_code: ExitCode,
+    *,
+    codebase_map: CodebaseMapResult | None = None,
+) -> str:
+    """Serialize `vibe status` output into a single ASCII-only JSON object."""
+    status_label = {
+        ExitCode.PASS: "pass",
+        ExitCode.FAIL: "fail",
+        ExitCode.ERROR: "error",
+    }[exit_code]
+    payload: dict[str, object] = {
+        "schema_version": 2,
+        "status": status_label,
+        "exit_code": int(exit_code),
+        "stage": "status",
+        "health": [result.to_dict() for result in health],
+        "works": [item.to_dict() for item in works],
+        "repo": repo_info,
+    }
+    if codebase_map is not None:
+        payload["map"] = {
+            "nonce": codebase_map.nonce,
+            "budget_bytes": codebase_map.budget_bytes,
+            "truncated": codebase_map.truncated,
+            "entries": [
+                {"path": entry.path, "symbols": list(entry.symbols)}
+                for entry in codebase_map.entries
+            ],
+        }
+    return json.dumps(payload, ensure_ascii=True)

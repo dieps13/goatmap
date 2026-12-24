@@ -1,47 +1,31 @@
 # Repository Agent Instructions
 
-## Start Here
+## 1. Reading Order
 
-1. Read repository rules (such as `RULES.md` when present) and `vibe.toml` before proposing or making changes.
-2. Open active specs and architecture notes only as needed for the current task.
-3. Do **not** preload `docs/rfcs/` or `.vibe/work/` at session start.
-4. Inspect existing code and test output before proposing edits; never assume docs outrank code.
+1. Always read at session start: `AGENTS.md` and [vibe/RULES.md](vibe/RULES.md).
+2. Read by task phase: [vibe/PROCESS.md](vibe/PROCESS.md) (features, bugs, reviews, commits), [vibe/TERMS.md](vibe/TERMS.md) (shared vocabulary), and `README.md` (setup and run).
+3. Open on demand: relevant files under `vibe/docs/specs/`, `vibe/docs/adrs/`, and `vibe/docs/stds/`.
+4. Do not preload `vibe/docs/rfcs/`, `vibe/works/`, or `vibe/tmp/` unless requested.
 
-## Harness Flow
+## 2. How to Inspect Current State
 
-```text
-Session Start:
-  AGENTS.md (router, managed block) -> vibe.toml ([paths], [gates], [commands])
-                                    -> repo docs configured in [paths] (on-demand)
-                                    -x docs/rfcs/ & .vibe/work/ (do NOT preload)
-
-Enforcement:
-  .githooks/pre-commit -> vibe check | vibe doctor
-    reads/checks: vibe.toml, .vibe/manifest.json, .vibe/checks/*.py, configured [paths] & [commands]
+```sh
+vibe status
+git status --short
+git log -n 5 --oneline
 ```
 
-## Before You Edit
+Do not write active task state into `AGENTS.md`. State is derived from `vibe/works/` and git.
 
-1. Identify callers, tests, fixtures, configs, and exports affected by the change.
-2. For bug fixes, search every caller of the touched function and fix the root cause once.
-3. Prefer the smallest change that fully solves the task and matches repository conventions.
-4. Never cut trust-boundary validation, data-loss error handling, UTF-8/cross-platform safety, or security.
+## 3. Codebase Map
 
-## Execution Loop
+- Describe key source directories and one-way module dependencies here.
+- Run `vibe status --map` for a compact deterministic symbol map.
 
-- Keep changes small, focused, and reviewable.
-- Keep solo 1-2 file edits on the active tree; use isolated `git worktree` checkouts and disjoint file ownership for parallel or high-conflict edits (see `docs/rules/swarm.md` when present).
-- Run relevant verification commands fresh before claiming a task passed; report exact commands and exit codes.
-- Add tests covering both passing and failing cases for new non-trivial rules or checks.
-- Record architectural decisions in the repository's decision directory (for example, `docs/decisions/`).
+## 4. Verification Commands
 
-## Verification
-
-- Run `vibe check --stage fast` before committing (wired via `.githooks/pre-commit`).
-- Run `vibe check` for full verification before opening or merging a review.
-- Never weaken `vibe.toml`, `.githooks/*`, linter rules, or test assertions to silence a failure.
-
-## Finish
-
-1. Report exact verification commands, exit codes, and any skipped checks.
-2. Never run `git commit` or `git push` without explicit human authorization.
+| Check | Command |
+| :--- | :--- |
+| Pre-commit fast check | `vibe check --fast` |
+| Full repo verification | `vibe check` |
+| Project status and works | `vibe status` |

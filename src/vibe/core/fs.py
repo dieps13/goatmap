@@ -49,6 +49,23 @@ def _refuse_link(path: Path) -> None:
         )
 
 
+def refuse_reparse_chain(path: Path, stop_at: Path | None = None) -> None:
+    """Refuse symlinks and Windows reparse points on path and its parent chain."""
+    stop_norm = (
+        os.path.normcase(os.path.normpath(str(stop_at))) if stop_at is not None else None
+    )
+    current = path
+    while True:
+        _refuse_link(current)
+        if stop_norm is not None:
+            cur_norm = os.path.normcase(os.path.normpath(str(current)))
+            if cur_norm == stop_norm:
+                break
+        if current == current.parent:
+            break
+        current = current.parent
+
+
 def _refuse_hardlink(path: Path) -> None:
     try:
         stat_result = os.lstat(path)

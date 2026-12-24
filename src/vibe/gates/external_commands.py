@@ -1,4 +1,4 @@
-"""Language-agnostic external command runner for `[commands]` in vibe.toml."""
+"""Language-agnostic external command runner for [commands] in vibe/config.toml."""
 
 import contextlib
 import os
@@ -9,9 +9,9 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Literal
 
 from vibe.core import (
+    CONFIG_REL_PATH,
     CommandSpec,
     Finding,
     GateResult,
@@ -21,7 +21,6 @@ from vibe.core import (
     resolve_executable,
 )
 
-DEFAULT_COMMAND_TIMEOUT = 300.0
 _MAX_DETAIL_CHARS = 200
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
 
@@ -77,10 +76,11 @@ def run_external_command(
     repo_root: Path,
     spec: CommandSpec,
     *,
-    timeout: float = DEFAULT_COMMAND_TIMEOUT,
+    timeout: float | None = None,
 ) -> GateResult:
     """Execute one configured command without shell=True and normalize 0/1/2 outcomes."""
     started = time.perf_counter()
+    effective_timeout = spec.timeout if timeout is None else timeout
     try:
         safe_root = ensure_within_root(repo_root, repo_root)
     except SafetyError as exc:
@@ -110,7 +110,7 @@ def run_external_command(
                     line=None,
                     rule="command-error",
                     message=f"Command '{spec.id}' has an empty executable",
-                    fix=f"Set a non-empty 'cmd' array for '{spec.id}' in vibe.toml",
+                    fix=f"Set a non-empty 'cmd' array for '{spec.id}' in {CONFIG_REL_PATH}",
                 ),
             ),
         )
@@ -165,7 +165,7 @@ def run_external_command(
                 start_new_session=True,
             )
         try:
-            stdout, stderr = proc.communicate(timeout=timeout)
+            stdout, stderr = proc.communicate(timeout=effective_timeout)
         except subprocess.TimeoutExpired:
             _terminate_process_tree(proc)
             try:
@@ -186,10 +186,9 @@ def run_external_command(
                         path=None,
                         line=None,
                         rule="command-timeout",
-                        message=f"Command '{spec.id}' timed out after {timeout}s",
+                        message=f"Command '{spec.id}' timed out after {effective_timeout}s",
                         fix=(
-                            f"Optimize '{spec.id}' or verify it does not wait for "
-                            "interactive input"
+                            f"Optimize '{spec.id}' or raise its timeout in {CONFIG_REL_PATH}"
                         ),
                     ),
                 ),
@@ -261,13 +260,9 @@ def run_external_commands(
     repo_root: Path,
     config: VibeConfig,
     *,
-    stage: Literal["fast", "full"] = "full",
-    timeout: float = DEFAULT_COMMAND_TIMEOUT,
+    fast: bool = False,
+    timeout: float | None = None,
 ) -> list[GateResult]:
-    """Run configured `[commands].fast` (and `.full` for full stage) sequentially."""
-    selected = (
-        config.commands.fast
-        if stage == "fast"
-        else (*config.commands.fast, *config.commands.full)
-    )
+    """Run configured [commands].fast (and .full when fast=False) sequentially."""
+    selected = config.commands.fast if fast else (*config.commands.fast, *config.commands.full)
     return [run_external_command(repo_root, spec, timeout=timeout) for spec in selected]

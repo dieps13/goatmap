@@ -1,4 +1,4 @@
-"""Packaged starter templates and directory layout for repository initialization."""
+"""Packaged starter templates and directory layout for Vibe v2 initialization."""
 
 from dataclasses import dataclass
 from importlib.resources import files
@@ -13,33 +13,40 @@ class TemplateSpec:
     managed_fence: bool = False
 
 
-CORE_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
+LOCAL_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
+    TemplateSpec("vibe/.gitignore", "vibe_gitignore.tmpl"),
+    TemplateSpec("vibe/config.toml", "vibe_config.toml.tmpl"),
+    TemplateSpec("vibe/RULES.md", "RULES.md.tmpl"),
+    TemplateSpec("vibe/PROCESS.md", "PROCESS.md.tmpl"),
+    TemplateSpec("vibe/TERMS.md", "TERMS.md.tmpl"),
+    TemplateSpec("vibe/docs/stds/_template.md", "stds_template.md.tmpl"),
+    TemplateSpec("vibe/docs/stds/commit.md", "stds_commit.md.tmpl"),
+    TemplateSpec("vibe/docs/stds/decisions.md", "stds_decisions.md.tmpl"),
+    TemplateSpec("vibe/docs/stds/swarm.md", "stds_swarm.md.tmpl"),
+    TemplateSpec("vibe/docs/stds/testing.md", "stds_testing.md.tmpl"),
+    TemplateSpec("vibe/docs/specs/releases/_template.md", "specs_release_template.md.tmpl"),
+    TemplateSpec("vibe/docs/specs/features/_template.md", "specs_feature_template.md.tmpl"),
+    TemplateSpec("vibe/docs/adrs/_template.md", "adrs_template.md.tmpl"),
+    TemplateSpec("vibe/docs/rfcs/_template.md", "rfcs_template.md.tmpl"),
+)
+
+INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
+    TemplateSpec("README.md", "README.md.tmpl"),
     TemplateSpec("AGENTS.md", "AGENTS.md.tmpl", managed_fence=True),
-    TemplateSpec("vibe.toml", "vibe.toml.tmpl"),
-    TemplateSpec(".vibe/.gitignore", "vibe_gitignore.tmpl"),
+    *LOCAL_INIT_TEMPLATES,
     TemplateSpec(".githooks/pre-commit", "githooks_pre-commit.tmpl"),
 )
 
-DOCS_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
-    TemplateSpec("RULES.md", "RULES.md.tmpl"),
-    TemplateSpec("docs/rules/swarm.md", "rules_swarm.md.tmpl"),
-    TemplateSpec("docs/decisions/_template.md", "decisions_template.md.tmpl"),
-    TemplateSpec("docs/specs/_feature_template.md", "specs_feature_template.md.tmpl"),
-    TemplateSpec("docs/specs/_release_template.md", "specs_release_template.md.tmpl"),
-    TemplateSpec("docs/rfcs/README.md", "rfcs_README.md.tmpl"),
-    TemplateSpec("docs/rfcs/_template.md", "rfcs_template.md.tmpl"),
+INIT_EMPTY_DIRS: tuple[str, ...] = (
+    "vibe/docs/rfcs/open",
+    "vibe/docs/rfcs/promoted",
+    "vibe/docs/rfcs/rejected",
+    "vibe/works/build",
+    "vibe/works/debug",
+    "vibe/tools/checks",
+    "vibe/tmp/logs",
+    "vibe/tmp/cache",
 )
-
-DOCS_EMPTY_DIRS: tuple[str, ...] = (
-    "docs/specs/releases",
-    "docs/specs/features",
-    "docs/rfcs/open",
-    "docs/rfcs/promoted",
-    "docs/rfcs/rejected",
-)
-
-INIT_TEMPLATES: tuple[TemplateSpec, ...] = (*CORE_INIT_TEMPLATES, *DOCS_INIT_TEMPLATES)
-INIT_EMPTY_DIRS: tuple[str, ...] = DOCS_EMPTY_DIRS
 
 
 def load_template(template_name: str) -> str:
@@ -63,11 +70,9 @@ def load_template(template_name: str) -> str:
 
 
 __all__ = [
-    "CORE_INIT_TEMPLATES",
-    "DOCS_EMPTY_DIRS",
-    "DOCS_INIT_TEMPLATES",
     "INIT_EMPTY_DIRS",
     "INIT_TEMPLATES",
+    "LOCAL_INIT_TEMPLATES",
     "TemplateSpec",
     "load_template",
 ]

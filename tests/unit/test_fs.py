@@ -13,6 +13,7 @@ from vibe.core import (
     atomic_write_text,
     ensure_within_root,
     read_text_utf8,
+    refuse_reparse_chain,
     resolve_executable,
     sha256_file,
     update_fenced_block,
@@ -289,3 +290,24 @@ def test_ensure_within_root_refuses_wsl_symlink_and_allows_cloud_placeholder(
     with pytest.raises(SafetyError, match="Symlink or junction refused"):
         ensure_within_root(tmp_path, wsl_link)
     assert ensure_within_root(tmp_path, cloud_file) == cloud_file.resolve()
+
+
+def test_refuse_reparse_chain_stops_at_boundary_and_rejects_links(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    nested = tmp_path / "gitdir" / "info" / "exclude"
+    nested.parent.mkdir(parents=True)
+    nested.write_text("", encoding="utf-8")
+    refuse_reparse_chain(nested, stop_at=tmp_path)
+
+    real_is_symlink = Path.is_symlink
+
+    def fake_is_symlink(self: Path) -> bool:
+        if self.name == "info":
+            return True
+        return real_is_symlink(self)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_is_symlink)
+    with pytest.raises(SafetyError, match="Symlink or junction refused"):
+        refuse_reparse_chain(nested, stop_at=tmp_path)

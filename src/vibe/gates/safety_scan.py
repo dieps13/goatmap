@@ -1,10 +1,12 @@
-"""Safety scan gate for sensitive files, hardcoded secrets, and hidden Unicode."""
+"""Safety scan check for sensitive files, hardcoded secrets, and hidden Unicode."""
 
 import re
 import time
 from pathlib import Path
 
 from vibe.core import (
+    TMP_DIR_REL_PATH,
+    VIBE_DIR,
     ConfigError,
     Finding,
     GateResult,
@@ -15,7 +17,7 @@ from vibe.core import (
     list_repo_files,
 )
 
-_GATE_ID = "safety-scan"
+_CHECK_ID = "safety"
 _BINARY_PROBE_BYTES = 8192
 _UTF8_BOM = b"\xef\xbb\xbf"
 
@@ -61,6 +63,28 @@ def _elapsed_ms(started: float) -> int:
     return int((time.perf_counter() - started) * 1000)
 
 
+def _walk_vibe_files(safe_root: Path) -> list[str]:
+    """Walk vibe/ safely (excluding vibe/tmp/) so --local excluded files are still scanned."""
+    vibe_dir = ensure_within_root(safe_root, safe_root / VIBE_DIR)
+    if not vibe_dir.exists() or not vibe_dir.is_dir():
+        return []
+    found: list[str] = []
+
+    def visit(directory: Path) -> None:
+        for entry in sorted(directory.iterdir(), key=lambda path: path.name):
+            checked = ensure_within_root(safe_root, entry)
+            rel = checked.relative_to(safe_root).as_posix()
+            if rel == TMP_DIR_REL_PATH or rel.startswith(f"{TMP_DIR_REL_PATH}/"):
+                continue
+            if checked.is_dir():
+                visit(checked)
+            elif checked.is_file():
+                found.append(rel)
+
+    visit(vibe_dir)
+    return found
+
+
 def _scan_text_lines(rel: str, text: str) -> list[Finding]:
     """Scan decoded text lines for hidden Unicode and secret patterns without echoing values."""
     findings: list[Finding] = []
@@ -90,13 +114,16 @@ def _scan_text_lines(rel: str, text: str) -> list[Finding]:
 
 
 def run_safety_scan(repo_root: Path, config: VibeConfig) -> GateResult:
-    """Scan tracked and non-ignored untracked files for secrets, sensitive files, and bidi chars."""
+    """Scan tracked, non-ignored, and vibe/ files (excluding vibe/tmp/) for safety hazards."""
     started = time.perf_counter()
     del config
     findings: list[Finding] = []
     try:
         safe_root = ensure_within_root(repo_root, repo_root)
-        for rel in list_repo_files(safe_root):
+        candidates = sorted({*list_repo_files(safe_root), *_walk_vibe_files(safe_root)})
+        for rel in candidates:
+            if rel == TMP_DIR_REL_PATH or rel.startswith(f"{TMP_DIR_REL_PATH}/"):
+                continue
             target = ensure_within_root(safe_root, Path(rel))
             if not target.is_file():
                 continue
@@ -106,7 +133,7 @@ def run_safety_scan(repo_root: Path, config: VibeConfig) -> GateResult:
                         path=rel,
                         line=None,
                         rule="sensitive-file",
-                        message="Unignored sensitive file detected",
+                        message="Sensitive file detected",
                         fix="Remove the file or add it to .gitignore",
                     )
                 )
@@ -126,14 +153,14 @@ def run_safety_scan(repo_root: Path, config: VibeConfig) -> GateResult:
             findings.extend(_scan_text_lines(rel, text))
     except (GitError, SafetyError, ConfigError) as exc:
         return GateResult(
-            _GATE_ID,
+            _CHECK_ID,
             "error",
             _elapsed_ms(started),
             (
                 Finding(
                     path=None,
                     line=None,
-                    rule="safety-scan-error",
+                    rule="safety-error",
                     message=exc.message,
                     fix=exc.fix,
                 ),
@@ -141,4 +168,4 @@ def run_safety_scan(repo_root: Path, config: VibeConfig) -> GateResult:
         )
 
     status = "fail" if findings else "pass"
-    return GateResult(_GATE_ID, status, _elapsed_ms(started), tuple(findings))
+    return GateResult(_CHECK_ID, status, _elapsed_ms(started), tuple(findings))

@@ -1,0 +1,82 @@
+"""Unit tests for vibe.gates.protected_files."""
+
+import subprocess
+from pathlib import Path
+
+from vibe.core import (
+    BudgetsConfig,
+    CommandsConfig,
+    DagConfig,
+    ProtectedConfig,
+    TmpConfig,
+    VibeConfig,
+)
+from vibe.gates.protected_files import run_protected_files
+
+
+def _cfg() -> VibeConfig:
+    return VibeConfig(
+        version=2,
+        budgets=BudgetsConfig(),
+        dag=DagConfig(),
+        protected=ProtectedConfig(),
+        tmp=TmpConfig(),
+        commands=CommandsConfig(),
+    )
+
+
+def _init_committed_repo(repo_root: Path) -> None:
+    subprocess.run(["git", "init"], cwd=repo_root, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"],
+        cwd=repo_root,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.name", "Test User"],
+        cwd=repo_root,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (repo_root / "vibe").mkdir(parents=True, exist_ok=True)
+    (repo_root / ".githooks").mkdir(parents=True, exist_ok=True)
+    (repo_root / "vibe" / "config.toml").write_text("version = 2\n", encoding="utf-8")
+    (repo_root / "vibe" / "RULES.md").write_text("# Rules\n", encoding="utf-8")
+    (repo_root / ".githooks" / "pre-commit").write_text("#!/usr/bin/env sh\n", encoding="utf-8")
+    (repo_root / "app.py").write_text("x = 1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo_root, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "initial"],
+        cwd=repo_root,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+
+
+def test_protected_files_pass_fail_allow_and_error(tmp_path: Path) -> None:
+    non_git = run_protected_files(tmp_path, _cfg())
+    assert non_git.status == "error"
+    assert non_git.findings[0].rule == "protected-files-error"
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_committed_repo(repo)
+    assert run_protected_files(repo, _cfg()).status == "pass"
+
+    (repo / "app.py").write_text("x = 2\n", encoding="utf-8")
+    assert run_protected_files(repo, _cfg()).status == "pass"
+
+    (repo / "vibe" / "RULES.md").write_text("# Changed\n", encoding="utf-8")
+    (repo / ".githooks" / "pre-commit").unlink()
+    failed = run_protected_files(repo, _cfg())
+    assert failed.id == "protected-files"
+    assert failed.status == "fail"
+    assert {f.path for f in failed.findings} == {"vibe/RULES.md", ".githooks/pre-commit"}
+    assert all(f.rule == "protected-file-changed" for f in failed.findings)
+
+    allowed = run_protected_files(repo, _cfg(), allow_protected=True)
+    assert allowed.status == "pass"

@@ -4,11 +4,13 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Literal
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 CLI_NAME = "vibe"
-CONFIG_FILENAME = "vibe.toml"
-STATE_DIR = ".vibe"
-MANIFEST_FILENAME = "manifest.json"
+VIBE_DIR = "vibe"
+CONFIG_REL_PATH = f"{VIBE_DIR}/config.toml"
+TMP_DIR_REL_PATH = f"{VIBE_DIR}/tmp"
+WORKS_DIR_REL_PATH = f"{VIBE_DIR}/works"
+TOOLS_CHECKS_REL_PATH = f"{VIBE_DIR}/tools/checks"
 FENCE_START = "<!-- vibe:start -->"
 FENCE_END = "<!-- vibe:end -->"
 
@@ -54,7 +56,7 @@ class Finding:
 
 @dataclass(frozen=True, slots=True)
 class GateResult:
-    """Outcome for a single gate or doctor check."""
+    """Outcome for a single check or status probe."""
 
     id: str
     status: CheckStatus
@@ -62,7 +64,7 @@ class GateResult:
     findings: tuple[Finding, ...] = ()
 
     def to_dict(self) -> dict[str, object]:
-        """Serialize gate result into a JSON-compatible dictionary."""
+        """Serialize check result into a JSON-compatible dictionary."""
         return {
             "id": self.id,
             "status": self.status,
@@ -88,11 +90,11 @@ class VibeError(Exception):
 
 
 class ConfigError(VibeError):
-    """Raised when configuration or manifest files are malformed or invalid."""
+    """Raised when configuration files are malformed or invalid."""
 
 
 class ConfigNotFoundError(ConfigError):
-    """Raised when the repository configuration file is missing."""
+    """Raised when vibe/config.toml is missing."""
 
     def __init__(
         self,

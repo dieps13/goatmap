@@ -1,34 +1,26 @@
-# SPEC: <Feature Title>
+# Feature Title
 
-- **Status:** Draft | Accepted | Implemented | Deprecated
-- **Release:** `[vX.Y](../../releases/vX-Y.md)`
+## Goal & Non-Goals
 
-## Scope
+- **Goal:** State what this feature guarantees.
+- **Non-Goals:** State what is intentionally excluded.
 
-### In Scope
-- Concrete capability or subsystem boundary covered by this spec.
+## Contract (MUST / MUST NOT)
 
-### Out of Scope
-- Explicit non-goals deferred elsewhere to prevent scope creep.
+- Define required inputs, outputs, invariants, and exit codes.
 
-## Contract
+## Invariants & Edge Cases
 
-Use RFC 2119 keywords (`MUST`, `MUST NOT`, `SHOULD`) to specify CLI flags, schemas, exit codes, and external interfaces without locking internal implementation details.
-
-## Invariants & Failure Modes
-
-- Non-negotiable invariants (cross-platform safety, redaction, idempotency, symlink refusal).
-- Explicit failure modes and recovery or error behavior.
-
-## Verification Matrix
-
-| Case | Input / Scenario | Expected Exit | Expected Behavior |
-| :--- | :--- | :---: | :--- |
-| Good | Valid minimal input | `0` | Succeeds with expected output |
-| Bad | Deterministic rule violation | `1` | Emits `[FAIL]` with actionable fix |
-| Error | Missing tool or malformed input | `2` | Fails closed without masking errors |
+- Document boundary conditions, failure modes, and security constraints.
 
 ## Acceptance Criteria
 
-- [ ] Concrete binary criterion 1
-- [ ] Concrete binary criterion 2
+| Case | Scenario | Expected Outcome |
+| :--- | :--- | :--- |
+| Pass | Valid input | Succeeds with exit `0` |
+| Fail | Invalid input or rule violation | Fails cleanly with exit `1` |
+| Error | Malformed config or missing tool | Fails closed with exit `2` |
+
+## References
+
+- Link related ADRs (`../../adrs/...`) and standards (`../../stds/...`) only.

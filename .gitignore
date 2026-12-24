@@ -6,12 +6,11 @@ __pycache__/
 dist/
 build/
 *.egg-info/
-.vibe/logs/
-.vibe/refs/
-.vibe/tmp/
-.vibe/work/
 .env
 .env.*
 !.env.example
 *.pem
 *.key
+website/node_modules/
+website/.vitepress/cache/
+website/.vitepress/dist/

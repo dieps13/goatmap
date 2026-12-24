@@ -1,0 +1,127 @@
+# Ngôn ngữ & Custom Checks
+
+Các cấu hình `[commands]` copy-paste cho `vibe/config.toml` (`version = 2`), kèm cách thêm check riêng của repository trong `vibe/tools/checks/*.py`. Vibe không kèm plugin ngôn ngữ và chạy trực tiếp mọi công cụ với `shell=False`.
+
+## Python
+
+```toml
+version = 2
+
+[protected]
+files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "pyproject.toml"]
+
+[commands]
+fast = [
+  { id = "ruff", cmd = ["ruff", "check", "."], timeout = 60 },
+]
+full = [
+  { id = "pyright", cmd = ["pyright"], timeout = 120 },
+  { id = "pytest", cmd = ["pytest", "-q"], timeout = 600 },
+]
+```
+
+## TypeScript
+
+```toml
+version = 2
+
+[protected]
+files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "package.json", "tsconfig.json"]
+
+[commands]
+fast = [
+  { id = "tsc", cmd = ["npx", "--no-install", "tsc", "--noEmit"], timeout = 120 },
+  { id = "eslint", cmd = ["npx", "--no-install", "eslint", "."], timeout = 120 },
+]
+full = [
+  { id = "vitest", cmd = ["npx", "--no-install", "vitest", "run"], timeout = 300 },
+]
+```
+
+Trong CI, cài dependency với lifecycle script bị tắt: `npm ci --ignore-scripts`.
+
+## Go
+
+```toml
+version = 2
+
+[protected]
+files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "go.mod", "go.sum"]
+
+[commands]
+fast = [
+  { id = "go-vet", cmd = ["go", "vet", "./..."], timeout = 120 },
+  { id = "golangci-lint", cmd = ["golangci-lint", "run"], timeout = 180 },
+]
+full = [
+  { id = "go-test", cmd = ["go", "test", "-race", "./..."], timeout = 600 },
+]
+```
+
+## Rust
+
+```toml
+version = 2
+
+[protected]
+files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "Cargo.toml", "Cargo.lock"]
+
+[commands]
+fast = [
+  { id = "cargo-fmt", cmd = ["cargo", "fmt", "--check"], timeout = 60 },
+  { id = "cargo-clippy", cmd = ["cargo", "clippy", "--all-targets", "--locked", "--", "-D", "warnings"], timeout = 300 },
+]
+full = [
+  { id = "cargo-test", cmd = ["cargo", "test", "--locked"], timeout = 600 },
+]
+```
+
+## Check riêng của repository (`vibe/tools/checks/*.py`)
+
+Biến các lỗi lặp lại khi review thành check tự động thay vì thêm văn bản dài vào `vibe/RULES.md`. Đặt script Python độc lập trong `vibe/tools/checks/*.py`; core check `tools-checks` sẽ tự tìm và chạy theo thứ tự tên file khi chạy `vibe check` đầy đủ (hoặc chạy riêng với `vibe check --only tools-checks`).
+
+Hợp đồng exit code cho mọi script:
+
+- Exit `0`: pass
+- Exit `1`: vi phạm chặn (dòng đầu tiên khác rỗng trên stderr hoặc stdout được lấy làm thông điệp)
+- Exit `2`, mã khác hoặc timeout (mặc định `30s`): lỗi công cụ
+- Không dùng `shell=True`, luôn chỉ định UTF-8 và chỉ thao tác trong thư mục gốc repo
+
+Ví dụ `vibe/tools/checks/01_no_todo_without_issue.py`:
+
+```python
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+TARGET_DIR = ROOT / "src"
+
+
+def main() -> int:
+    for path in sorted(TARGET_DIR.rglob("*.py")):
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if "TODO" in line and "#" not in line:
+                rel = path.relative_to(ROOT).as_posix()
+                print(f"{rel}:{lineno}: TODO must reference an issue ID (#123)")
+                return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+Chạy kiểm tra ngay bằng:
+
+```powershell
+vibe check --only tools-checks
+```
+
+## Chạy riêng một lệnh
+
+Kiểm thử nhanh từng mục trong `[commands]` mà không cần chạy toàn bộ bộ check:
+
+```powershell
+vibe check --only lint
+vibe check --only tests --json
+```

@@ -1,0 +1,258 @@
+"""Read-only repository health, derived works, and git snapshot for `vibe status`."""
+
+import time
+from pathlib import Path
+
+from vibe.core import (
+    CLI_NAME,
+    CodebaseMapResult,
+    ConfigError,
+    ConfigNotFoundError,
+    ExitCode,
+    Finding,
+    GateResult,
+    GitError,
+    SafetyError,
+    WorkItemReport,
+    build_codebase_map,
+    ensure_within_root,
+    get_current_branch,
+    get_dirty_count,
+    get_hooks_path,
+    get_recent_commits,
+    inspect_works,
+    is_git_repo,
+    load_config,
+)
+from vibe.gates import run_tmp_guard
+
+_LOCAL_CORE_DOCS = ("vibe/RULES.md", "vibe/PROCESS.md", "vibe/TERMS.md")
+
+
+def _elapsed_ms(started_at: float) -> int:
+    return max(0, int((time.perf_counter() - started_at) * 1000))
+
+
+def _check_core_docs(safe_root: Path) -> GateResult:
+    started = time.perf_counter()
+    missing_vibe = [
+        rel
+        for rel in _LOCAL_CORE_DOCS
+        if not ensure_within_root(safe_root, Path(rel)).is_file()
+    ]
+    has_agents = ensure_within_root(safe_root, Path("AGENTS.md")).is_file()
+    if missing_vibe:
+        findings = tuple(
+            Finding(
+                path=rel,
+                line=None,
+                rule="missing-core-doc",
+                message=f"Missing core document: {rel}",
+                fix=f"Run '{CLI_NAME} init' to scaffold missing files",
+            )
+            for rel in missing_vibe
+        )
+        return GateResult("core-docs", "fail", _elapsed_ms(started), findings)
+    if not has_agents:
+        return GateResult(
+            "core-docs",
+            "skip",
+            _elapsed_ms(started),
+            (
+                Finding(
+                    path="AGENTS.md",
+                    line=None,
+                    rule="local-mode-agents-absent",
+                    message="AGENTS.md absent (local mode)",
+                    fix=None,
+                ),
+            ),
+        )
+    return GateResult("core-docs", "pass", _elapsed_ms(started))
+
+
+def _check_hooks(safe_root: Path, *, has_git: bool) -> GateResult:
+    started = time.perf_counter()
+    if not has_git:
+        return GateResult(
+            "hooks",
+            "skip",
+            _elapsed_ms(started),
+            (
+                Finding(
+                    path=None,
+                    line=None,
+                    rule="hooks-not-git",
+                    message="Not a git repository",
+                    fix=None,
+                ),
+            ),
+        )
+    hooks_path = get_hooks_path(safe_root)
+    normalized = (
+        hooks_path.replace("\\", "/").removeprefix("./").rstrip("/")
+        if hooks_path is not None
+        else None
+    )
+    pre_commit = ensure_within_root(safe_root, Path(".githooks/pre-commit"))
+    if normalized == ".githooks" and pre_commit.is_file():
+        return GateResult("hooks", "pass", _elapsed_ms(started))
+    return GateResult(
+        "hooks",
+        "skip",
+        _elapsed_ms(started),
+        (
+            Finding(
+                path=".githooks/pre-commit",
+                line=None,
+                rule="hooks-not-configured",
+                message="git core.hooksPath is not set to .githooks",
+                fix=f"Run '{CLI_NAME} init' (or add '{CLI_NAME} check --fast' to your hook)",
+            ),
+        ),
+    )
+
+
+def _inspect_repo_info(safe_root: Path, *, has_git: bool) -> dict[str, object]:
+    if not has_git:
+        return {"is_git": False}
+    return {
+        "is_git": True,
+        "branch": get_current_branch(safe_root),
+        "dirty": get_dirty_count(safe_root),
+        "recent_commits": get_recent_commits(safe_root, limit=3),
+    }
+
+
+def run_status(
+    repo_root: Path,
+    *,
+    show_all: bool = False,
+    include_map: bool = False,
+) -> tuple[
+    ExitCode,
+    list[GateResult],
+    list[WorkItemReport],
+    dict[str, object],
+    CodebaseMapResult | None,
+]:
+    """Read-only status report covering config, core docs, hooks, tmp-guard, works, and git."""
+    safe_root = ensure_within_root(repo_root, repo_root)
+    if not safe_root.exists() or not safe_root.is_dir():
+        raise ConfigError(
+            f"Directory not found or invalid: {repo_root}",
+            fix="Pass an existing repository directory with -C <dir>.",
+        )
+
+    has_git = is_git_repo(safe_root)
+    repo_info = _inspect_repo_info(safe_root, has_git=has_git)
+    results: list[GateResult] = []
+    config = None
+
+    cfg_started = time.perf_counter()
+    try:
+        config = load_config(safe_root)
+        results.append(GateResult("config", "pass", _elapsed_ms(cfg_started)))
+    except ConfigNotFoundError as exc:
+        results.append(
+            GateResult(
+                "config",
+                "fail",
+                _elapsed_ms(cfg_started),
+                (
+                    Finding(
+                        path="vibe/config.toml",
+                        line=None,
+                        rule="config-missing",
+                        message=exc.message,
+                        fix=exc.fix,
+                    ),
+                ),
+            )
+        )
+    except (ConfigError, SafetyError) as exc:
+        results.append(
+            GateResult(
+                "config",
+                "error",
+                _elapsed_ms(cfg_started),
+                (
+                    Finding(
+                        path="vibe/config.toml",
+                        line=None,
+                        rule="config-error",
+                        message=exc.message,
+                        fix=exc.fix,
+                    ),
+                ),
+            )
+        )
+
+    results.append(_check_core_docs(safe_root))
+    results.append(_check_hooks(safe_root, has_git=has_git))
+
+    if config is not None:
+        results.append(run_tmp_guard(safe_root, config, prune=False))
+
+    works_started = time.perf_counter()
+    all_works: list[WorkItemReport] = []
+    try:
+        all_works = inspect_works(safe_root)
+        error_items = [item for item in all_works if item.status == "ERROR"]
+        stale_items = [item for item in all_works if item.status == "STALE"]
+        if error_items:
+            findings = tuple(
+                Finding(
+                    path=f"vibe/works/{item.track}/{item.work_id}",
+                    line=None,
+                    rule="work-error",
+                    message=item.detail or "Invalid work item",
+                    fix="Fix the reported work item structure under vibe/works/",
+                )
+                for item in error_items
+            )
+            results.append(GateResult("works", "error", _elapsed_ms(works_started), findings))
+        elif stale_items:
+            findings = tuple(
+                Finding(
+                    path=f"vibe/works/{item.track}/{item.work_id}",
+                    line=None,
+                    rule="work-stale",
+                    message=item.detail or "Plan-SHA mismatch",
+                    fix="Record a fresh run summary matching the current plan.md SHA",
+                )
+                for item in stale_items
+            )
+            results.append(GateResult("works", "fail", _elapsed_ms(works_started), findings))
+        else:
+            results.append(GateResult("works", "pass", _elapsed_ms(works_started)))
+    except (SafetyError, GitError, ConfigError) as exc:
+        results.append(
+            GateResult(
+                "works",
+                "error",
+                _elapsed_ms(works_started),
+                (
+                    Finding(
+                        path="vibe/works",
+                        line=None,
+                        rule="works-error",
+                        message=exc.message,
+                        fix=exc.fix,
+                    ),
+                ),
+            )
+        )
+
+    visible_works = all_works if show_all else [item for item in all_works if item.status != "DONE"]
+    codebase_map: CodebaseMapResult | None = (
+        build_codebase_map(safe_root) if include_map else None
+    )
+
+    if any(result.status == "error" for result in results):
+        exit_code = ExitCode.ERROR
+    elif any(result.status == "fail" for result in results):
+        exit_code = ExitCode.FAIL
+    else:
+        exit_code = ExitCode.PASS
+    return exit_code, results, visible_works, repo_info, codebase_map

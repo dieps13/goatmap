@@ -1,0 +1,24 @@
+version = 2
+
+[budgets]
+agents_max_lines = 80
+rules_max_lines = 100
+process_max_lines = 120
+terms_max_lines = 100
+max_bytes = 20000
+
+[dag]
+enforce = true
+
+[protected]
+files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*"]
+
+[tmp]
+ttl_days = 7
+
+[commands]
+fast = []
+full = []
+# Example:
+# fast = [{ id = "lint", cmd = ["ruff", "check", "."], timeout = 60 }]
+# full = [{ id = "tests", cmd = ["pytest", "-q"], timeout = 600 }]

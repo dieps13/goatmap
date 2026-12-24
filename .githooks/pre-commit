@@ -1,25 +1,25 @@
 #!/usr/bin/env sh
 set -eu
 
-if [ "${VIBE_ALLOW_CONFIG_CHANGE:-0}" = "1" ]; then
+if [ "${VIBE_ALLOW_PROTECTED:-0}" = "1" ]; then
   if [ -x ".venv/Scripts/vibe.exe" ]; then
-    exec ".venv/Scripts/vibe.exe" check --stage fast --allow-config-change
+    exec ".venv/Scripts/vibe.exe" check --fast --allow-protected
   fi
   if [ -x ".venv/bin/vibe" ]; then
-    exec ".venv/bin/vibe" check --stage fast --allow-config-change
+    exec ".venv/bin/vibe" check --fast --allow-protected
   fi
   if command -v vibe >/dev/null 2>&1; then
-    exec vibe check --stage fast --allow-config-change
+    exec vibe check --fast --allow-protected
   fi
 else
   if [ -x ".venv/Scripts/vibe.exe" ]; then
-    exec ".venv/Scripts/vibe.exe" check --stage fast
+    exec ".venv/Scripts/vibe.exe" check --fast
   fi
   if [ -x ".venv/bin/vibe" ]; then
-    exec ".venv/bin/vibe" check --stage fast
+    exec ".venv/bin/vibe" check --fast
   fi
   if command -v vibe >/dev/null 2>&1; then
-    exec vibe check --stage fast
+    exec vibe check --fast
   fi
 fi
 

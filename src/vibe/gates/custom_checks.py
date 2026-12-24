@@ -1,4 +1,4 @@
-"""Custom checks gate executing repository scripts under .vibe/checks/*.py."""
+"""Custom checks runner executing repository scripts under vibe/tools/checks/*.py."""
 
 import subprocess
 import sys
@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from vibe.core import (
-    STATE_DIR,
+    TOOLS_CHECKS_REL_PATH,
     ConfigError,
     Finding,
     GateResult,
@@ -15,7 +15,7 @@ from vibe.core import (
     ensure_within_root,
 )
 
-_GATE_ID = "custom-checks"
+_CHECK_ID = "tools-checks"
 _MAX_MESSAGE_LEN = 200
 
 
@@ -33,13 +33,13 @@ def _first_output_line(stderr: str, stdout: str) -> str:
 
 
 def _discover_scripts(safe_root: Path) -> list[Path]:
-    checks_dir = ensure_within_root(safe_root, safe_root / STATE_DIR / "checks")
+    checks_dir = ensure_within_root(safe_root, safe_root / TOOLS_CHECKS_REL_PATH)
     if not checks_dir.exists():
         return []
     if not checks_dir.is_dir():
         raise SafetyError(
-            f"{STATE_DIR}/checks is not a directory.",
-            fix="Replace .vibe/checks with a directory.",
+            f"{TOOLS_CHECKS_REL_PATH} is not a directory.",
+            fix=f"Replace {TOOLS_CHECKS_REL_PATH} with a directory.",
         )
 
     try:
@@ -49,8 +49,8 @@ def _discover_scripts(safe_root: Path) -> list[Path]:
         )
     except OSError as exc:
         raise SafetyError(
-            f"Cannot list {STATE_DIR}/checks: {exc}",
-            fix="Check directory permissions for .vibe/checks.",
+            f"Cannot list {TOOLS_CHECKS_REL_PATH}: {exc}",
+            fix=f"Check directory permissions for {TOOLS_CHECKS_REL_PATH}.",
         ) from exc
 
     scripts: list[Path] = []
@@ -67,7 +67,7 @@ def run_custom_checks(
     *,
     timeout: float = 30.0,
 ) -> GateResult:
-    """Discover and sequentially run .vibe/checks/*.py with strict containment and timeouts."""
+    """Discover and sequentially run vibe/tools/checks/*.py with containment and timeouts."""
     started = time.perf_counter()
     del config
     findings: list[Finding] = []
@@ -76,14 +76,14 @@ def run_custom_checks(
         scripts = _discover_scripts(safe_root)
     except (SafetyError, ConfigError) as exc:
         return GateResult(
-            _GATE_ID,
+            _CHECK_ID,
             "error",
             _elapsed_ms(started),
             (
                 Finding(
                     path=None,
                     line=None,
-                    rule="custom-checks-error",
+                    rule="tools-checks-error",
                     message=exc.message,
                     fix=exc.fix,
                 ),
@@ -109,7 +109,7 @@ def run_custom_checks(
                 Finding(
                     path=rel,
                     line=None,
-                    rule="custom-check-error",
+                    rule="tools-check-error",
                     message=f"Custom check timed out after {timeout}s",
                     fix=f"Optimize {rel} to finish within {timeout}s",
                 )
@@ -120,7 +120,7 @@ def run_custom_checks(
                 Finding(
                     path=rel,
                     line=None,
-                    rule="custom-check-error",
+                    rule="tools-check-error",
                     message=f"Failed to execute custom check: {exc}",
                     fix=f"Check script permissions for {rel}",
                 )
@@ -134,7 +134,7 @@ def run_custom_checks(
                 Finding(
                     path=rel,
                     line=None,
-                    rule="custom-check-failed",
+                    rule="tools-check-failed",
                     message=_first_output_line(proc.stderr, proc.stdout),
                     fix=f"Fix the issue reported by {rel}",
                 )
@@ -144,14 +144,14 @@ def run_custom_checks(
                 Finding(
                     path=rel,
                     line=None,
-                    rule="custom-check-error",
+                    rule="tools-check-error",
                     message=f"Custom check exited with code {proc.returncode}",
                     fix=f"Ensure {rel} exits 0 on pass or 1 on failure",
                 )
             )
 
-    if any(finding.rule == "custom-check-error" for finding in findings):
-        return GateResult(_GATE_ID, "error", _elapsed_ms(started), tuple(findings))
-    if any(finding.rule == "custom-check-failed" for finding in findings):
-        return GateResult(_GATE_ID, "fail", _elapsed_ms(started), tuple(findings))
-    return GateResult(_GATE_ID, "pass", _elapsed_ms(started))
+    if any(finding.rule == "tools-check-error" for finding in findings):
+        return GateResult(_CHECK_ID, "error", _elapsed_ms(started), tuple(findings))
+    if any(finding.rule == "tools-check-failed" for finding in findings):
+        return GateResult(_CHECK_ID, "fail", _elapsed_ms(started), tuple(findings))
+    return GateResult(_CHECK_ID, "pass", _elapsed_ms(started))

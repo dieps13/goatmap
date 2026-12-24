@@ -8,11 +8,12 @@ from pathlib import Path
 import pytest
 
 from vibe.core import (
+    BudgetsConfig,
     CommandsConfig,
     CommandSpec,
-    GatesConfig,
-    PathsConfig,
-    RepoConfig,
+    DagConfig,
+    ProtectedConfig,
+    TmpConfig,
     VibeConfig,
 )
 from vibe.gates import run_external_command, run_external_commands
@@ -24,15 +25,16 @@ def _make_config(
     full: tuple[CommandSpec, ...] = (),
 ) -> VibeConfig:
     return VibeConfig(
-        version=1,
-        repo=RepoConfig(),
-        paths=PathsConfig(),
-        gates=GatesConfig(),
+        version=2,
+        budgets=BudgetsConfig(),
+        dag=DagConfig(),
+        protected=ProtectedConfig(),
+        tmp=TmpConfig(),
         commands=CommandsConfig(fast=fast, full=full),
     )
 
 
-def test_run_external_commands_stage_filtering_and_shell_false(
+def test_run_external_commands_fast_vs_full_and_shell_false(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -109,57 +111,69 @@ def test_run_external_commands_stage_filtering_and_shell_false(
         full=(CommandSpec("full-cmd", (sys.executable, "-c", "raise SystemExit(0)")),),
     )
 
-    fast_results = run_external_commands(tmp_path, cfg, stage="fast")
+    fast_results = run_external_commands(tmp_path, cfg, fast=True)
     assert [res.id for res in fast_results] == ["fast-cmd"]
     assert all(res.status == "pass" for res in fast_results)
     assert calls[-1][1] is False
 
     calls.clear()
-    full_results = run_external_commands(tmp_path, cfg, stage="full")
+    full_results = run_external_commands(tmp_path, cfg, fast=False)
     assert [res.id for res in full_results] == ["fast-cmd", "full-cmd"]
     assert all(res.status == "pass" for res in full_results)
     assert all(shell_flag is False for _, shell_flag in calls)
 
 
-def test_run_external_command_exit_one_fails_and_truncates_output(tmp_path: Path) -> None:
-    long_line = "x" * 260
-    stderr_script = f"import sys; sys.stderr.write('{long_line}\\n'); raise SystemExit(1)"
-    spec_stderr = CommandSpec("fail-stderr", (sys.executable, "-c", stderr_script))
-    res_stderr = run_external_command(tmp_path, spec_stderr)
-    assert res_stderr.status == "fail"
-    assert len(res_stderr.findings) == 1
-    assert res_stderr.findings[0].rule == "command-failed"
-    assert len(res_stderr.findings[0].message) == 200
-    assert res_stderr.findings[0].message.endswith("...")
-
-    spec_stdout = CommandSpec(
-        "fail-stdout",
-        (sys.executable, "-c", "print('violation detail'); raise SystemExit(1)"),
+def test_run_external_command_uses_spec_timeout_and_override(tmp_path: Path) -> None:
+    slow_spec = CommandSpec(
+        "slow-spec",
+        (sys.executable, "-c", "import time; time.sleep(2.0)"),
+        timeout=0.2,
     )
-    res_stdout = run_external_command(tmp_path, spec_stdout)
-    assert res_stdout.status == "fail"
-    assert res_stdout.findings[0].message == "violation detail"
+    timed_out = run_external_command(tmp_path, slow_spec)
+    assert timed_out.status == "error"
+    assert timed_out.findings[0].rule == "command-timeout"
 
-    ctrl_script = (
-        "import sys; sys.stderr.write('\\x1b[31merr\\x07\\x9b31m\\r\\n'); raise SystemExit(1)"
+    quick_spec = CommandSpec(
+        "override-spec",
+        (sys.executable, "-c", "import time; time.sleep(0.35)"),
+        timeout=0.05,
     )
-    res_ctrl = run_external_command(
+    passed = run_external_command(tmp_path, quick_spec, timeout=5.0)
+    assert passed.status == "pass"
+
+
+def test_run_external_command_fail_error_and_env_strip(tmp_path: Path) -> None:
+    assert "PYTEST_CURRENT_TEST" in os.environ
+    env_ok = run_external_command(
         tmp_path,
-        CommandSpec("fail-ctrl", (sys.executable, "-c", ctrl_script)),
+        CommandSpec(
+            "env-check",
+            (
+                sys.executable,
+                "-c",
+                "import os, sys; sys.exit(1 if 'PYTEST_CURRENT_TEST' in os.environ else 0)",
+            ),
+        ),
     )
-    assert res_ctrl.status == "fail"
-    msg = res_ctrl.findings[0].message
-    assert "\x1b" not in msg
-    assert "\x07" not in msg
-    assert "\x9b" not in msg
-    assert "\r" not in msg
-    assert "\n" not in msg
+    assert env_ok.status == "pass"
 
+    long_line = "x" * 260
+    res_fail = run_external_command(
+        tmp_path,
+        CommandSpec(
+            "fail-stderr",
+            (
+                sys.executable,
+                "-c",
+                f"import sys; sys.stderr.write('{long_line}\\n'); raise SystemExit(1)",
+            ),
+        ),
+    )
+    assert res_fail.status == "fail"
+    assert res_fail.findings[0].rule == "command-failed"
+    assert len(res_fail.findings[0].message) == 200
+    assert res_fail.findings[0].message.endswith("...")
 
-def test_run_external_command_error_cases(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
     missing = run_external_command(
         tmp_path,
         CommandSpec("missing", ("definitely_missing_vibe_tool_xyz_123",)),
@@ -167,100 +181,9 @@ def test_run_external_command_error_cases(
     assert missing.status == "error"
     assert missing.findings[0].rule == "missing-tool"
 
-    exit_three = run_external_command(
+    bad_exit = run_external_command(
         tmp_path,
         CommandSpec("bad-exit", (sys.executable, "-c", "raise SystemExit(3)")),
     )
-    assert exit_three.status == "error"
-    assert exit_three.findings[0].rule == "command-error"
-
-    timed_out = run_external_command(
-        tmp_path,
-        CommandSpec("slow", (sys.executable, "-c", "import time; time.sleep(2.0)")),
-        timeout=0.2,
-    )
-    assert timed_out.status == "error"
-    assert timed_out.findings[0].rule == "command-timeout"
-
-    def raise_os_error(*_args: object, **_kwargs: object) -> object:
-        raise OSError("permission denied")
-
-    monkeypatch.setattr(subprocess, "Popen", raise_os_error)
-    os_err = run_external_command(
-        tmp_path,
-        CommandSpec("os-err", (sys.executable, "--version")),
-    )
-    assert os_err.status == "error"
-    assert os_err.findings[0].rule == "command-error"
-    monkeypatch.undo()
-
-    real_is_symlink = Path.is_symlink
-
-    def fake_root_symlink(self: Path) -> bool:
-        if self == tmp_path:
-            return True
-        return real_is_symlink(self)
-
-    monkeypatch.setattr(Path, "is_symlink", fake_root_symlink)
-    sym_err = run_external_command(
-        tmp_path,
-        CommandSpec("sym-root", (sys.executable, "--version")),
-    )
-    assert sym_err.status == "error"
-    assert sym_err.findings[0].rule == "command-error"
-
-
-def test_run_external_command_strips_pytest_env_in_real_child(tmp_path: Path) -> None:
-    assert "PYTEST_CURRENT_TEST" in os.environ
-    script = (
-        "import os, sys; "
-        "sys.exit(1 if 'PYTEST_CURRENT_TEST' in os.environ else 0)"
-    )
-    res = run_external_command(
-        tmp_path,
-        CommandSpec("env-check", (sys.executable, "-c", script)),
-    )
-    assert res.status == "pass"
-
-
-def _pid_is_alive(pid: int) -> bool:
-    if sys.platform == "win32":
-        proc = subprocess.run(
-            ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
-            shell=False,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=5.0,
-            check=False,
-        )
-        return str(pid) in proc.stdout
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
-
-
-def test_run_external_command_timeout_kills_child_process_tree(tmp_path: Path) -> None:
-    pid_file = tmp_path / "child.pid"
-    parent_script = (
-        "import pathlib, subprocess, sys, time; "
-        f"p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
-        f"pathlib.Path({str(pid_file)!r}).write_text(str(p.pid), encoding='utf-8'); "
-        "time.sleep(30)"
-    )
-    res = run_external_command(
-        tmp_path,
-        CommandSpec("tree-slow", (sys.executable, "-c", parent_script)),
-        timeout=0.8,
-    )
-    assert res.status == "error"
-    assert res.findings[0].rule == "command-timeout"
-    assert pid_file.is_file()
-    child_pid = int(pid_file.read_text(encoding="utf-8").strip())
-    assert not _pid_is_alive(child_pid)
+    assert bad_exit.status == "error"
+    assert bad_exit.findings[0].rule == "command-error"

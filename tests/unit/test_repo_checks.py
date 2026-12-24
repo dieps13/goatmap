@@ -1,92 +1,113 @@
-"""Unit tests for self-hosted repository checks under .vibe/checks/."""
+"""Unit tests for self-hosted checks under vibe/tools/checks/."""
 
 import importlib.util
 import subprocess
 from pathlib import Path
-from typing import Protocol, cast
+from types import ModuleType
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CHECK_SCRIPT = REPO_ROOT / ".vibe" / "checks" / "03_cli_docs_and_hooks.py"
+CHECK_SCRIPT = REPO_ROOT / "vibe" / "tools" / "checks" / "03_cli_docs_and_hooks.py"
 
 
-class _CliDocsCheckModule(Protocol):
-    def check_docs_cli_drift(self, root: Path) -> list[str]: ...
-    def check_pre_commit_exec_mode(self, root: Path) -> list[str]: ...
-
-
-def _load_check_module() -> _CliDocsCheckModule:
-    spec = importlib.util.spec_from_file_location("vibe_cli_docs_check", CHECK_SCRIPT)
+def _load_check_module() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("vibe_repo_check_03", CHECK_SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return cast(_CliDocsCheckModule, module)
+    return module
 
 
-def test_cli_docs_drift_passes_on_repo_and_flags_bad_docs(tmp_path: Path) -> None:
-    mod = _load_check_module()
+def test_repo_docs_and_hook_mode_pass() -> None:
+    module = _load_check_module()
+    assert module.check_docs_cli_drift(REPO_ROOT) == []
+    assert module.check_pre_commit_exec_mode(REPO_ROOT) == []
 
-    assert mod.check_docs_cli_drift(REPO_ROOT) == []
-    assert mod.check_pre_commit_exec_mode(REPO_ROOT) == []
 
-    (tmp_path / "README.md").write_text(
-        "# Demo\n\n"
-        "Run `vibe bogus` and `vibe check --nonexistent-flag`.\n\n"
-        "```powershell\n"
-        "vibe -C repo check --stage full\n"
-        "vibe init --install-hooks\n"
-        ".venv\\Scripts\\vibe.exe check --bad-path-flag\n"
-        "command -v vibe && vibe chained-bogus\n"
-        "vibe doctor --bad-flag\n"
-        'vibe memory add --scope project --body "note"\n'
-        'vibe -C repo memory add --scope project --body "note"\n'
-        'vibe memory add --scope project --body "-note"\n'
-        'vibe memory recall "note" --max-tokens 500 --no-fence\n'
-        "vibe memory bogus\n"
-        "vibe memory add --bad-mem-flag\n"
-        "vibe memory --scope project add\n"
-        "vibe memory doctor --scope team\n"
-        "```\n",
+def test_docs_cli_drift_catches_unknown_subcommands_and_flags(tmp_path: Path) -> None:
+    module = _load_check_module()
+    readme = tmp_path / "README.md"
+    readme.write_text(
+        "\n".join(
+            [
+                "# Sample",
+                "",
+                "```sh",
+                "vibe doctor",
+                "vibe memory add",
+                "vibe bogus",
+                "vibe check --fast && vibe chained-bogus",
+                "vibe check --stage fast",
+                "vibe check --gate safety",
+                "vibe status --bad-flag",
+                "```",
+                "",
+            ]
+        ),
         encoding="utf-8",
     )
-    errors = mod.check_docs_cli_drift(tmp_path)
-    assert len(errors) == 9
-    assert any("unknown vibe subcommand 'bogus'" in err for err in errors)
-    assert any("unknown flag '--nonexistent-flag' for vibe check" in err for err in errors)
-    assert any("unknown flag '--bad-path-flag' for vibe check" in err for err in errors)
-    assert any("unknown vibe subcommand 'chained-bogus'" in err for err in errors)
-    assert any("unknown flag '--bad-flag' for vibe doctor" in err for err in errors)
-    assert any("unknown vibe memory subcommand 'bogus'" in err for err in errors)
-    assert any("unknown flag '--bad-mem-flag' for vibe memory add" in err for err in errors)
-    assert any("unknown flag '--scope' for vibe memory" in err for err in errors)
-    assert any("unknown flag '--scope' for vibe memory doctor" in err for err in errors)
+    website_bad = tmp_path / "website" / "guide" / "bad.md"
+    website_bad.parent.mkdir(parents=True)
+    website_bad.write_text("Run `vibe check --bad-flag` now.\n", encoding="utf-8")
+
+    # Ignored website directories must not trigger drift errors.
+    for ignored in ("node_modules", ".vitepress"):
+        ignored_doc = tmp_path / "website" / ignored / "skip.md"
+        ignored_doc.parent.mkdir(parents=True)
+        ignored_doc.write_text("Run `vibe doctor`.\n", encoding="utf-8")
+
+    errors = module.check_docs_cli_drift(tmp_path)
+    joined = "\n".join(errors)
+    assert "unknown vibe subcommand 'doctor'" in joined
+    assert "unknown vibe subcommand 'memory'" in joined
+    assert "unknown vibe subcommand 'bogus'" in joined
+    assert "unknown vibe subcommand 'chained-bogus'" in joined
+    assert "unknown flag '--stage' for vibe check" in joined
+    assert "unknown flag '--gate' for vibe check" in joined
+    assert "unknown flag '--bad-flag' for vibe status" in joined
+    assert "website/guide/bad.md:1: unknown flag '--bad-flag' for vibe check" in joined
+    assert "node_modules" not in joined
+    assert ".vitepress" not in joined
 
 
-def test_pre_commit_exec_mode_flags_non_exec_and_non_git(tmp_path: Path) -> None:
-    mod = _load_check_module()
+def test_pre_commit_exec_mode_flags_non_git_and_100644(tmp_path: Path) -> None:
+    module = _load_check_module()
+    non_git_errors = module.check_pre_commit_exec_mode(tmp_path)
+    assert non_git_errors
+    assert "git ls-files failed" in non_git_errors[0]
 
-    non_git = tmp_path / "non_git"
-    non_git.mkdir()
-    assert mod.check_pre_commit_exec_mode(non_git) != []
-
-    repo = tmp_path / "repo"
-    hook = repo / ".githooks" / "pre-commit"
+    git_repo = tmp_path / "repo"
+    hook = git_repo / ".githooks" / "pre-commit"
     hook.parent.mkdir(parents=True)
     hook.write_text("#!/usr/bin/env sh\nexit 0\n", encoding="utf-8")
-    subprocess.run(["git", "init"], cwd=repo, shell=False, check=True, capture_output=True)
-    subprocess.run(
+
+    init_proc = subprocess.run(
+        ["git", "init"],
+        cwd=git_repo,
+        shell=False,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert init_proc.returncode == 0
+    add_proc = subprocess.run(
         ["git", "add", ".githooks/pre-commit"],
-        cwd=repo,
+        cwd=git_repo,
         shell=False,
-        check=True,
         capture_output=True,
+        text=True,
+        check=False,
     )
-    subprocess.run(
+    assert add_proc.returncode == 0
+    chmod_proc = subprocess.run(
         ["git", "update-index", "--chmod=-x", ".githooks/pre-commit"],
-        cwd=repo,
+        cwd=git_repo,
         shell=False,
-        check=True,
         capture_output=True,
+        text=True,
+        check=False,
     )
-    errors = mod.check_pre_commit_exec_mode(repo)
-    assert len(errors) == 1
-    assert "100644" in errors[0]
+    assert chmod_proc.returncode == 0
+
+    mode_errors = module.check_pre_commit_exec_mode(git_repo)
+    assert len(mode_errors) == 1
+    assert "100644" in mode_errors[0]

@@ -1,0 +1,41 @@
+# Human-Agent Working Process
+
+Hard laws are defined in [RULES.md](RULES.md). Shared vocabulary is defined in [TERMS.md](TERMS.md).
+
+## 1. Work Sizing
+
+- **Tiny (1-2 files, obvious):** inspect code, edit, verify, and report directly. No `vibe/works/` folder required.
+- **Build (new feature or architecture change):** create `vibe/works/build/<YYYY-MM-DD>-<slug>/` with `plan.md` and append-only `runs/*.md`.
+- **Debug (ambiguous bug or audit):** create `vibe/works/debug/<YYYY-MM-DD>-<slug>/` with `issue.md` and append-only `notes/*.md`.
+
+## 2. Build Lifecycle & 2 Human Gates
+
+`RFC (open) -> ADR + SPEC + plan.md -> [Gate 1: Upfront Batch Alignment] -> Autonomous Waves (Code + Tests + Verify + Fix) -> Two-Stage Review -> [Gate 2: Final Delivery Review & Commit Approval]`
+
+- **Gate 1 (Upfront Batch Alignment):** Human approves all major ideas, ADRs, specs, and batch scope upfront before coding begins.
+- **Autonomous Multi-Agent Execution:** Coordinator dispatches parallel workers across strictly disjoint file sets in ordered waves and runs verification and fixes all the way to green proof without pausing between internal slices. Stop early only if blocked, an architectural assumption breaks, or an unapproved decision is needed.
+- **Gate 2 (Final Delivery Review & Commit Approval):** Notify the human once when the entire approved batch is complete and verified green, with fresh verification output, diff summary, and remaining risks. Commit or push only after explicit human authorization.
+
+## 3. Debug Lifecycle
+
+1. Record symptom, repro, and suspected area in `issue.md` (omit `Status:`).
+2. Append timestamped notes in `notes/<YYYYMMDD-HHMM>_<actor>_<4hex>.md` with `Type:` (`repro`, `hypothesis`, `fix`, `verified`, `wontfix`).
+3. Reproduce failure first, fix root cause across callers, verify pass, then close with `Type: verified` (plus commit SHA when committed).
+
+## 4. Quality & Safety Loops
+
+- **Prove It Fails:** Every new rule, check, or bug fix needs both passing and failing tests (see [docs/stds/testing.md](docs/stds/testing.md)).
+- **Evidence Before Assertions:** Never claim a check passed without running it fresh and checking exit code.
+- **Two-Stage Review:** Check spec compliance first, then code quality, safety, and callers outside the diff.
+- **3-Fix Breaker:** After 3 failed fixes on the same bug, stop patching and re-examine architecture with the human.
+- **Review to Permanent Check:** Turn recurring review mistakes into scripts under `vibe/tools/checks/`, not more prose.
+
+## 5. Multi-Agent / Parallel Coordination
+
+Assign strictly disjoint `Owns:` paths per worker and isolate concurrent edits in separate worktrees (see [docs/stds/swarm.md](docs/stds/swarm.md)).
+
+## 6. Asking Decisions & Finishing a Task
+
+- When asking the human to choose options, provide context, trade-offs, and a recommendation per [docs/stds/decisions.md](docs/stds/decisions.md).
+- Commit only when explicitly authorized, following [docs/stds/commit.md](docs/stds/commit.md).
+- End every execution reply with exact commands, exit codes, and 1-2 lines on skipped checks or remaining risks.

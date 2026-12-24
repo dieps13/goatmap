@@ -342,6 +342,8 @@ def test_skips_binary_non_utf8_vibe_gitignored_and_deleted(tmp_path: Path) -> No
     _write(tmp_path, ".gitignore", "ignored.py\n")
     _write(tmp_path, "ignored.py", "def ignored_fn(): pass\n")
     _write(tmp_path, ".vibe/internal.py", "def vibe_internal(): pass\n")
+    _write(tmp_path, "vibe/tmp/scratch.py", "def vibe_tmp_fn(): pass\n")
+    _write(tmp_path, "src/tmp/real.py", "def src_tmp_fn(): pass\n")
     _write(tmp_path, "keep.py", "def kept(): pass\n")
     deleted = _write(tmp_path, "deleted.py", "def gone(): pass\n")
     subprocess.run(
@@ -364,6 +366,7 @@ def test_skips_binary_non_utf8_vibe_gitignored_and_deleted(tmp_path: Path) -> No
     assert {entry.path: entry.symbols for entry in result.entries} == {
         "bom.py": ("bom_fn",),
         "keep.py": ("kept",),
+        "src/tmp/real.py": ("src_tmp_fn",),
     }
 
 

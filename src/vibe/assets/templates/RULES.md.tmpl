@@ -1,31 +1,40 @@
 # Mandatory Repository Rules
 
-## Scope and Authorization
+Shared vocabulary lives in [TERMS.md](TERMS.md). Follow these hard laws on every task.
 
-- Implement only the approved task scope; skip speculative features and unrequested dependencies.
-- Never run `git commit`, `git push`, or destructive git operations without explicit human authorization.
-- Never bypass or weaken `vibe.toml`, `.githooks/*`, linter configs, or test assertions to pass a failing check.
+## 1. Scope & Human Authority
 
-## Safety and Cross-Platform Invariants
+- Implement only the approved scope; skip unrequested abstractions and dependencies.
+- Execute the full approved batch autonomously without pausing between internal slices; stop early only if blocked, an architectural assumption breaks, or an unapproved decision is needed.
+- Never run `git commit`, `git push`, or destructive git operations without explicit human approval (see [docs/stds/commit.md](docs/stds/commit.md)).
+- Never modify protected files (`vibe/config.toml`, `vibe/RULES.md`, `.githooks/*`) or pass `--allow-protected` without explicit human approval.
 
-- Use explicit UTF-8 encoding when reading or writing text files.
-- Keep path handling relative to the repository root; do not rely on symlinks inside the repository.
-- Avoid shell string evaluation (`shell=True`, `os.system`) when invoking external commands.
-- Never echo secrets, credentials, or raw matched lines in check output; report rule and `file:line` only.
-- Preserve exit codes: `0` pass, `1` blocking violation, `2` tool/config/invocation error.
+## 2. Architecture & Code Invariants
 
-## Documentation and Decisions
+- Respect module boundaries, dependency policies, and existing public interfaces.
+- Validate inputs at trust boundaries and fail closed on ambiguous or malformed state.
+- Preserve strict CLI exit codes: `0` pass, `1` blocking violation, `2` error.
 
-- Keep router files (`AGENTS.md`, `RULES.md`, `docs/rfcs/README.md`) at or below `200` lines and `20,000` bytes.
-- Keep `docs/rfcs/` non-normative; folder location (`open/`, `promoted/`, `rejected/`) is the sole status.
-- Treat `docs/decisions/` as append-only; supersede old decisions with a new dated ADR (`YYYY-MM-DD-<slug>.md`).
-- Write prose, code, comments, and commit messages in clear English with no emojis or decorative icons.
+## 3. Safety & Environment
 
-## Anti-Rationalization Rules
+- Use explicit UTF-8 encoding and repository-relative paths; do not rely on symlinks.
+- Never evaluate shell strings (`shell=True`, `os.system`) when running commands.
+- Never commit or echo secrets, credentials, or raw matched secret lines.
+- Never write human notes, specs, or important artifacts into `vibe/tmp/` (CLI-owned whitelist: `logs/*.log`, `cache/*.json`).
+
+## 4. Documentation & DAG Laws
+
+- `vibe/docs/rfcs/open/` is quarantined and non-normative; never implement directly from an open RFC.
+- `vibe/docs/adrs/` is append-only; supersede old decisions with a new dated ADR.
+- Follow the one-way 5-layer Markdown DAG and core file line/byte budgets.
+- Actual code and fresh command output always outrank prose documentation.
+
+## 5. Anti-Rationalization Table
 
 | Excuse | Required Action |
 | :--- | :--- |
-| "Change is too small to need a test." | Test every new branch, loop, parser, or trust boundary. |
-| "Only edited one file; skip checks." | Run configured verification commands fresh before finishing. |
-| "Suppress the warning to unblock." | Fix the root cause instead of adding unapproved suppressions. |
-| "Only updated docs." | Verify links, router budgets, and check exit codes. |
+| "Change is too small for a test." | Test every new branch, parser, or boundary condition (see [docs/stds/testing.md](docs/stds/testing.md)). |
+| "Only edited one file; skip checks." | Run `vibe check` fresh before claiming completion. |
+| "Add a linter suppression to unblock." | Fix the root cause unless a human approves suppression. |
+| "Only edited Markdown docs." | Run `vibe check` to confirm DAG links and budgets pass. |
+| "Just put scratch notes in vibe/tmp/." | Use `vibe/docs/rfcs/open/` or `vibe/works/` instead. |

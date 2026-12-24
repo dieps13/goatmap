@@ -1,0 +1,17 @@
+# Testing Standard
+
+## When to Use
+
+Read when implementing new behavior, bug fixes, custom checks, or review hardening.
+
+## Standard
+
+- Prove it fails: add both passing (valid input) and failing (invalid/edge input) tests.
+- For error handling and trust boundaries, assert strict exit code `2` or typed errors.
+- Keep unit tests isolated, deterministic, fast, and free of live network calls.
+- Avoid weakening assertions or suppressing linters to silence failures.
+- Run tests fresh after the last edit and report exact commands and exit codes.
+
+## Verification
+
+Execute the project test command configured in `vibe/config.toml` via `vibe check`.
