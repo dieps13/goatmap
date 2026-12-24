@@ -1,0 +1,44 @@
+# Mandatory Research Rules
+
+Shared vocabulary lives in [TERMS.md](TERMS.md). Follow these hard laws on every task.
+
+## 1. Scope & Control Policy
+
+- Implement only the approved scope; skip unrequested abstractions and dependencies.
+{{MODE_RULE}}
+- Never run `git commit`, `git push`, or destructive git operations without explicit human approval (see [docs/stds/commit.md](docs/stds/commit.md)).
+- Never modify files matching `[protected].files` in `vibe/config.toml` or pass `--allow-protected` without explicit human approval.
+
+## 2. Research Integrity & Reproducibility
+
+- Citation integrity: never fabricate citekeys, quotes, benchmarks, or numbers; record verified sources in `vibe/refs/sources.bib` (see [docs/stds/citations.md](docs/stds/citations.md)).
+- Immutable raw data: never edit `data/raw/` in place; write derived outputs to `data/processed/` and record checksums in `manifest.json`.
+- One-way `labs/ -> src/`: put reusable code in `src/<pkg>/` and import it from `labs/`; never import `labs/` from `src/`.
+- Reproducibility snapshots: every experiment run records commit SHA, random seed, config snapshot, and dataset version (see [docs/stds/experiments.md](docs/stds/experiments.md)).
+- No heavy Git commits: keep `data/`, `artifacts/`, and `vibe/refs/pdfs/` out of git.
+- Fast smoke tests: validate pipelines end-to-end on tiny fixtures before running expensive jobs (see [docs/stds/testing.md](docs/stds/testing.md)).
+
+## 3. Safety & Environment
+
+- Use explicit UTF-8 encoding and repository-relative paths; do not rely on symlinks or machine-specific paths.
+- Never evaluate shell strings (`shell=True`, `os.system`) when running commands.
+- Never commit or echo secrets, credentials, or raw matched secret lines.
+- Never write notes, specs, or artifacts into `vibe/tmp/` (CLI-owned whitelist: `logs/*.log`, `cache/*.json`).
+
+## 4. Documentation & DAG Laws
+
+- `vibe/docs/rfcs/open/` is quarantined and non-normative; never implement directly from an open RFC.
+- `vibe/docs/adrs/` is append-only; supersede old decisions with a new dated ADR.
+- Follow the one-way Markdown DAG and core file line/byte budgets.
+- Actual code, data checksums, and fresh command output always outrank prose notes.
+
+## 5. Anti-Rationalization Table
+
+| Excuse | Required Action |
+| :--- | :--- |
+| "I remember this paper's number." | Check `vibe/refs/sources.bib` and the paper note first. |
+| "Quick edit directly in data/raw/." | Write a script outputting to `data/processed/` instead. |
+| "Copy helper into labs/ for speed." | Move shared logic to `src/<pkg>/` and import one-way. |
+| "Skip smoke test; run full sweep." | Run a tiny-fixture smoke test before expensive compute. |
+| "Commit one small checkpoint or PDF." | Store heavy outputs in `artifacts/` or `vibe/refs/pdfs/`. |
+| "Put scratch notes in vibe/tmp/." | Use `vibe/docs/rfcs/open/` or `vibe/works/` instead. |

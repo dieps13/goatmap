@@ -1,13 +1,49 @@
 # Khái niệm cốt lõi
 
-Vibe v2 (`0.2.0`) kết hợp **Markdown Context OS** có cấu trúc dưới `vibe/` với **CLI kiểm tra 3 lệnh** tối giản (`init`, `status`, `check`).
+Vibe (`0.3.0`) kết hợp **Markdown Context OS linh hoạt 2 trục** dưới `vibe/` với **CLI kiểm tra 3 lệnh** tối giản (`init`, `status`, `check`).
 
 ## Nguyên lý thiết kế
 
 - **Zero runtime dependencies:** Core chỉ dùng thư viện chuẩn Python `>= 3.11`.
 - **Bề mặt CLI tối giản:** Đúng 3 lệnh: `init`, `status` và `check`.
-- **Kiểm chứng độc lập ngôn ngữ:** Khai báo tool gốc của dự án dưới `[commands]` trong `vibe/config.toml`; Vibe không kèm plugin ngôn ngữ.
+- **Hai trục trực giao:** Chọn cấu trúc miền (`profile`) độc lập với mức độ giám sát (`mode` và `reviewer`).
 - **Exit code nghiêm ngặt:** `0` pass, `1` vi phạm chặn, `2` lỗi tool, cấu hình, an toàn hoặc cú pháp lệnh.
+
+## Mô hình kết hợp 2 trục
+
+### Trục 1: Hồ sơ miền (`prod` vs `lab`)
+
+- **`prod` (mặc định):** Giao phần mềm với `vibe/docs/specs/{releases,features}/` và `vibe/works/{build,debug}/`.
+- **`lab`:** Nghiên cứu học thuật và R&D ứng dụng gồm:
+  - `vibe/docs/design/` cho thiết kế thí nghiệm và hệ thống.
+  - `vibe/docs/lit/surveys/` cho bảng tổng hợp so sánh các bài báo.
+  - `vibe/docs/lit/papers/` cho ghi chú nguyên tử dạng lá (`<citekey>.md`, không link ra ngoài, khuyến nghị `<= 80` dòng).
+  - `vibe/refs/sources.bib` (registry BibTeX nguồn duy nhất, tracked) và `vibe/refs/pdfs/<citekey>.pdf` (PDF toàn văn, gitignore).
+  - `vibe/works/{survey,lab,deliver}/` cho sàng lọc tài liệu, thí nghiệm giả thuyết và sản phẩm đầu ra.
+
+Cấu trúc `lab` khuyến nghị bên ngoài `vibe/` (không ép ML framework):
+
+- `src/<pkg>/`: core tái sử dụng được bảo vệ bằng smoke test trong `tests/`.
+- `labs/`: sandbox thí nghiệm dùng bỏ; một chiều `labs/ -> src/` (`src/` không bao giờ import `labs/`).
+- `configs/`: cấu hình thí nghiệm, không hardcode tham số.
+- `data/{raw,processed}/`: `raw/` chỉ đọc bất biến (dữ liệu nặng gitignore kèm checksum `data/manifest.json` tracked).
+- `artifacts/`: trọng số mô hình và output sinh ra (gitignore).
+- `paper/` (tùy chọn): bản thảo, hình và bảng cho dự án học thuật.
+
+Khi repo `lab` trưởng thành sang giai đoạn duy trì sản phẩm ổn định, chỉ cần đổi `profile = "prod"` trong `vibe/config.toml` vì `RULES.md`, `adrs/`, `rfcs/` và `stds/` dùng chung cùng khung xương.
+
+### Trục 2: Chính sách kiểm soát (`mode` + `reviewer`)
+
+| Khóa | Giá trị | Hành vi |
+| :--- | :--- | :--- |
+| `mode` | `cruise` | Không có cổng duyệt giữa chừng. Giữ safety floor bắt buộc (`safety`, `tmp-guard`, cấm git phá hủy, cấm giả pass) và mặc định vẫn cần người duyệt commit (không auto-commit). |
+| `mode` | `guided` (mặc định) | Tự chủ theo đợt 2 cổng: Cổng 1 thống nhất theo đợt, thực thi song song tự chủ tới xanh, Cổng 2 rà soát cuối và duyệt commit. |
+| `mode` | `strict` | Khóa chặt quản trị, mở rộng `[protected].files` (thêm `vibe/PROCESS.md` và specs/design đã duyệt), yêu cầu bằng chứng kiểm chứng rõ ràng trước khi đóng. |
+| `reviewer` | `human` | Con người trực tiếp rà soát đầu ra. |
+| `reviewer` | `agent` (mặc định trong `cruise`) | Verifier agent độc lập với context mới kiểm tra hợp đồng, diff, caller và kết quả tool tươi trước khi bàn giao. |
+| `reviewer` | `both` (mặc định trong `guided`/`strict`) | Verifier agent kiểm tra kỹ thuật và an toàn trước; con người duyệt định hướng, mức phù hợp hoặc kết luận nghiên cứu. |
+
+`vibe init` ghép `vibe/RULES.md` và `vibe/PROCESS.md` từ các snippet `mode_*` và `reviewer_*` tái sử dụng thay vì nhân bản ma trận 3x3.
 
 ## 5 file Markdown cốt lõi
 
@@ -17,102 +53,58 @@ Giữ các file đầu vào ngắn gọn để agent luôn hoạt động trong 
 | :--- | :---: | :--- |
 | `README.md` | Không giới hạn | Điểm vào cho người: tổng quan, cài đặt, chạy dự án và link tới `AGENTS.md` |
 | `AGENTS.md` | `80` dòng / `20000` byte | Router tĩnh cho agent bọc trong `<!-- vibe:start -->` / `<!-- vibe:end -->` |
-| `vibe/RULES.md` | `100` dòng / `20000` byte | Luật cứng và bất biến luôn áp dụng (được bảo vệ) |
-| `vibe/PROCESS.md` | `120` dòng / `20000` byte | Quy trình người-agent, các cổng theo đợt và vòng lặp chất lượng |
+| `vibe/RULES.md` | `100` dòng / `20000` byte | Luật cứng được bảo vệ và các bất biến chính sách đã ghép |
+| `vibe/PROCESS.md` | `120` dòng / `20000` byte | Quy trình người-agent, cổng theo mode và hợp đồng reviewer |
 | `vibe/TERMS.md` | `100` dòng / `20000` byte | Từ vựng chung (tài liệu lá không link ra ngoài) |
 
 Không ghi trạng thái task đang làm vào `AGENTS.md`. Trạng thái luôn được suy diễn từ `vibe/works/` và git.
 
-## Các thư mục tài liệu (`vibe/docs/`)
+## DAG Markdown một chiều theo hồ sơ
 
-- `vibe/docs/stds/`: Playbook theo chủ đề mở khi cần (commit, decisions, swarm, testing). Là tài liệu lá không link ra ngoài.
-- `vibe/docs/specs/`: Hợp đồng chuẩn tắc dưới `releases/` (phạm vi release) và `features/` (hành vi bắt buộc có `## Acceptance Criteria`).
-- `vibe/docs/adrs/`: Hồ sơ quyết định kiến trúc chỉ ghi nối (`YYYY-MM-DD-<slug>.md`, bắt buộc có `## Decision`).
-- `vibe/docs/rfcs/{open,promoted,rejected}/`: Đề xuất phi chuẩn tắc, vị trí thư mục chính là trạng thái. Không được ghi `- **Status:**`.
+Check `markdown-dag` phân tích link `.md` tương đối (bỏ qua code block, comment HTML và inline code) và ép đồ thị một chiều với kiểm tra chu trình DFS 3 màu tất định (bắt buộc `0` chu trình).
 
-## DAG Markdown 5 tầng một chiều
+Quy tắc dùng chung cho cả hai hồ sơ:
 
-Check `markdown-dag` phân tích các link `.md` tương đối (bỏ qua code block, comment HTML và inline code) và ép đồ thị phụ thuộc một chiều với kiểm tra chu trình DFS 3 màu tất định (bắt buộc `0` chu trình).
+- `README` -> `AGENTS`, `OTHER`
+- `AGENTS` -> `PROCESS`, `RULES`, `TERMS`
+- `PROCESS` -> `RULES`, `TERMS`, `STDS`; `RULES` -> `TERMS`, `STDS`
+- Tài liệu lá (`TERMS`, `STDS`, `RFC_PROMOTED`, `RFC_REJECTED`) -> không link ra ngoài
+- `RFC_OPEN` -> chỉ `RFC_OPEN` (cách ly; cấm link từ bên ngoài vào)
+- `OTHER` -> `OTHER`, `README`, `AGENTS`
+- Cấm link từ bên ngoài trỏ vào `vibe/works/` và cấm link chéo giữa các work item
 
-```text
-Layer 0 (Entry):      README.md -> AGENTS.md | OTHER
-Layer 1 (Governance): AGENTS.md -> RULES.md | PROCESS.md | TERMS.md
-                      PROCESS.md -> RULES.md | TERMS.md | stds/
-                      RULES.md -> TERMS.md | stds/
-Layer 2 (Contracts):  specs/releases/ -> specs/features/ | adrs/
-                      specs/features/ -> specs/features/ | adrs/ | stds/
-Layer 3 (Decisions):  adrs/ -> adrs/ (older or same-day acyclic) | rfcs/promoted/
-Layer 4 (Leaves):     TERMS.md, stds/, rfcs/promoted/, rfcs/rejected/ -> (no outbound links)
+| Hồ sơ | Nhóm nguồn | Đích liên kết hợp lệ |
+| :--- | :--- | :--- |
+| `prod` | `SPEC_RELEASE` (`vibe/docs/specs/releases/`) | `SPEC_FEATURE`, `ADR` |
+| `prod` | `SPEC_FEATURE` (`vibe/docs/specs/features/`) | `SPEC_FEATURE`, `ADR`, `STDS` |
+| `prod` | `ADR` (`vibe/docs/adrs/`) | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `RFC_PROMOTED` |
+| `prod` | `WORKS` (`vibe/works/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS`, cùng work item |
+| `lab` | `WORKS` (`vibe/works/`) | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`, cùng work item |
+| `lab` | `DESIGN` (`vibe/docs/design/`) | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` |
+| `lab` | `ADR` (`vibe/docs/adrs/`) | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `LIT_SURVEY`, `LIT_PAPER`, `RFC_PROMOTED` |
+| `lab` | `LIT_SURVEY` (`vibe/docs/lit/surveys/`) | `LIT_SURVEY`, `LIT_PAPER` |
+| `lab` | `LIT_PAPER` (`vibe/docs/lit/papers/`) | Không (lá; trích dẫn bài báo bằng backtick citekey) |
 
-Quarantined / Sidecar:
-  rfcs/open/ -> rfcs/open/ only (no inbound links from outside)
-  works/     -> specs/releases/ | specs/features/ | adrs/ | stds/ | same work item only
-                (no inbound links from outside vibe/works/; no cross-work-item links)
-  OTHER      -> OTHER | README.md | AGENTS.md (e.g., website/ docs)
-```
+Ở chế độ `lab`, `vibe/refs/pdfs/` được loại khỏi phạm vi quét của `markdown-dag`, và mọi link Markdown tương đối trỏ vào `vibe/refs/pdfs/` sẽ báo lỗi `dag-refs-pdf-link`. Hãy trích dẫn bằng backtick citekey khớp `vibe/refs/sources.bib`.
 
-| Nhóm nguồn | Đích liên kết hợp lệ |
-| :--- | :--- |
-| `README` (`README.md`) | `AGENTS`, `OTHER` |
-| `AGENTS` (`AGENTS.md`) | `PROCESS`, `RULES`, `TERMS` |
-| `PROCESS` (`vibe/PROCESS.md`) | `RULES`, `TERMS`, `STDS` |
-| `RULES` (`vibe/RULES.md`) | `TERMS`, `STDS` |
-| `TERMS` (`vibe/TERMS.md`) | Không (tài liệu lá) |
-| `STDS` (`vibe/docs/stds/`) | Không (tài liệu lá) |
-| `SPEC_RELEASE` (`vibe/docs/specs/releases/`) | `SPEC_FEATURE`, `ADR` |
-| `SPEC_FEATURE` (`vibe/docs/specs/`) | `SPEC_FEATURE`, `ADR`, `STDS` |
-| `ADR` (`vibe/docs/adrs/`) | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `RFC_PROMOTED` |
-| `RFC_PROMOTED` (`vibe/docs/rfcs/promoted/`) | Không (tài liệu lá) |
-| `RFC_REJECTED` (`vibe/docs/rfcs/rejected/`) | Không (tài liệu lá) |
-| `RFC_OPEN` (`vibe/docs/rfcs/open/`) | Chỉ `RFC_OPEN` (cách ly) |
-| `WORKS` (`vibe/works/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS`, cùng work item |
-| `OTHER` (tài liệu ngoài như `website/`) | `OTHER`, `README`, `AGENTS` |
+## Engine work tổng quát & kết quả `lab`
 
-Các bất biến bổ sung của DAG:
+`vibe/works/` thay bảng trạng thái sửa tay bằng các track chỉ ghi nối khai báo dưới `[works]` (`plan_tracks`, `log_tracks`, `lab_tracks`):
 
-- **Không link trỏ vào `vibe/works/`:** Tài liệu quản trị, spec, ADR và docs ngoài chỉ dùng backtick khi nhắc đến `vibe/works/`.
-- **Cách ly `rfcs/open/`:** Không tài liệu nào bên ngoài được link vào `rfcs/open/`, và RFC đang mở không được link tới tài liệu chuẩn tắc.
-- **ADR cùng ngày phi chu trình:** ADR có thể tham chiếu ADR cũ hơn hoặc cùng ngày miễn đồ thị liên kết không tạo chu trình khi kiểm tra bằng DFS.
-- **Bỏ qua template:** File có tên bắt đầu bằng `_` (như `_template.md`) được bỏ qua khi kiểm tra link và DAG.
-- **Chỉ dùng link tương đối:** Dùng link `.md` tương đối cho tham chiếu nội bộ để hoạt động nhất quán trên local và GitHub.
+- **Track theo plan (`build`, `deliver`):** `plan.md` + `runs/*.md` chỉ ghi nối (`Plan-SHA`, `Result` thuộc `pass`/`fail`/`partial`, `Actor`, `Commit` tùy chọn).
+- **Track `lab`:** `plan.md` + `runs/*.md` chỉ ghi nối (`Result` thuộc `confirmed`, `disproved`, `inconclusive`). Cả `confirmed` lẫn `disproved` đều đóng ở `DONE` khi có bằng chứng/commit để không lặp lại hướng cụt đã kiểm chứng; `inconclusive` giữ trạng thái đang mở.
+- **Track theo log (`debug`, `survey`):**
+  - `debug`: `issue.md` + `notes/*.md` chỉ ghi nối (`Type` thuộc `repro`, `hypothesis`, `fix`, `verified`, `wontfix`).
+  - `survey`: `topic.md` + `notes/*.md` chỉ ghi nối (`Type` thuộc `search`, `screen`, `extract`, `complete`).
 
-## Trạng thái suy diễn & `vibe/works/` chỉ ghi nối
-
-File trạng thái dùng chung dễ xung đột merge khi nhiều dev hoặc agent chạy song song. Vibe thay bảng trạng thái sửa tay bằng thư mục chỉ ghi nối dưới `vibe/works/`:
-
-- **Build track** (`vibe/works/build/<YYYY-MM-DD>-<slug>/`): gồm `plan.md` và các file `runs/*.md` chỉ ghi nối chứa `Plan-SHA`, `Result` (`pass`, `fail`, `partial`), `Actor` và `Commit` tùy chọn.
-- **Debug track** (`vibe/works/debug/<YYYY-MM-DD>-<slug>/`): gồm `issue.md` và các file `notes/*.md` chỉ ghi nối chứa `Type` (`repro`, `hypothesis`, `fix`, `verified`, `wontfix`), `Actor` và `Commit` tùy chọn.
-
-Không bao giờ ghi dòng `Status:` trong `plan.md` hoặc `issue.md`. `vibe status` tự suy diễn trạng thái trực tiếp từ file và lịch sử git:
-
-- **Trạng thái Build:** `READY`, `BLOCKED` (chờ `Depends-On`), `IN_PROGRESS`, `STALE` (lệch `Plan-SHA`), `DONE` (`Result: pass` kèm commit tồn tại trong git), `ERROR`.
-- **Trạng thái Debug:** `OPEN`, `INVESTIGATING`, `DONE` (`wontfix` hoặc `verified`), `ERROR`.
-
-Mặc định `vibe status` ẩn mục `DONE`; thêm `vibe status --all` để xem toàn bộ.
-
-## Tự chủ theo đợt 2 cổng (2-Gate Batch Autonomy)
-
-Thay vì dừng chờ ở từng slice nhỏ, Vibe v2 hỗ trợ thực thi theo đợt thông lượng cao với hai điểm chốt rõ ràng với con người:
-
-```text
-[Gate 1: Batch Alignment] -> Autonomous Parallel Waves -> [Gate 2: Final Review & Commit]
-```
-
-1. **Gate 1 (Thống nhất theo đợt từ đầu):** Người phụ trách chốt phạm vi cả đợt, spec/ADR mục tiêu, vùng sở hữu file tách biệt (`Owns:` cho từng worker) và lệnh kiểm chứng ngay từ đầu.
-2. **Các đợt chạy song song tự chủ:** Các worker độc lập triển khai đồng thời trên các đường dẫn hoặc worktree tách biệt, ghi nối `runs/` hoặc `notes/` dưới `vibe/works/` và tự chạy `vibe check --fast`, `vibe check`.
-3. **Gate 2 (Rà soát cuối & duyệt commit):** Agent trình bày diff tổng hợp, kết quả kiểm tra tươi kèm exit code, phần bỏ qua và rủi ro còn lại. Chỉ commit hoặc push khi có xác nhận rõ ràng.
+Không ghi dòng `Status:` trong `plan.md`, `issue.md` hoặc `topic.md`. `vibe status` tự suy diễn trạng thái (`READY`, `BLOCKED`, `IN_PROGRESS`, `STALE`, `OPEN`, `INVESTIGATING`, `DONE`, `ERROR`) và ẩn `DONE` trừ khi truyền `--all`.
 
 ## Whitelist an toàn cho `vibe/tmp/`
 
-`vibe/tmp/` nằm trong gitignore và hoàn toàn do CLI sở hữu. Check `tmp-guard` ép whitelist chính xác:
-
-- `vibe/tmp/logs/*.log`
-- `vibe/tmp/cache/*.json`
-
-Mọi thư mục lạ, phần mở rộng sai, file ở gốc `vibe/tmp/` hoặc hardlink đều báo lỗi `tmp-foreign-file` (exit `1`) để không làm mất ghi chú quan trọng của con người. Khi chạy `vibe check`, file hợp lệ quá hạn `[tmp].ttl_days` (mặc định `7`; đặt `0` để tắt dọn dẹp) sẽ được xóa an toàn. `vibe status` chỉ đọc mà không xóa file.
+`vibe/tmp/` nằm trong gitignore và hoàn toàn do CLI sở hữu. `tmp-guard` ép đúng whitelist `vibe/tmp/logs/*.log` và `vibe/tmp/cache/*.json`. File lạ, thư mục không mong đợi hoặc hardlink báo `tmp-foreign-file` (exit `1`). Khi chạy `vibe check`, file hợp lệ quá hạn `[tmp].ttl_days` (mặc định `7`; đặt `0` để tắt dọn dẹp) sẽ bị xóa an toàn. `vibe status` không bao giờ xóa file.
 
 ## Bước tiếp theo
 
 - Tra cứu đầy đủ lệnh và cờ tại [Tham chiếu CLI](../reference/cli.md).
 - Xem schema `vibe/config.toml` và 5 core check tại [Cấu hình & Checks](../reference/gates.md).
-- Sao chép cấu hình công cụ từ [Ngôn ngữ & Custom Checks](../recipes/index.md).
+- Sao chép cấu hình công cụ và `lab` từ [Ngôn ngữ & Custom Checks](../recipes/index.md).

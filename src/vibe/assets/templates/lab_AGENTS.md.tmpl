@@ -1,0 +1,32 @@
+# Research Agent Instructions
+
+## 1. Reading Order
+
+1. Always read at session start: `AGENTS.md` and [vibe/RULES.md](vibe/RULES.md).
+2. Read by task phase: [vibe/PROCESS.md](vibe/PROCESS.md) (survey, design, lab, deliver), [vibe/TERMS.md](vibe/TERMS.md) (shared vocabulary), and `README.md` (layout and setup).
+3. Open on demand: relevant files under `vibe/docs/design/`, `vibe/docs/lit/`, `vibe/docs/adrs/`, and `vibe/docs/stds/`.
+4. Do not preload `vibe/docs/rfcs/`, `vibe/works/`, `vibe/refs/pdfs/`, or `vibe/tmp/` unless requested.
+
+## 2. How to Inspect Current State
+
+```sh
+vibe status
+git status --short
+git log -n 5 --oneline
+```
+
+Do not write active task state into `AGENTS.md`. State is derived from `vibe/works/` and git.
+
+## 3. Repository Boundaries
+
+- Keep reusable code in `src/<pkg>/`; experiments in `labs/` import one-way `labs/ -> src/`.
+- Keep `data/raw/` immutable; never commit heavy data, artifacts, or PDFs under `vibe/refs/pdfs/`.
+- Run `vibe status --map` for a compact deterministic symbol map.
+
+## 4. Verification Commands
+
+| Check | Command |
+| :--- | :--- |
+| Pre-commit fast check | `vibe check --fast` |
+| Full repo verification | `vibe check` |
+| Project status and works | `vibe status` |

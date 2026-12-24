@@ -152,6 +152,9 @@ def run_status(
     cfg_started = time.perf_counter()
     try:
         config = load_config(safe_root)
+        repo_info["profile"] = config.profile
+        repo_info["mode"] = config.mode
+        repo_info["reviewer"] = config.reviewer
         results.append(GateResult("config", "pass", _elapsed_ms(cfg_started)))
     except ConfigNotFoundError as exc:
         results.append(
@@ -197,7 +200,7 @@ def run_status(
     works_started = time.perf_counter()
     all_works: list[WorkItemReport] = []
     try:
-        all_works = inspect_works(safe_root)
+        all_works = inspect_works(safe_root, config.works if config is not None else None)
         error_items = [item for item in all_works if item.status == "ERROR"]
         stale_items = [item for item in all_works if item.status == "STALE"]
         if error_items:

@@ -115,7 +115,12 @@ def format_status_text(
     lines: list[str] = ["HEALTH:"]
     lines.append(format_check_text(health, exit_code))
 
-    lines.append("REPO:")
+    cfg_parts = [
+        f"{key}={_sanitize_line(str(repo_info[key]))}"
+        for key in ("profile", "mode", "reviewer")
+        if repo_info.get(key) is not None
+    ]
+    lines.append(f"REPO: {' '.join(cfg_parts)}" if cfg_parts else "REPO:")
     if repo_info.get("is_git"):
         branch = _sanitize_line(str(repo_info.get("branch", "")))
         dirty = repo_info.get("dirty", 0)

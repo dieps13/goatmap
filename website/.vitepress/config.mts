@@ -4,7 +4,7 @@ const base = process.env.VITEPRESS_BASE || '/'
 
 export default defineConfig({
   title: 'Vibe',
-  description: 'Markdown Context OS in vibe/ and minimal 3-command enforcer CLI with zero runtime dependencies.',
+  description: 'Composable prod/lab profiles, cruise/guided/strict control modes, and minimal 3-command enforcer CLI with zero runtime dependencies.',
   base,
   cleanUrls: true,
   lastUpdated: false,
@@ -64,7 +64,7 @@ export default defineConfig({
       lang: 'vi-VN',
       link: '/vi/',
       title: 'Vibe',
-      description: 'Markdown Context OS trong vibe/ và CLI kiểm tra 3 lệnh tối giản, zero runtime dependencies.',
+      description: 'Hồ sơ prod/lab linh hoạt, chế độ cruise/guided/strict và CLI kiểm tra 3 lệnh tối giản, zero runtime dependencies.',
       themeConfig: {
         nav: [
           { text: 'Hướng dẫn', link: '/vi/guide/quickstart' },

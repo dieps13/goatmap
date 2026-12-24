@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from vibe.core import SafetyError, inspect_works, run_git
+from vibe.core import SafetyError, WorksConfig, inspect_works, run_git
 
 
 def _init_git_commit(repo_root: Path) -> str:
@@ -212,3 +212,209 @@ def test_inspect_works_refuses_non_dir_works_root(tmp_path: Path) -> None:
     (vibe_dir / "works").write_text("not a dir\n", encoding="utf-8")
     with pytest.raises(SafetyError, match="not a directory"):
         inspect_works(tmp_path)
+
+
+def _write_plan(repo_root: Path, track: str, work_id: str, content: str) -> str:
+    path = repo_root / "vibe" / "works" / track / work_id / "plan.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = content.encode("utf-8")
+    path.write_bytes(raw)
+    return hashlib.sha256(raw).hexdigest()[:8]
+
+
+def _write_track_run(
+    repo_root: Path, track: str, work_id: str, filename: str, content: str
+) -> None:
+    path = repo_root / "vibe" / "works" / track / work_id / "runs" / filename
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def _write_topic(repo_root: Path, track: str, work_id: str, content: str) -> None:
+    path = repo_root / "vibe" / "works" / track / work_id / "topic.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def _write_track_note(
+    repo_root: Path, track: str, work_id: str, filename: str, content: str
+) -> None:
+    path = repo_root / "vibe" / "works" / track / work_id / "notes" / filename
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def test_lab_outcomes_survey_topics_and_cross_track_depends(tmp_path: Path) -> None:
+    sha = _init_git_commit(tmp_path)
+    lab_cfg = WorksConfig(
+        plan_tracks=("lab", "deliver"),
+        log_tracks=("survey",),
+        lab_tracks=("lab",),
+    )
+
+    h1_sha = _write_plan(tmp_path, "lab", "01-confirmed", "# H1\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "01-confirmed",
+        "01.md",
+        f"Plan-SHA: {h1_sha}\nActor: dev\nOutcome: confirmed\nCommit: -\n",
+    )
+
+    h2_sha = _write_plan(tmp_path, "lab", "02-disproved", "# H2\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "02-disproved",
+        "01.md",
+        f"Plan-SHA: {h2_sha}\nActor: dev\nOutcome: disproved\n",
+    )
+
+    h3_sha = _write_plan(tmp_path, "lab", "03-inconclusive", "# H3\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "03-inconclusive",
+        "01.md",
+        f"Plan-SHA: {h3_sha}\nActor: dev\nOutcome: inconclusive\n",
+    )
+
+    h4_sha = _write_plan(tmp_path, "lab", "04-bad-commit", "# H4\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "04-bad-commit",
+        "01.md",
+        f"Plan-SHA: {h4_sha}\nActor: dev\nOutcome: confirmed\nCommit: deadbeef9999\n",
+    )
+
+    _write_plan(tmp_path, "lab", "05-stale", "# H5\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "05-stale",
+        "01.md",
+        "Plan-SHA: 00000000\nActor: dev\nOutcome: confirmed\n",
+    )
+
+    h6_sha = _write_plan(tmp_path, "lab", "06-bad-outcome", "# H6\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "06-bad-outcome",
+        "01.md",
+        f"Plan-SHA: {h6_sha}\nActor: dev\nOutcome: maybe\n",
+    )
+
+    h7_sha = _write_plan(tmp_path, "lab", "07-result-pass", "# H7\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "07-result-pass",
+        "01.md",
+        f"Plan-SHA: {h7_sha}\nActor: dev\nResult: pass\nCommit: {sha}\n",
+    )
+
+    h8_sha = _write_plan(tmp_path, "lab", "08-missing-both", "# H8\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "08-missing-both",
+        "01.md",
+        f"Plan-SHA: {h8_sha}\nActor: dev\n",
+    )
+
+    # Cross-track dependencies: bare and track-qualified.
+    _write_plan(
+        tmp_path,
+        "deliver",
+        "01-ready-bare",
+        "# D1\n\nDepends-On: 01-confirmed\n",
+    )
+    _write_plan(
+        tmp_path,
+        "deliver",
+        "02-blocked-qual",
+        "# D2\n\nDepends-On: lab/03-inconclusive\n",
+    )
+
+    # Survey log track using topic.md and research note types.
+    _write_topic(tmp_path, "survey", "01-open", "# Topic\n")
+    _write_topic(tmp_path, "survey", "02-search", "# Topic\n")
+    _write_track_note(
+        tmp_path, "survey", "02-search", "01.md", "Actor: dev\nType: search\n"
+    )
+    _write_topic(tmp_path, "survey", "03-screen", "# Topic\n")
+    _write_track_note(
+        tmp_path, "survey", "03-screen", "01.md", "Actor: dev\nType: screen\n"
+    )
+    _write_topic(tmp_path, "survey", "04-extract", "# Topic\n")
+    _write_track_note(
+        tmp_path, "survey", "04-extract", "01.md", "Actor: dev\nType: extract\n"
+    )
+    _write_topic(tmp_path, "survey", "05-complete", "# Topic\n")
+    _write_track_note(
+        tmp_path,
+        "survey",
+        "05-complete",
+        "01.md",
+        f"Actor: dev\nType: complete\nCommit: {sha}\n",
+    )
+    _write_topic(tmp_path, "survey", "06-complete-bad-sha", "# Topic\n")
+    _write_track_note(
+        tmp_path,
+        "survey",
+        "06-complete-bad-sha",
+        "01.md",
+        "Actor: dev\nType: complete\nCommit: badsha1234\n",
+    )
+    _write_topic(tmp_path, "survey", "07-status", "Status: OPEN\n# Bad\n")
+    (tmp_path / "vibe" / "works" / "survey" / "08-empty").mkdir(parents=True)
+
+    by_key = {(item.track, item.work_id): item for item in inspect_works(tmp_path, lab_cfg)}
+    assert by_key[("lab", "01-confirmed")].status == "DONE"
+    assert by_key[("lab", "02-disproved")].status == "DONE"
+    assert by_key[("lab", "03-inconclusive")].status == "IN_PROGRESS"
+    assert by_key[("lab", "04-bad-commit")].status == "IN_PROGRESS"
+    assert "not found in git" in by_key[("lab", "04-bad-commit")].detail
+    assert by_key[("lab", "05-stale")].status == "STALE"
+    assert by_key[("lab", "06-bad-outcome")].status == "ERROR"
+    assert by_key[("lab", "07-result-pass")].status == "DONE"
+    assert by_key[("lab", "08-missing-both")].status == "ERROR"
+    assert by_key[("deliver", "01-ready-bare")].status == "READY"
+    assert by_key[("deliver", "02-blocked-qual")].status == "BLOCKED"
+    assert by_key[("survey", "01-open")].status == "OPEN"
+    assert by_key[("survey", "02-search")].status == "INVESTIGATING"
+    assert by_key[("survey", "03-screen")].status == "INVESTIGATING"
+    assert by_key[("survey", "04-extract")].status == "INVESTIGATING"
+    assert by_key[("survey", "05-complete")].status == "DONE"
+    assert by_key[("survey", "06-complete-bad-sha")].status == "INVESTIGATING"
+    assert by_key[("survey", "07-status")].status == "ERROR"
+    assert by_key[("survey", "08-empty")].status == "ERROR"
+
+
+def test_cross_track_cycle_and_ambiguous_dep(tmp_path: Path) -> None:
+    lab_cfg = WorksConfig(
+        plan_tracks=("lab", "deliver"),
+        log_tracks=(),
+        lab_tracks=("lab",),
+    )
+    _write_plan(tmp_path, "lab", "cyc-a", "# A\n\nDepends-On: deliver/cyc-b\n")
+    _write_plan(tmp_path, "deliver", "cyc-b", "# B\n\nDepends-On: lab/cyc-a\n")
+    _write_plan(tmp_path, "lab", "dup", "# Lab dup\n")
+    _write_plan(tmp_path, "deliver", "dup", "# Deliver dup\n")
+    # Third track referencing bare "dup" is ambiguous.
+    cfg3 = WorksConfig(
+        plan_tracks=("lab", "deliver", "ops"),
+        log_tracks=(),
+        lab_tracks=("lab",),
+    )
+    _write_plan(tmp_path, "ops", "waiter", "# W\n\nDepends-On: dup\n")
+
+    by_key = {(item.track, item.work_id): item for item in inspect_works(tmp_path, cfg3)}
+    assert by_key[("lab", "cyc-a")].status == "ERROR"
+    assert by_key[("deliver", "cyc-b")].status == "ERROR"
+    assert "cycle" in by_key[("lab", "cyc-a")].detail.lower()
+    assert by_key[("ops", "waiter")].status == "ERROR"
+    assert "ambiguous" in by_key[("ops", "waiter")].detail.lower()
+    assert lab_cfg.plan_tracks == ("lab", "deliver")

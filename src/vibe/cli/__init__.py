@@ -4,7 +4,7 @@ import argparse
 import sys
 import traceback
 from pathlib import Path
-from typing import NoReturn
+from typing import NoReturn, cast
 
 from vibe.cli.check_cmd import run_check
 from vibe.cli.formatters import (
@@ -19,16 +19,19 @@ from vibe.cli.init_cmd import run_init
 from vibe.cli.status_cmd import run_status
 from vibe.core import (
     CLI_NAME,
+    ControlMode,
     ExitCode,
     Finding,
     GateResult,
+    ProfileName,
+    ReviewerKind,
     VibeError,
     __version__,
 )
 
 __all__ = ["build_parser", "main"]
 
-_VALUE_FLAGS = frozenset({"-C", "--directory", "--only"})
+_VALUE_FLAGS = frozenset({"-C", "--directory", "--only", "--profile", "--mode", "--reviewer"})
 
 
 class _CliUsageError(VibeError):
@@ -110,6 +113,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--force",
         action="store_true",
         help="Overwrite existing files and update conflicting git core.hooksPath.",
+    )
+    init_parser.add_argument(
+        "--profile",
+        choices=("prod", "lab"),
+        default="prod",
+        help="Governance profile to scaffold (default: prod).",
+    )
+    init_parser.add_argument(
+        "--mode",
+        choices=("cruise", "guided", "strict"),
+        default="guided",
+        help="Control mode for workflow and protected files (default: guided).",
+    )
+    init_parser.add_argument(
+        "--reviewer",
+        choices=("human", "agent", "both"),
+        default=None,
+        help="Review policy (default: agent for cruise, both for guided/strict).",
     )
 
     status_parser = subparsers.add_parser(
@@ -231,11 +252,18 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if command == "init":
+            profile = cast(ProfileName, getattr(ns, "profile", "prod"))
+            mode = cast(ControlMode, getattr(ns, "mode", "guided"))
+            reviewer_obj: object = getattr(ns, "reviewer", None)
+            reviewer = cast(ReviewerKind, reviewer_obj) if reviewer_obj is not None else None
             exit_code, results = run_init(
                 target_dir,
                 local=bool(getattr(ns, "local", False)),
                 dry_run=bool(getattr(ns, "dry_run", False)),
                 force=bool(getattr(ns, "force", False)),
+                profile=profile,
+                mode=mode,
+                reviewer=reviewer,
             )
             if wants_json:
                 print(format_json_report("init", results, exit_code))

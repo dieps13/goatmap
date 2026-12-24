@@ -1,6 +1,6 @@
 # Quickstart
 
-Attach Vibe v2 (`0.2.0`) to any Git repository in a few minutes without adding dependencies to your project.
+Attach Vibe (`0.3.0`) to any Git repository in a few minutes without adding runtime dependencies to your project.
 
 ## Requirements
 
@@ -22,11 +22,20 @@ The package distribution name is `vibe-harness`, and the CLI command is `vibe`. 
 
 ## 2. Initialize a Repository
 
-Run inside your target Git repository:
+Choose a domain profile (`prod` or `lab`), control mode (`cruise`, `guided`, or `strict`), and reviewer (`human`, `agent`, or `both`):
 
 ```powershell
-# Default: README.md, managed AGENTS.md block, vibe/, and .githooks/pre-commit
+# Default: prod profile, guided mode (2-Gate), both reviewers
 vibe init
+
+# Research or applied R&D repository
+vibe init --profile lab --mode guided --reviewer both
+
+# Fast outcome-first vibe coding (safety floor intact, human-approved commits)
+vibe init --mode cruise --reviewer agent
+
+# Strict governance locks with expanded protected files
+vibe init --mode strict --reviewer both
 
 # Local only: scaffold strictly inside vibe/ and add vibe/ to .git/info/exclude
 vibe init --local
@@ -40,45 +49,39 @@ vibe init --force
 
 Default `vibe init` updates only the managed `<!-- vibe:start -->` / `<!-- vibe:end -->` fence in `AGENTS.md` and configures `git config core.hooksPath .githooks` when no conflicting hook exists. Use `--local` when you want zero tracked file changes in a shared repo.
 
-## 3. Resulting `vibe/` Layout
+## 3. Resulting Layouts (`prod` vs `lab`)
+
+Both profiles share `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `vibe/{.gitignore,config.toml,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `vibe/tools/checks/`, and `vibe/tmp/{logs,cache}/`.
 
 ```text
-.
-|-- README.md                       # Human entry point (omitted with --local)
-|-- AGENTS.md                       # Static agent router (omitted with --local)
-|-- .githooks/pre-commit            # Runs vibe check --fast (skipped in local mode)
-`-- vibe/
-    |-- .gitignore                  # Ignores tmp/
-    |-- config.toml                 # version = 2 configuration
-    |-- RULES.md                    # Protected hard laws
-    |-- PROCESS.md                  # Working lifecycle and gates
-    |-- TERMS.md                    # Shared vocabulary (leaf doc)
-    |-- docs/
-    |   |-- stds/                   # On-demand playbooks (leaf docs)
-    |   |-- specs/
-    |   |   |-- releases/           # Release scope indexes
-    |   |   `-- features/           # Normative feature contracts
-    |   |-- adrs/                   # Append-only architecture decisions
-    |   `-- rfcs/
-    |       |-- open/               # Quarantined proposals
-    |       |-- promoted/           # Approved RFCs (leaf docs)
-    |       `-- rejected/           # Declined RFCs (leaf docs)
-    |-- works/
-    |   |-- build/                  # plan.md + append-only runs/*.md
-    |   `-- debug/                  # issue.md + append-only notes/*.md
-    |-- tools/
-    |   `-- checks/                 # Repo-specific *.py checks
-    `-- tmp/
-        |-- logs/                   # CLI-owned *.log only
-        `-- cache/                  # CLI-owned *.json only
+prod (default):                     lab (research & R&D):
+vibe/                               vibe/
+|-- docs/                           |-- docs/
+|   |-- specs/                      |   |-- design/
+|   |   |-- releases/               |   `-- lit/
+|   |   `-- features/               |       |-- surveys/
+|   |-- stds/ adrs/ rfcs/           |       `-- papers/    # leaf notes
+`-- works/                          |   |-- stds/ adrs/ rfcs/
+    |-- build/                      |-- refs/
+    `-- debug/                      |   |-- sources.bib    # tracked registry
+                                    |   `-- pdfs/          # gitignored
+                                    `-- works/
+                                        |-- survey/        # topic.md + notes/
+                                        |-- lab/           # plan.md + runs/
+                                        `-- deliver/       # plan.md + runs/
 ```
 
-## 4. Configure `[commands]` in `vibe/config.toml`
+For `lab` repositories outside `vibe/`, Vibe recommends separating `src/<pkg>/` (tested core), `labs/` (disposable sandboxes with one-way `labs/ -> src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/` plus tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
 
-Declare your native tools under `[commands]` with optional per-command `timeout` in seconds (default `300`):
+## 4. Configure `vibe/config.toml`
+
+Set `profile`, `mode`, `reviewer`, optional `[works]`, and native tool `[commands]` (default timeout `300` seconds):
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [commands]
 fast = [
@@ -90,12 +93,12 @@ full = [
 ]
 ```
 
-Vibe executes every command with `shell=False` and maps exit `0` to pass, exit `1` to fail, and timeouts or other exit codes to error. Copy-paste templates for Python, TypeScript, Go, and Rust live in [Languages & Custom Checks](../recipes/index.md).
+Vibe executes every command with `shell=False` and maps exit `0` to pass, exit `1` to fail, and timeouts or other exit codes to error. Copy-paste templates for Python, TypeScript, Go, Rust, and `lab` live in [Languages & Custom Checks](../recipes/index.md).
 
 ## 5. Inspect Status and Run Checks
 
 ```powershell
-# Inspect config, core docs, hooks, tmp-guard, derived works, and git state
+# Inspect active profile/mode/reviewer, core docs, hooks, tmp-guard, works, and git
 vibe status
 
 # Include a deterministic codebase symbol map (nonce-fenced, 2048-byte default budget)
@@ -112,6 +115,6 @@ Add `--json` for single-object ASCII JSON output in CI or agent harnesses. Exit 
 
 ## Next Steps
 
-- Learn the Markdown DAG and 2-gate workflow in [Core Concepts](./concepts.md).
+- Learn the 2-axis model, DAG maps, and `lab` outcomes in [Core Concepts](./concepts.md).
 - Browse every command and flag in the [CLI Reference](../reference/cli.md).
 - Read the full `vibe/config.toml` schema and 5 core checks in [Config & Checks](../reference/gates.md).

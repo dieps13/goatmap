@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 from vibe.core import (
+    REFS_PDFS_REL_PATH,
     TMP_DIR_REL_PATH,
     VIBE_DIR,
     ConfigError,
@@ -19,6 +20,7 @@ from vibe.core import (
 
 _CHECK_ID = "safety"
 _BINARY_PROBE_BYTES = 8192
+_PDF_MAGIC = b"%PDF-"
 _UTF8_BOM = b"\xef\xbb\xbf"
 
 _HIDDEN_UNICODE_RE = re.compile(
@@ -63,8 +65,17 @@ def _elapsed_ms(started: float) -> int:
     return int((time.perf_counter() - started) * 1000)
 
 
+def _is_skipped_path(rel: str) -> bool:
+    return (
+        rel == TMP_DIR_REL_PATH
+        or rel.startswith(f"{TMP_DIR_REL_PATH}/")
+        or rel == REFS_PDFS_REL_PATH
+        or rel.startswith(f"{REFS_PDFS_REL_PATH}/")
+    )
+
+
 def _walk_vibe_files(safe_root: Path) -> list[str]:
-    """Walk vibe/ safely (excluding vibe/tmp/) so --local excluded files are still scanned."""
+    """Walk vibe/ safely (excluding tmp/ and refs/pdfs/) for --local excluded files."""
     vibe_dir = ensure_within_root(safe_root, safe_root / VIBE_DIR)
     if not vibe_dir.exists() or not vibe_dir.is_dir():
         return []
@@ -74,7 +85,7 @@ def _walk_vibe_files(safe_root: Path) -> list[str]:
         for entry in sorted(directory.iterdir(), key=lambda path: path.name):
             checked = ensure_within_root(safe_root, entry)
             rel = checked.relative_to(safe_root).as_posix()
-            if rel == TMP_DIR_REL_PATH or rel.startswith(f"{TMP_DIR_REL_PATH}/"):
+            if _is_skipped_path(rel):
                 continue
             if checked.is_dir():
                 visit(checked)
@@ -114,7 +125,7 @@ def _scan_text_lines(rel: str, text: str) -> list[Finding]:
 
 
 def run_safety_scan(repo_root: Path, config: VibeConfig) -> GateResult:
-    """Scan tracked, non-ignored, and vibe/ files (excluding vibe/tmp/) for safety hazards."""
+    """Scan tracked, non-ignored, and vibe/ files (excluding tmp/, refs/pdfs/)."""
     started = time.perf_counter()
     del config
     findings: list[Finding] = []
@@ -122,7 +133,7 @@ def run_safety_scan(repo_root: Path, config: VibeConfig) -> GateResult:
         safe_root = ensure_within_root(repo_root, repo_root)
         candidates = sorted({*list_repo_files(safe_root), *_walk_vibe_files(safe_root)})
         for rel in candidates:
-            if rel == TMP_DIR_REL_PATH or rel.startswith(f"{TMP_DIR_REL_PATH}/"):
+            if _is_skipped_path(rel):
                 continue
             target = ensure_within_root(safe_root, Path(rel))
             if not target.is_file():
@@ -139,14 +150,16 @@ def run_safety_scan(repo_root: Path, config: VibeConfig) -> GateResult:
                 )
                 continue
             try:
-                raw = target.read_bytes()
+                with target.open("rb") as handle:
+                    head = handle.read(_BINARY_PROBE_BYTES)
+                    if b"\x00" in head or head.startswith(_PDF_MAGIC):
+                        continue
+                    raw = head + handle.read()
             except OSError as exc:
                 raise SafetyError(
                     f"Cannot read file {rel}: {exc}",
                     fix="Verify the file exists and is readable.",
                 ) from exc
-            if b"\x00" in raw[:_BINARY_PROBE_BYTES]:
-                continue
             if raw.startswith(_UTF8_BOM):
                 raw = raw[len(_UTF8_BOM) :]
             text = raw.decode("utf-8", errors="replace")

@@ -1,0 +1,41 @@
+# Research Working Process
+
+Hard laws are defined in [RULES.md](RULES.md). Shared vocabulary is defined in [TERMS.md](TERMS.md).
+
+## 1. Work Tracks
+
+- **Survey (`vibe/works/survey/<YYYY-MM-DD>-<slug>/`):** log track for literature reviews and scouting (`topic.md` or `issue.md` plus append-only `notes/*.md`).
+- **Lab (`vibe/works/lab/<YYYY-MM-DD>-<slug>/`):** experiment track with `plan.md` and append-only `runs/*.md` recording hypothesis outcomes.
+- **Deliver (`vibe/works/deliver/<YYYY-MM-DD>-<slug>/`):** packaging, artifact cleanup, or paper/code release track with `plan.md` and `runs/*.md`.
+
+## 2. Research Lifecycle & Control Policy
+
+`Survey -> Design -> Lab (confirmed / disproved / inconclusive) -> Deliver`
+
+- **Control Mode:** {{MODE_POLICY}}
+- **Review Policy:** {{REVIEWER_POLICY}}
+- **Commit Boundary:** Commit or push only after explicit human authorization.
+
+## 3. Track Workflows
+
+1. **Survey:** collect verified papers in `vibe/refs/sources.bib`, add paper notes in `vibe/docs/lit/papers/`, synthesize in `vibe/docs/lit/surveys/`, and log progress in `vibe/works/survey/` (see [docs/stds/citations.md](docs/stds/citations.md)).
+2. **Design:** write research questions, hypotheses, kill criteria, baselines, metrics, and threats to validity under `vibe/docs/design/` (and ADRs under `vibe/docs/adrs/`).
+3. **Lab:** create `plan.md`, run a fast smoke test, execute with commit/seed/config/data snapshots, and close each run with `Plan-SHA:` plus `Outcome: confirmed`, `disproved`, or `inconclusive` (see [docs/stds/experiments.md](docs/stds/experiments.md)).
+4. **Deliver:** verify reproducibility, citations, and tests, package final outputs, and report exact metrics with remaining gaps.
+
+## 4. Quality & Safety Loops
+
+- **Prove It Fails:** verify metrics, parsers, and checks on both passing and failing fixtures (see [docs/stds/testing.md](docs/stds/testing.md)).
+- **Evidence Before Assertions:** never claim a metric or check passed without fresh output and exit code.
+- **3-Fix Breaker:** after 3 failed fixes on the same bug, stop patching and re-examine the design.
+- **Review to Permanent Check:** promote recurring errors into scripts under `vibe/tools/checks/`.
+
+## 5. Multi-Agent Coordination
+
+Assign strictly disjoint `Owns:` paths per worker and isolate concurrent edits in separate worktrees (see [docs/stds/swarm.md](docs/stds/swarm.md)).
+
+## 6. Asking Decisions & Finishing a Task
+
+- When asking the human to choose options, provide context, trade-offs, and a recommendation per [docs/stds/decisions.md](docs/stds/decisions.md).
+- Commit only when explicitly authorized, following [docs/stds/commit.md](docs/stds/commit.md).
+- End every execution reply with exact commands, exit codes, and 1-2 lines on skipped checks or remaining risks.

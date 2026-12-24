@@ -1,15 +1,16 @@
-"""Append-only vibe/works/{build,debug}/ inspection and derived work states."""
+"""Append-only vibe/works/ inspection and derived work states."""
 
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from vibe.core.config import WorksConfig
 from vibe.core.fs import ensure_within_root, read_text_and_sha256, read_text_utf8
 from vibe.core.git_utils import commit_exists, is_git_repo
 from vibe.core.models import WORKS_DIR_REL_PATH, SafetyError
 
-WorkTrack = Literal["build", "debug"]
+WorkTrack = str
 WorkStatus = Literal[
     "READY",
     "BLOCKED",
@@ -29,13 +30,27 @@ _BOLD_HEADER_RE = re.compile(
     r"^\s*(?:-\s*)?\*\*([A-Za-z][A-Za-z0-9-]*):\*\*\s*(.*?)\s*$"
 )
 _VALID_RESULTS = frozenset({"pass", "fail", "partial"})
-_VALID_NOTE_TYPES = frozenset({"repro", "hypothesis", "fix", "verified", "wontfix"})
+_VALID_LAB_OUTCOMES = frozenset({"confirmed", "disproved", "inconclusive"})
+_VALID_NOTE_TYPES = frozenset(
+    {
+        "repro",
+        "hypothesis",
+        "fix",
+        "verified",
+        "wontfix",
+        "search",
+        "screen",
+        "extract",
+        "complete",
+    }
+)
+_TERMINAL_NOTE_TYPES = frozenset({"verified", "wontfix", "complete"})
 _EMPTY_MARKERS = frozenset({"", "-", "none"})
 
 
 @dataclass(frozen=True, slots=True)
 class WorkItemReport:
-    """Derived state for a single vibe/works/{build,debug}/ item."""
+    """Derived state for a single vibe/works/ item."""
 
     work_id: str
     track: WorkTrack
@@ -189,115 +204,185 @@ def _detect_build_cycles(deps_by_id: dict[str, tuple[str, ...]]) -> set[str]:
     return in_cycle
 
 
-def _inspect_build_items(
+def _resolve_dep_key(
+    dep: str,
+    owner_track: str,
+    raw_items: dict[str, tuple[str, str, WorkStatus, tuple[str, ...], str | None, str]],
+    ids_by_bare: dict[str, list[str]],
+) -> tuple[str | None, str | None]:
+    """Resolve bare or track-qualified Depends-On token; return (key, error_kind)."""
+    if "/" in dep:
+        return (dep, None) if dep in raw_items else (None, "unknown")
+    matches = ids_by_bare.get(dep, [])
+    if not matches:
+        return (None, "unknown")
+    if len(matches) == 1:
+        return (matches[0], None)
+    same_track = f"{owner_track}/{dep}"
+    if same_track in raw_items:
+        return (same_track, None)
+    return (None, "ambiguous")
+
+
+def _evaluate_plan_run(
     safe_root: Path,
-    build_dir: Path,
     *,
+    is_lab: bool,
     has_git: bool,
-) -> list[WorkItemReport]:
-    if not build_dir.exists():
-        return []
-    safe_build = ensure_within_root(safe_root, build_dir)
-    if not safe_build.is_dir():
-        raise SafetyError(
-            f"{WORKS_DIR_REL_PATH}/build is not a directory.",
-            fix=f"Replace {WORKS_DIR_REL_PATH}/build with a regular directory.",
+    plan_sha: str,
+    headers: dict[str, str],
+    latest_name: str,
+) -> tuple[WorkStatus, str]:
+    rec_sha = headers.get("plan-sha", "").strip().strip("`").lower()
+    outcome = headers.get("outcome", "").strip().strip("`").lower()
+    result = headers.get("result", "").strip().strip("`").lower()
+    commit = headers.get("commit", "").strip().strip("`")
+    actor = headers.get("actor", "").strip().strip("`") or "unknown"
+
+    if not rec_sha or rec_sha != plan_sha:
+        return (
+            "STALE",
+            f"Plan-SHA mismatch ({rec_sha or 'missing'} != {plan_sha})",
         )
 
-    raw_items: dict[str, tuple[WorkStatus, tuple[str, ...], str | None, str]] = {}
-    deps_by_id: dict[str, tuple[str, ...]] = {}
-
-    for entry in sorted(safe_build.iterdir(), key=lambda path: path.name):
-        item_dir = ensure_within_root(safe_root, entry)
-        if not item_dir.is_dir():
-            continue
-        work_id = item_dir.name
-        plan_path = ensure_within_root(safe_root, item_dir / "plan.md")
-        if not plan_path.exists() or not plan_path.is_file():
-            raw_items[work_id] = ("ERROR", (), None, "missing plan.md")
-            deps_by_id[work_id] = ()
-            continue
-
-        plan_text, full_sha = read_text_and_sha256(
-            plan_path, root=safe_root, allow_bom=True, refuse_hardlink=True
-        )
-        if _has_forbidden_status_line(plan_text):
-            raw_items[work_id] = (
+    if is_lab and outcome:
+        if outcome not in _VALID_LAB_OUTCOMES:
+            return (
                 "ERROR",
-                (),
-                None,
-                "Status must not be written in plan.md; it is derived",
+                f"invalid Outcome '{outcome}' in {latest_name}",
             )
-            deps_by_id[work_id] = ()
-            continue
-
-        plan_sha = full_sha[:8].lower()
-        plan_headers = _parse_headers(plan_text)
-        depends_on = _parse_depends_on(plan_headers.get("depends-on", ""))
-        deps_by_id[work_id] = depends_on
-
-        run_files = _list_sorted_md_files(safe_root, item_dir / "runs")
-        if not run_files:
-            raw_items[work_id] = ("READY", depends_on, None, f"plan={plan_sha}")
-            continue
-
-        latest_run = run_files[-1]
-        run_text = read_text_utf8(
-            latest_run, root=safe_root, allow_bom=True, refuse_hardlink=True
-        )
-        headers = _parse_headers(run_text)
-        rec_sha = headers.get("plan-sha", "").strip().strip("`").lower()
-        result = headers.get("result", "").strip().strip("`").lower()
-        commit = headers.get("commit", "").strip().strip("`")
-        actor = headers.get("actor", "").strip().strip("`") or "unknown"
-        latest_name = latest_run.name
-
-        if not rec_sha or rec_sha != plan_sha:
-            raw_items[work_id] = (
-                "STALE",
-                depends_on,
-                latest_name,
-                f"Plan-SHA mismatch ({rec_sha or 'missing'} != {plan_sha})",
-            )
-        elif result not in _VALID_RESULTS:
-            raw_items[work_id] = (
-                "ERROR",
-                depends_on,
-                latest_name,
-                f"invalid Result '{result or 'missing'}' in {latest_name}",
-            )
-        elif result == "pass" and commit.lower() not in _EMPTY_MARKERS:
-            if has_git and commit_exists(safe_root, commit):
-                raw_items[work_id] = (
-                    "DONE",
-                    depends_on,
-                    latest_name,
-                    f"plan={plan_sha}, commit={commit[:7]}, actor={actor}",
-                )
-            else:
-                raw_items[work_id] = (
+        if outcome in {"confirmed", "disproved"}:
+            if commit.lower() not in _EMPTY_MARKERS:
+                if has_git and commit_exists(safe_root, commit):
+                    return (
+                        "DONE",
+                        f"plan={plan_sha}, outcome={outcome}, commit={commit[:7]}, actor={actor}",
+                    )
+                return (
                     "IN_PROGRESS",
-                    depends_on,
-                    latest_name,
                     f"commit '{commit}' not found in git",
                 )
-        else:
-            raw_items[work_id] = (
-                "IN_PROGRESS",
-                depends_on,
-                latest_name,
-                f"result={result}, actor={actor}",
-            )
+            return ("DONE", f"plan={plan_sha}, outcome={outcome}, actor={actor}")
+        return ("IN_PROGRESS", f"outcome={outcome}, actor={actor}")
 
-    cycle_ids = _detect_build_cycles(deps_by_id)
+    if result not in _VALID_RESULTS:
+        label = "Outcome or Result" if is_lab else "Result"
+        return (
+            "ERROR",
+            f"invalid {label} '{result or 'missing'}' in {latest_name}",
+        )
+    if result == "pass" and commit.lower() not in _EMPTY_MARKERS:
+        if has_git and commit_exists(safe_root, commit):
+            return (
+                "DONE",
+                f"plan={plan_sha}, commit={commit[:7]}, actor={actor}",
+            )
+        return (
+            "IN_PROGRESS",
+            f"commit '{commit}' not found in git",
+        )
+    return ("IN_PROGRESS", f"result={result}, actor={actor}")
+
+
+def _inspect_plan_tracks(
+    safe_root: Path,
+    works_root: Path,
+    *,
+    plan_tracks: tuple[str, ...],
+    lab_tracks: frozenset[str],
+    has_git: bool,
+) -> list[WorkItemReport]:
+    raw_items: dict[str, tuple[str, str, WorkStatus, tuple[str, ...], str | None, str]] = {}
+    ids_by_bare: dict[str, list[str]] = {}
+
+    for track in plan_tracks:
+        track_dir = works_root / track
+        if not track_dir.exists():
+            continue
+        safe_track = ensure_within_root(safe_root, track_dir)
+        if not safe_track.is_dir():
+            raise SafetyError(
+                f"{WORKS_DIR_REL_PATH}/{track} is not a directory.",
+                fix=f"Replace {WORKS_DIR_REL_PATH}/{track} with a regular directory.",
+            )
+        is_lab = track in lab_tracks
+
+        for entry in sorted(safe_track.iterdir(), key=lambda path: path.name):
+            item_dir = ensure_within_root(safe_root, entry)
+            if not item_dir.is_dir():
+                continue
+            work_id = item_dir.name
+            key = f"{track}/{work_id}"
+            ids_by_bare.setdefault(work_id, []).append(key)
+            plan_path = ensure_within_root(safe_root, item_dir / "plan.md")
+            if not plan_path.exists() or not plan_path.is_file():
+                raw_items[key] = (track, work_id, "ERROR", (), None, "missing plan.md")
+                continue
+
+            plan_text, full_sha = read_text_and_sha256(
+                plan_path, root=safe_root, allow_bom=True, refuse_hardlink=True
+            )
+            if _has_forbidden_status_line(plan_text):
+                raw_items[key] = (
+                    track,
+                    work_id,
+                    "ERROR",
+                    (),
+                    None,
+                    "Status must not be written in plan.md; it is derived",
+                )
+                continue
+
+            plan_sha = full_sha[:8].lower()
+            plan_headers = _parse_headers(plan_text)
+            depends_on = _parse_depends_on(plan_headers.get("depends-on", ""))
+
+            run_files = _list_sorted_md_files(safe_root, item_dir / "runs")
+            if not run_files:
+                raw_items[key] = (track, work_id, "READY", depends_on, None, f"plan={plan_sha}")
+                continue
+
+            latest_run = run_files[-1]
+            run_text = read_text_utf8(
+                latest_run, root=safe_root, allow_bom=True, refuse_hardlink=True
+            )
+            headers = _parse_headers(run_text)
+            status, detail = _evaluate_plan_run(
+                safe_root,
+                is_lab=is_lab,
+                has_git=has_git,
+                plan_sha=plan_sha,
+                headers=headers,
+                latest_name=latest_run.name,
+            )
+            raw_items[key] = (track, work_id, status, depends_on, latest_run.name, detail)
+
+    resolved_deps_by_key: dict[str, tuple[str, ...]] = {}
+    dep_errors_by_key: dict[str, tuple[list[str], list[str]]] = {}
+    for key, (track, _work_id, _status, deps, _latest, _detail) in raw_items.items():
+        resolved: list[str] = []
+        unknown: list[str] = []
+        ambiguous: list[str] = []
+        for dep in deps:
+            target_key, err = _resolve_dep_key(dep, track, raw_items, ids_by_bare)
+            if target_key is not None:
+                resolved.append(target_key)
+            elif err == "ambiguous":
+                ambiguous.append(dep)
+            else:
+                unknown.append(dep)
+        resolved_deps_by_key[key] = tuple(resolved)
+        dep_errors_by_key[key] = (unknown, ambiguous)
+
+    cycle_keys = _detect_build_cycles(resolved_deps_by_key)
     reports: list[WorkItemReport] = []
-    for work_id in sorted(raw_items):
-        status, deps, latest_entry, detail = raw_items[work_id]
-        if work_id in cycle_ids:
+    for key in sorted(raw_items):
+        track, work_id, status, deps, latest_entry, detail = raw_items[key]
+        if key in cycle_keys:
             reports.append(
                 WorkItemReport(
                     work_id=work_id,
-                    track="build",
+                    track=track,
                     status="ERROR",
                     depends_on=deps,
                     latest_entry=latest_entry,
@@ -306,22 +391,38 @@ def _inspect_build_items(
             )
             continue
 
-        missing_deps = [dep for dep in deps if dep not in raw_items]
-        if missing_deps:
+        unknown, ambiguous = dep_errors_by_key[key]
+        if unknown:
             reports.append(
                 WorkItemReport(
                     work_id=work_id,
-                    track="build",
+                    track=track,
                     status="ERROR",
                     depends_on=deps,
                     latest_entry=latest_entry,
-                    detail=f"unknown Depends-On: {', '.join(missing_deps)}",
+                    detail=f"unknown Depends-On: {', '.join(unknown)}",
+                )
+            )
+            continue
+        if ambiguous:
+            reports.append(
+                WorkItemReport(
+                    work_id=work_id,
+                    track=track,
+                    status="ERROR",
+                    depends_on=deps,
+                    latest_entry=latest_entry,
+                    detail=f"ambiguous Depends-On: {', '.join(ambiguous)}",
                 )
             )
             continue
 
         if status == "READY":
-            unmet = [dep for dep in deps if raw_items[dep][0] != "DONE"]
+            unmet: list[str] = []
+            for dep in deps:
+                target_key, _err = _resolve_dep_key(dep, track, raw_items, ids_by_bare)
+                if target_key is not None and raw_items[target_key][2] != "DONE":
+                    unmet.append(dep)
             if unmet:
                 status = "BLOCKED"
                 detail = f"waiting on {', '.join(unmet)}"
@@ -329,7 +430,7 @@ def _inspect_build_items(
         reports.append(
             WorkItemReport(
                 work_id=work_id,
-                track="build",
+                track=track,
                 status=status,
                 depends_on=deps,
                 latest_entry=latest_entry,
@@ -339,49 +440,57 @@ def _inspect_build_items(
     return reports
 
 
-def _inspect_debug_items(
+def _inspect_log_track(
     safe_root: Path,
-    debug_dir: Path,
+    track_dir: Path,
     *,
+    track: str,
     has_git: bool,
 ) -> list[WorkItemReport]:
-    if not debug_dir.exists():
+    if not track_dir.exists():
         return []
-    safe_debug = ensure_within_root(safe_root, debug_dir)
-    if not safe_debug.is_dir():
+    safe_track = ensure_within_root(safe_root, track_dir)
+    if not safe_track.is_dir():
         raise SafetyError(
-            f"{WORKS_DIR_REL_PATH}/debug is not a directory.",
-            fix=f"Replace {WORKS_DIR_REL_PATH}/debug with a regular directory.",
+            f"{WORKS_DIR_REL_PATH}/{track} is not a directory.",
+            fix=f"Replace {WORKS_DIR_REL_PATH}/{track} with a regular directory.",
         )
 
     reports: list[WorkItemReport] = []
-    for entry in sorted(safe_debug.iterdir(), key=lambda path: path.name):
+    for entry in sorted(safe_track.iterdir(), key=lambda path: path.name):
         item_dir = ensure_within_root(safe_root, entry)
         if not item_dir.is_dir():
             continue
         work_id = item_dir.name
         issue_path = ensure_within_root(safe_root, item_dir / "issue.md")
-        if not issue_path.exists() or not issue_path.is_file():
+        topic_path = ensure_within_root(safe_root, item_dir / "topic.md")
+        docs = [p for p in (issue_path, topic_path) if p.exists() and p.is_file()]
+        if not docs:
             reports.append(
                 WorkItemReport(
                     work_id=work_id,
-                    track="debug",
+                    track=track,
                     status="ERROR",
-                    detail="missing issue.md",
+                    detail="missing issue.md or topic.md",
                 )
             )
             continue
 
-        issue_text = read_text_utf8(
-            issue_path, root=safe_root, allow_bom=True, refuse_hardlink=True
-        )
-        if _has_forbidden_status_line(issue_text):
+        bad_doc: str | None = None
+        for doc_path in docs:
+            doc_text = read_text_utf8(
+                doc_path, root=safe_root, allow_bom=True, refuse_hardlink=True
+            )
+            if _has_forbidden_status_line(doc_text):
+                bad_doc = doc_path.name
+                break
+        if bad_doc is not None:
             reports.append(
                 WorkItemReport(
                     work_id=work_id,
-                    track="debug",
+                    track=track,
                     status="ERROR",
-                    detail="Status must not be written in issue.md; it is derived",
+                    detail=f"Status must not be written in {bad_doc}; it is derived",
                 )
             )
             continue
@@ -391,7 +500,7 @@ def _inspect_debug_items(
             reports.append(
                 WorkItemReport(
                     work_id=work_id,
-                    track="debug",
+                    track=track,
                     status="OPEN",
                     detail="no notes yet",
                 )
@@ -412,59 +521,49 @@ def _inspect_debug_items(
             reports.append(
                 WorkItemReport(
                     work_id=work_id,
-                    track="debug",
+                    track=track,
                     status="ERROR",
                     latest_entry=latest_name,
                     detail=f"invalid or missing Type '{note_type}' in {latest_name}",
                 )
             )
-        elif note_type == "wontfix":
-            reports.append(
-                WorkItemReport(
-                    work_id=work_id,
-                    track="debug",
-                    status="DONE",
-                    latest_entry=latest_name,
-                    detail=f"wontfix, actor={actor}",
-                )
-            )
-        elif note_type == "verified":
+        elif note_type in _TERMINAL_NOTE_TYPES:
             if commit.lower() not in _EMPTY_MARKERS:
                 if has_git and commit_exists(safe_root, commit):
                     reports.append(
                         WorkItemReport(
                             work_id=work_id,
-                            track="debug",
+                            track=track,
                             status="DONE",
                             latest_entry=latest_name,
-                            detail=f"verified, commit={commit[:7]}, actor={actor}",
+                            detail=f"{note_type}, commit={commit[:7]}, actor={actor}",
                         )
                     )
                 else:
                     reports.append(
                         WorkItemReport(
                             work_id=work_id,
-                            track="debug",
+                            track=track,
                             status="INVESTIGATING",
                             latest_entry=latest_name,
-                            detail=f"verified note references unknown commit '{commit}'",
+                            detail=f"{note_type} note references unknown commit '{commit}'",
                         )
                     )
             else:
                 reports.append(
                     WorkItemReport(
                         work_id=work_id,
-                        track="debug",
+                        track=track,
                         status="DONE",
                         latest_entry=latest_name,
-                        detail=f"verified, actor={actor}",
+                        detail=f"{note_type}, actor={actor}",
                     )
                 )
         else:
             reports.append(
                 WorkItemReport(
                     work_id=work_id,
-                    track="debug",
+                    track=track,
                     status="INVESTIGATING",
                     latest_entry=latest_name,
                     detail=f"type={note_type}, actor={actor}",
@@ -473,8 +572,12 @@ def _inspect_debug_items(
     return reports
 
 
-def inspect_works(repo_root: Path) -> list[WorkItemReport]:
-    """Inspect append-only vibe/works/{build,debug}/ and derive current statuses."""
+def inspect_works(
+    repo_root: Path,
+    works_config: WorksConfig | None = None,
+) -> list[WorkItemReport]:
+    """Inspect append-only vibe/works/ tracks and derive current statuses."""
+    cfg = works_config if works_config is not None else WorksConfig()
     safe_root = ensure_within_root(repo_root, repo_root)
     works_root = ensure_within_root(safe_root, safe_root / WORKS_DIR_REL_PATH)
     if not works_root.exists():
@@ -486,9 +589,21 @@ def inspect_works(repo_root: Path) -> list[WorkItemReport]:
         )
 
     has_git = is_git_repo(safe_root)
-    reports = [
-        *_inspect_build_items(safe_root, works_root / "build", has_git=has_git),
-        *_inspect_debug_items(safe_root, works_root / "debug", has_git=has_git),
-    ]
+    reports = _inspect_plan_tracks(
+        safe_root,
+        works_root,
+        plan_tracks=cfg.plan_tracks,
+        lab_tracks=frozenset(cfg.lab_tracks),
+        has_git=has_git,
+    )
+    for track in cfg.log_tracks:
+        reports.extend(
+            _inspect_log_track(
+                safe_root,
+                works_root / track,
+                track=track,
+                has_git=has_git,
+            )
+        )
     reports.sort(key=lambda item: (item.track, item.work_id))
     return reports

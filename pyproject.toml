@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vibe-harness"
-version = "0.2.0"
+version = "0.3.0"
 description = "Deterministic agent-first harness CLI connecting coding-agent speed to clean software architecture."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -4,17 +4,21 @@ import os
 import time
 from pathlib import Path
 
-from vibe.assets import INIT_EMPTY_DIRS, INIT_TEMPLATES, LOCAL_INIT_TEMPLATES, load_template
+from vibe.assets import get_init_plan, render_template
 from vibe.core import (
     CLI_NAME,
     VIBE_DIR,
     ConfigError,
+    ControlMode,
     ExitCode,
     Finding,
     GateResult,
     GitError,
+    ProfileName,
+    ReviewerKind,
     SafetyError,
     atomic_write_text,
+    default_reviewer_for_mode,
     ensure_within_root,
     get_hooks_path,
     is_git_repo,
@@ -157,6 +161,9 @@ def run_init(
     local: bool = False,
     dry_run: bool = False,
     force: bool = False,
+    profile: ProfileName = "prod",
+    mode: ControlMode = "guided",
+    reviewer: ReviewerKind | None = None,
 ) -> tuple[ExitCode, list[GateResult]]:
     """Scaffold Vibe v2 Markdown structure, vibe/config.toml, and optional pre-commit hook."""
     safe_root = ensure_within_root(repo_root, repo_root)
@@ -188,10 +195,17 @@ def run_init(
     local_exclude_plan: tuple[Path, str | None] | None = (
         _prepare_local_exclude(safe_root) if local else None
     )
-    templates = LOCAL_INIT_TEMPLATES if local else INIT_TEMPLATES
+    effective_reviewer = default_reviewer_for_mode(mode) if reviewer is None else reviewer
+    try:
+        templates, empty_dirs = get_init_plan(profile, local=local)
+    except ValueError as exc:
+        raise ConfigError(
+            str(exc),
+            fix=f"Run '{CLI_NAME} init --help' for valid --profile, --mode, and --reviewer values.",
+        ) from exc
 
     dir_started = time.perf_counter()
-    dir_targets = [ensure_within_root(safe_root, Path(rel_dir)) for rel_dir in INIT_EMPTY_DIRS]
+    dir_targets = [ensure_within_root(safe_root, Path(rel_dir)) for rel_dir in empty_dirs]
     for dir_path in dir_targets:
         if dir_path.exists() and not dir_path.is_dir():
             raise SafetyError(
@@ -212,7 +226,21 @@ def run_init(
                 fix="Remove or rename the conflicting entry and retry.",
             )
 
-        template_text = load_template(spec.template_name).replace("\r\n", "\n")
+        try:
+            template_text = render_template(
+                spec.template_name,
+                profile=profile,
+                mode=mode,
+                reviewer=effective_reviewer,
+            ).replace("\r\n", "\n")
+        except ValueError as exc:
+            raise ConfigError(
+                str(exc),
+                fix=(
+                    f"Run '{CLI_NAME} init --help' for valid --profile, "
+                    "--mode, and --reviewer values."
+                ),
+            ) from exc
         if spec.managed_fence:
             existing = (
                 read_text_utf8(target, root=safe_root, allow_bom=True)

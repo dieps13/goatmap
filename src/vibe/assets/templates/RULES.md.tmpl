@@ -5,9 +5,9 @@ Shared vocabulary lives in [TERMS.md](TERMS.md). Follow these hard laws on every
 ## 1. Scope & Human Authority
 
 - Implement only the approved scope; skip unrequested abstractions and dependencies.
-- Execute the full approved batch autonomously without pausing between internal slices; stop early only if blocked, an architectural assumption breaks, or an unapproved decision is needed.
+{{MODE_RULE}}
 - Never run `git commit`, `git push`, or destructive git operations without explicit human approval (see [docs/stds/commit.md](docs/stds/commit.md)).
-- Never modify protected files (`vibe/config.toml`, `vibe/RULES.md`, `.githooks/*`) or pass `--allow-protected` without explicit human approval.
+- Never modify files matching `[protected].files` in `vibe/config.toml` or pass `--allow-protected` without explicit human approval.
 
 ## 2. Architecture & Code Invariants
 

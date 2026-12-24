@@ -37,7 +37,7 @@ def _run_vibe(capsys: pytest.CaptureFixture[str], argv: list[str]) -> tuple[int,
 def test_version_and_exact_three_command_surface(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _err = _run_vibe(capsys, ["--version"])
     assert code == 0
-    assert out.strip() == "vibe 0.2.0"
+    assert out.strip() == "vibe 0.3.0"
 
     help_text = build_parser().format_help()
     assert "{init,status,check}" in help_text
@@ -203,3 +203,120 @@ def test_v2_local_mode_keeps_git_status_clean(
     st_code, st_out, _ = _run_vibe(capsys, ["-C", str(repo), "status"])
     assert st_code == 0
     assert "AGENTS.md absent (local mode)" in st_out
+
+
+def test_v3_lab_profile_cruise_workflow(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "labrepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+    (repo / "src").mkdir()
+    (repo / "src" / "model.py").write_text("def run_exp() -> None:\n    pass\n", encoding="utf-8")
+
+    init_code, _, _ = _run_vibe(
+        capsys, ["-C", str(repo), "init", "--profile", "lab", "--mode", "cruise"]
+    )
+    assert init_code == 0
+    assert (repo / "vibe" / "refs" / "sources.bib").is_file()
+    assert (repo / "vibe" / "refs" / "pdfs").is_dir()
+    assert (repo / "vibe" / "docs" / "stds" / "citations.md").is_file()
+    assert (repo / "vibe" / "docs" / "stds" / "experiments.md").is_file()
+    assert (repo / "vibe" / "docs" / "design" / "_template.md").is_file()
+    assert (repo / "vibe" / "docs" / "lit" / "papers" / "_template.md").is_file()
+    assert (repo / "vibe" / "docs" / "lit" / "surveys" / "_template.md").is_file()
+    assert (repo / "vibe" / "works" / "survey").is_dir()
+    assert (repo / "vibe" / "works" / "lab").is_dir()
+    assert (repo / "vibe" / "works" / "deliver").is_dir()
+
+    chk_code, _, _ = _run_vibe(capsys, ["-C", str(repo), "check"])
+    assert chk_code == 0
+
+    st_code, st_out, _ = _run_vibe(capsys, ["-C", str(repo), "status"])
+    assert st_code == 0
+    assert "profile=lab mode=cruise reviewer=agent" in st_out
+
+    # Commit scaffolded baseline before testing gitignored PDFs and lab works
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "chore: init vibe lab")
+    head_sha = _git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
+
+    # Ignored PDF under vibe/refs/pdfs/ is skipped by git, safety, and markdown-dag
+    sample_pdf = repo / "vibe" / "refs" / "pdfs" / "sample.pdf"
+    fake_secret = "AKIA" + "0123456789ABCDEF"
+    sample_pdf.write_bytes(f"%PDF-1.4\n{fake_secret}\n[bad](missing.md)\n".encode("ascii"))
+    assert _git(repo, "status", "--porcelain").stdout.strip() == ""
+    sec_code, _, _ = _run_vibe(capsys, ["-C", str(repo), "check", "--only", "safety"])
+    assert sec_code == 0
+    dag_code, _, _ = _run_vibe(capsys, ["-C", str(repo), "check", "--only", "markdown-dag"])
+    assert dag_code == 0
+
+    # Add lab works with confirmed / disproved / inconclusive outcomes + survey work
+    for slug, outcome in (
+        ("2026-12-24-h1", "confirmed"),
+        ("2026-12-24-h2", "disproved"),
+        ("2026-12-24-h3", "inconclusive"),
+    ):
+        work_dir = repo / "vibe" / "works" / "lab" / slug
+        (work_dir / "runs").mkdir(parents=True)
+        plan_bytes = f"# {slug}\n\n## Hypothesis\nTest {outcome}.\n".encode("ascii")
+        (work_dir / "plan.md").write_bytes(plan_bytes)
+        plan_sha = hashlib.sha256(plan_bytes).hexdigest()[:8]
+        (work_dir / "runs" / "20261224-1200_dev_a1b2.md").write_text(
+            f"Plan-SHA: {plan_sha}\nActor: dev\nOutcome: {outcome}\nCommit: {head_sha}\n",
+            encoding="utf-8",
+        )
+
+    survey_dir = repo / "vibe" / "works" / "survey" / "2026-12-24-lit"
+    (survey_dir / "notes").mkdir(parents=True)
+    (survey_dir / "topic.md").write_text("# Survey\n\nCollect baselines.\n", encoding="utf-8")
+    (survey_dir / "notes" / "20261224-1200_dev_b2c3.md").write_text(
+        "Type: search\nActor: dev\n", encoding="utf-8"
+    )
+
+    j_code, j_out, _ = _run_vibe(capsys, ["-C", str(repo), "status", "--all", "--json"])
+    assert j_code == 0
+    payload = json.loads(j_out)
+    assert payload["repo"]["profile"] == "lab"
+    assert payload["repo"]["mode"] == "cruise"
+    assert payload["repo"]["reviewer"] == "agent"
+    by_id = {w["work_id"]: w for w in payload["works"]}
+    assert by_id["2026-12-24-h1"]["status"] == "DONE"
+    assert "outcome=confirmed" in by_id["2026-12-24-h1"]["detail"]
+    assert by_id["2026-12-24-h2"]["status"] == "DONE"
+    assert "outcome=disproved" in by_id["2026-12-24-h2"]["detail"]
+    assert by_id["2026-12-24-h3"]["status"] == "IN_PROGRESS"
+    assert "outcome=inconclusive" in by_id["2026-12-24-h3"]["detail"]
+    assert by_id["2026-12-24-lit"]["track"] == "survey"
+    assert by_id["2026-12-24-lit"]["status"] == "INVESTIGATING"
+
+
+def test_v3_strict_mode_protects_process_md(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "strictrepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+
+    init_code, _, _ = _run_vibe(capsys, ["-C", str(repo), "init", "--mode", "strict"])
+    assert init_code == 0
+    st_code, st_out, _ = _run_vibe(capsys, ["-C", str(repo), "status"])
+    assert st_code == 0
+    assert "profile=prod mode=strict reviewer=both" in st_out
+
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "chore: init vibe strict")
+
+    process_path = repo / "vibe" / "PROCESS.md"
+    process_path.write_text(
+        process_path.read_text(encoding="utf-8") + "\n# unauthorized edit\n",
+        encoding="utf-8",
+    )
+    prot_fail, _, _ = _run_vibe(capsys, ["-C", str(repo), "check", "--only", "protected-files"])
+    assert prot_fail == 1
+    prot_ok, _, _ = _run_vibe(
+        capsys, ["-C", str(repo), "check", "--only", "protected-files", "--allow-protected"]
+    )
+    assert prot_ok == 0

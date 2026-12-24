@@ -7,14 +7,21 @@ from vibe.core import (
     BudgetsConfig,
     CommandsConfig,
     DagConfig,
+    ProfileName,
     ProtectedConfig,
     TmpConfig,
     VibeConfig,
+    default_works_for_profile,
 )
 from vibe.gates.markdown_dag import run_markdown_dag
 
 
-def _cfg(*, enforce: bool = True, budgets: BudgetsConfig | None = None) -> VibeConfig:
+def _cfg(
+    *,
+    enforce: bool = True,
+    budgets: BudgetsConfig | None = None,
+    profile: ProfileName = "prod",
+) -> VibeConfig:
     return VibeConfig(
         version=2,
         budgets=budgets or BudgetsConfig(),
@@ -22,6 +29,8 @@ def _cfg(*, enforce: bool = True, budgets: BudgetsConfig | None = None) -> VibeC
         protected=ProtectedConfig(),
         tmp=TmpConfig(),
         commands=CommandsConfig(),
+        profile=profile,
+        works=default_works_for_profile(profile),
     )
 
 
@@ -253,3 +262,128 @@ def test_markdown_dag_errors_on_non_git_dir(tmp_path: Path) -> None:
     result = run_markdown_dag(tmp_path, _cfg())
     assert result.status == "error"
     assert result.findings[0].rule == "markdown-dag-error"
+
+
+def _seed_valid_lab_tree(root: Path) -> None:
+    _init_git(root)
+    _write(root, "README.md", "# Lab\nSee [AGENTS.md](AGENTS.md).\n")
+    _write(
+        root,
+        "AGENTS.md",
+        "# Agents\n"
+        "[rules](vibe/RULES.md) [proc](vibe/PROCESS.md) [terms](vibe/TERMS.md)\n",
+    )
+    _write(root, "vibe/RULES.md", "# Rules\n[terms](TERMS.md) [std](docs/stds/methods.md)\n")
+    _write(root, "vibe/PROCESS.md", "# Process\n[rules](RULES.md) [terms](TERMS.md)\n")
+    _write(root, "vibe/TERMS.md", "# Terms\n")
+    _write(root, "vibe/docs/stds/methods.md", "# Methods\n")
+    _write(root, "vibe/docs/rfcs/promoted/2026-12-01-idea.md", "# Idea\n")
+    _write(
+        root,
+        "vibe/docs/lit/papers/smith2025.md",
+        "# Smith 2025\n\n## Key Numbers & Claims\n95% accuracy.\n",
+    )
+    _write(
+        root,
+        "vibe/docs/lit/surveys/baseline.md",
+        "# Survey\n\n[paper](../papers/smith2025.md)\n",
+    )
+    _write(
+        root,
+        "vibe/docs/adrs/2026-12-10-model.md",
+        "# Model ADR\n\n## Decision\nUse transformer.\n\n"
+        "[survey](../lit/surveys/baseline.md) "
+        "[paper](../lit/papers/smith2025.md) "
+        "[rfc](../rfcs/promoted/2026-12-01-idea.md)\n",
+    )
+    _write(
+        root,
+        "vibe/docs/design/arch.md",
+        "# Design\n\n## Hypotheses & Kill Criteria\nKill if acc < 0.8.\n\n"
+        "[adr](../adrs/2026-12-10-model.md) "
+        "[survey](../lit/surveys/baseline.md) "
+        "[std](../stds/methods.md)\n",
+    )
+    _write(
+        root,
+        "vibe/works/lab/01-exp/plan.md",
+        "# Exp\n\n[design](../../../docs/design/arch.md) "
+        "[adr](../../../docs/adrs/2026-12-10-model.md) "
+        "[survey](../../../docs/lit/surveys/baseline.md) "
+        "[paper](../../../docs/lit/papers/smith2025.md) "
+        "[std](../../../docs/stds/methods.md) "
+        "[run](runs/01.md)\n",
+    )
+    _write(root, "vibe/works/lab/01-exp/runs/01.md", "# Run\n")
+    # Templates and vibe/refs/pdfs/ markdown are skipped.
+    _write(root, "vibe/docs/design/_template.md", "# Template\n")
+    _write(root, "vibe/docs/lit/papers/_template.md", "# Template\n")
+    _write(root, "vibe/refs/pdfs/notes.md", "# Ignored\n[broken](missing.md)\n")
+
+
+def test_markdown_dag_lab_profile_valid_tree(tmp_path: Path) -> None:
+    _seed_valid_lab_tree(tmp_path)
+    result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    assert result.status == "pass"
+    assert result.findings == ()
+
+
+def test_markdown_dag_lab_profile_rules_and_refs_pdf_link(tmp_path: Path) -> None:
+    _seed_valid_lab_tree(tmp_path)
+    _write(tmp_path, "vibe/refs/pdfs/smith2025.pdf", "%PDF-1.7\n")
+    # LIT_PAPER strict 0-link leaf
+    _write(
+        tmp_path,
+        "vibe/docs/lit/papers/bad-leaf.md",
+        "# Bad\n\n## Key Numbers & Claims\n1.\n[other](smith2025.md)\n",
+    )
+    # Missing required lab sections
+    _write(tmp_path, "vibe/docs/design/no-sec.md", "# Design\n\n## Goal\nNone.\n")
+    _write(tmp_path, "vibe/docs/lit/papers/no-sec.md", "# Paper\n\n## Summary\nNone.\n")
+    # Forbidden lab edges
+    _write(
+        tmp_path,
+        "vibe/docs/design/bad-edge.md",
+        "# D\n\n## Hypotheses & Kill Criteria\nX.\n[p](../lit/papers/smith2025.md)\n",
+    )
+    _write(
+        tmp_path,
+        "vibe/docs/adrs/2026-12-11-bad.md",
+        "# A\n\n## Decision\nX.\n[d](../design/arch.md)\n",
+    )
+    _write(
+        tmp_path,
+        "vibe/docs/lit/surveys/bad.md",
+        "# S\n\n[d](../../design/arch.md)\n",
+    )
+    # Direct link into vibe/refs/pdfs/
+    _write(
+        tmp_path,
+        "vibe/docs/lit/surveys/pdf-link.md",
+        "# S\n\n[pdf](../../../refs/pdfs/smith2025.pdf)\n",
+    )
+    # Cross-work-item link between lab and deliver
+    _write(
+        tmp_path,
+        "vibe/works/deliver/01-ship/plan.md",
+        "# Ship\n\n[exp](../../lab/01-exp/plan.md)\n",
+    )
+
+    lab_result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    assert lab_result.status == "fail"
+    rules_by_path = {(f.path, f.rule) for f in lab_result.findings}
+    assert ("vibe/docs/lit/papers/bad-leaf.md", "dag-forbidden-link") in rules_by_path
+    assert ("vibe/docs/design/no-sec.md", "design-missing-section") in rules_by_path
+    assert ("vibe/docs/lit/papers/no-sec.md", "lit-missing-section") in rules_by_path
+    assert ("vibe/docs/design/bad-edge.md", "dag-forbidden-link") in rules_by_path
+    assert ("vibe/docs/adrs/2026-12-11-bad.md", "dag-forbidden-link") in rules_by_path
+    assert ("vibe/docs/lit/surveys/bad.md", "dag-forbidden-link") in rules_by_path
+    assert ("vibe/docs/lit/surveys/pdf-link.md", "dag-refs-pdf-link") in rules_by_path
+    assert ("vibe/works/deliver/01-ship/plan.md", "dag-forbidden-link") in rules_by_path
+
+    # Prod profile also forbids vibe/refs/pdfs/ links, without enforcing lab sections.
+    prod_result = run_markdown_dag(tmp_path, _cfg(profile="prod"))
+    prod_rules = {(f.path, f.rule) for f in prod_result.findings}
+    assert ("vibe/docs/lit/surveys/pdf-link.md", "dag-refs-pdf-link") in prod_rules
+    assert ("vibe/docs/design/no-sec.md", "design-missing-section") not in prod_rules
+    assert ("vibe/docs/lit/papers/no-sec.md", "lit-missing-section") not in prod_rules

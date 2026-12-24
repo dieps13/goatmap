@@ -3,6 +3,7 @@
 import json
 import subprocess
 from pathlib import Path
+from typing import Any, BinaryIO, cast
 
 import pytest
 
@@ -169,3 +170,59 @@ def test_safety_scan_errors_for_non_git_and_symlink(
     linked = run_safety_scan(tmp_path, _default_config())
     assert linked.status == "error"
     assert linked.findings[0].rule == "safety-error"
+
+
+def test_safety_scan_skips_refs_pdfs_and_pdf_header_without_full_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _init_git_repo(tmp_path)
+    fake_aws = "AKIA" + "0123456789ABCDEF"
+
+    # vibe/refs/pdfs/ is skipped even if excluded or containing sensitive names/secrets.
+    refs_dir = tmp_path / "vibe" / "refs" / "pdfs"
+    refs_dir.mkdir(parents=True)
+    (refs_dir / "paper.txt").write_text(fake_aws + "\n", encoding="utf-8")
+    (refs_dir / ".env").write_text("SECRET=1\n", encoding="utf-8")
+    subprocess.run(
+        ["git", "add", "vibe/refs/pdfs/paper.txt"],
+        cwd=tmp_path,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+
+    # %PDF- file outside vibe/refs/pdfs/ stops reading after the 8192-byte probe.
+    pdf_path = tmp_path / "report.pdf"
+    pdf_path.write_bytes(b"%PDF-1.7\n" + (b"A" * 16_384) + fake_aws.encode("ascii"))
+
+    original_open = Path.open
+    read_sizes: list[int] = []
+
+    class _CountingReader:
+        def __init__(self, inner: BinaryIO) -> None:
+            self._inner = inner
+
+        def __enter__(self) -> "_CountingReader":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            self._inner.close()
+
+        def read(self, size: int = -1) -> bytes:
+            read_sizes.append(size)
+            if size < 0:
+                raise AssertionError("PDF file must not be read in full")
+            return self._inner.read(size)
+
+    def tracking_open(self: Path, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
+        handle: Any = original_open(self, mode, *args, **kwargs)
+        if self.name == "report.pdf" and "b" in mode:
+            return _CountingReader(cast(BinaryIO, handle))
+        return handle
+
+    monkeypatch.setattr(Path, "open", tracking_open)
+
+    result = run_safety_scan(tmp_path, _default_config())
+    assert result.status == "pass"
+    assert result.findings == ()
+    assert read_sizes == [8192]

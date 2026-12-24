@@ -1,4 +1,7 @@
 version = 2
+profile = "{{PROFILE}}"
+mode = "{{MODE}}"
+reviewer = "{{REVIEWER}}"
 
 [budgets]
 agents_max_lines = 80
@@ -11,7 +14,7 @@ max_bytes = 20000
 enforce = true
 
 [protected]
-files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*"]
+files = {{PROTECTED_FILES_TOML}}
 
 [tmp]
 ttl_days = 7

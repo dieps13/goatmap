@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 
 from vibe.core.fs import ensure_within_root
 from vibe.core.git_utils import is_git_repo
-from vibe.core.models import ConfigError, GitError, SafetyError
+from vibe.core.models import REFS_PDFS_REL_PATH, ConfigError, GitError, SafetyError
 
 DEFAULT_MAP_BUDGET = 2048
 MIN_MAP_BUDGET = 256
@@ -198,6 +198,8 @@ def _list_candidate_paths(safe_root: Path) -> list[str]:
             continue
         posix_path = PurePosixPath(rel)
         if rel == "vibe/tmp" or rel.startswith("vibe/tmp/"):
+            continue
+        if rel == REFS_PDFS_REL_PATH or rel.startswith(f"{REFS_PDFS_REL_PATH}/"):
             continue
         if any(part.lower() in _EXCLUDED_SEGMENTS for part in posix_path.parts):
             continue

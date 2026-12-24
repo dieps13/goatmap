@@ -1,32 +1,139 @@
-"""Unit tests for vibe.assets packaged v2 templates."""
+"""Unit tests for vibe.assets packaged composable templates."""
 
+import itertools
 import tomllib
 
 import pytest
 
-from vibe.assets import INIT_EMPTY_DIRS, INIT_TEMPLATES, LOCAL_INIT_TEMPLATES, load_template
+from vibe.assets import (
+    INIT_EMPTY_DIRS,
+    INIT_TEMPLATES,
+    LAB_INIT_EMPTY_DIRS,
+    LAB_INIT_TEMPLATES,
+    LAB_LOCAL_INIT_TEMPLATES,
+    LOCAL_INIT_TEMPLATES,
+    get_init_plan,
+    load_template,
+    render_template,
+)
+
+_PROFILES = ("prod", "lab")
+_MODES = ("cruise", "guided", "strict")
+_REVIEWERS = ("human", "agent", "both")
+_SNIPPET_NAMES = (
+    "mode_cruise.tmpl",
+    "mode_guided.tmpl",
+    "mode_strict.tmpl",
+    "mode_rule_cruise.tmpl",
+    "mode_rule_guided.tmpl",
+    "mode_rule_strict.tmpl",
+    "reviewer_human.tmpl",
+    "reviewer_agent.tmpl",
+    "reviewer_both.tmpl",
+)
 
 
 def test_all_v2_templates_load_and_are_ascii_clean() -> None:
     assert len(INIT_TEMPLATES) == 17
     assert len(LOCAL_INIT_TEMPLATES) == 14
+    assert len(LAB_INIT_TEMPLATES) == 21
+    assert len(LAB_LOCAL_INIT_TEMPLATES) == 18
     assert "vibe/tmp/logs" in INIT_EMPTY_DIRS
     assert "vibe/tmp/cache" in INIT_EMPTY_DIRS
+    assert "vibe/refs/pdfs" in LAB_INIT_EMPTY_DIRS
+    assert "vibe/works/survey" in LAB_INIT_EMPTY_DIRS
+    assert "vibe/works/lab" in LAB_INIT_EMPTY_DIRS
+    assert "vibe/works/deliver" in LAB_INIT_EMPTY_DIRS
 
-    for spec in INIT_TEMPLATES:
+    for spec in (*INIT_TEMPLATES, *LAB_INIT_TEMPLATES):
         text = load_template(spec.template_name)
         assert text.strip() != ""
         assert text.isascii(), f"Non-ASCII characters found in {spec.template_name}"
 
-    parsed_cfg = tomllib.loads(load_template("vibe_config.toml.tmpl"))
+    for snippet_name in _SNIPPET_NAMES:
+        snippet = load_template(snippet_name)
+        assert snippet.strip() != ""
+        assert snippet.isascii()
+        assert "](" not in snippet, f"Markdown link found in snippet {snippet_name}"
+
+
+@pytest.mark.parametrize(
+    ("profile", "mode", "reviewer"),
+    list(itertools.product(_PROFILES, _MODES, _REVIEWERS)),
+)
+def test_all_profile_mode_reviewer_combinations_render_validly(
+    profile: str,
+    mode: str,
+    reviewer: str,
+) -> None:
+    templates, _dirs = get_init_plan(profile, local=False)
+    local_templates, _local_dirs = get_init_plan(profile, local=True)
+    assert len(local_templates) == len(templates) - 3
+
+    rendered_by_path: dict[str, str] = {}
+    for spec in templates:
+        rendered = render_template(
+            spec.template_name,
+            profile=profile,
+            mode=mode,
+            reviewer=reviewer,
+        )
+        assert rendered.strip() != ""
+        assert rendered.isascii(), (
+            f"Non-ASCII in {spec.template_name} ({profile}/{mode}/{reviewer})"
+        )
+        assert "{{" not in rendered and "}}" not in rendered
+        rendered_by_path[spec.rel_path] = rendered
+
+    parsed_cfg = tomllib.loads(rendered_by_path["vibe/config.toml"])
     assert parsed_cfg["version"] == 2
+    assert parsed_cfg["profile"] == profile
+    assert parsed_cfg["mode"] == mode
+    assert parsed_cfg["reviewer"] == reviewer
     assert parsed_cfg["dag"]["enforce"] is True
+    assert ("vibe/PROCESS.md" in parsed_cfg["protected"]["files"]) is (mode == "strict")
+    if profile == "lab":
+        assert parsed_cfg["works"] == {
+            "plan_tracks": ["lab", "deliver"],
+            "log_tracks": ["survey"],
+            "lab_tracks": ["lab"],
+        }
 
     budgets = parsed_cfg["budgets"]
-    assert len(load_template("AGENTS.md.tmpl").splitlines()) <= budgets["agents_max_lines"] - 2
-    assert len(load_template("RULES.md.tmpl").splitlines()) <= budgets["rules_max_lines"]
-    assert len(load_template("PROCESS.md.tmpl").splitlines()) <= budgets["process_max_lines"]
-    assert len(load_template("TERMS.md.tmpl").splitlines()) <= budgets["terms_max_lines"]
+    assert len(rendered_by_path["AGENTS.md"].splitlines()) <= budgets["agents_max_lines"] - 2
+    assert len(rendered_by_path["vibe/RULES.md"].splitlines()) <= budgets["rules_max_lines"]
+    assert len(rendered_by_path["vibe/PROCESS.md"].splitlines()) <= budgets["process_max_lines"]
+    assert len(rendered_by_path["vibe/TERMS.md"].splitlines()) <= budgets["terms_max_lines"]
+    assert "](" not in rendered_by_path["vibe/TERMS.md"]
+    if profile == "lab":
+        assert len(rendered_by_path["AGENTS.md"].splitlines()) <= 55
+        assert len(rendered_by_path["vibe/RULES.md"].splitlines()) <= 80
+        assert len(rendered_by_path["vibe/PROCESS.md"].splitlines()) <= 100
+        assert len(rendered_by_path["vibe/TERMS.md"].splitlines()) <= 75
+
+
+def test_render_template_default_reviewer_and_validation() -> None:
+    cruise_cfg = tomllib.loads(
+        render_template("vibe_config.toml.tmpl", profile="prod", mode="cruise")
+    )
+    guided_cfg = tomllib.loads(
+        render_template("vibe_config.toml.tmpl", profile="prod", mode="guided")
+    )
+    strict_cfg = tomllib.loads(
+        render_template("lab_config.toml.tmpl", profile="lab", mode="strict")
+    )
+    assert cruise_cfg["reviewer"] == "agent"
+    assert guided_cfg["reviewer"] == "both"
+    assert strict_cfg["reviewer"] == "both"
+
+    with pytest.raises(ValueError, match="Invalid profile"):
+        get_init_plan("unknown")
+    with pytest.raises(ValueError, match="Invalid profile"):
+        render_template("vibe_config.toml.tmpl", profile="unknown")
+    with pytest.raises(ValueError, match="Invalid mode"):
+        render_template("vibe_config.toml.tmpl", mode="unknown")
+    with pytest.raises(ValueError, match="Invalid reviewer"):
+        render_template("vibe_config.toml.tmpl", reviewer="unknown")
 
 
 def test_load_template_rejects_traversal_and_invalid_names() -> None:

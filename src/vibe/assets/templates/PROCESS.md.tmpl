@@ -8,13 +8,13 @@ Hard laws are defined in [RULES.md](RULES.md). Shared vocabulary is defined in [
 - **Build (new feature or architecture change):** create `vibe/works/build/<YYYY-MM-DD>-<slug>/` with `plan.md` and append-only `runs/*.md`.
 - **Debug (ambiguous bug or audit):** create `vibe/works/debug/<YYYY-MM-DD>-<slug>/` with `issue.md` and append-only `notes/*.md`.
 
-## 2. Build Lifecycle & 2 Human Gates
+## 2. Build Lifecycle & Control Policy
 
-`RFC (open) -> ADR + SPEC + plan.md -> [Gate 1: Upfront Batch Alignment] -> Autonomous Waves (Code + Tests + Verify + Fix) -> Two-Stage Review -> [Gate 2: Final Delivery Review & Commit Approval]`
+`RFC (open) -> ADR + SPEC + plan.md -> Implement + Verify -> Review -> Deliver`
 
-- **Gate 1 (Upfront Batch Alignment):** Human approves all major ideas, ADRs, specs, and batch scope upfront before coding begins.
-- **Autonomous Multi-Agent Execution:** Coordinator dispatches parallel workers across strictly disjoint file sets in ordered waves and runs verification and fixes all the way to green proof without pausing between internal slices. Stop early only if blocked, an architectural assumption breaks, or an unapproved decision is needed.
-- **Gate 2 (Final Delivery Review & Commit Approval):** Notify the human once when the entire approved batch is complete and verified green, with fresh verification output, diff summary, and remaining risks. Commit or push only after explicit human authorization.
+- **Control Mode:** {{MODE_POLICY}}
+- **Review Policy:** {{REVIEWER_POLICY}}
+- **Commit Boundary:** Commit or push only after explicit human authorization.
 
 ## 3. Debug Lifecycle
 

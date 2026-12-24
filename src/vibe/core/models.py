@@ -4,12 +4,13 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Literal
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 CLI_NAME = "vibe"
 VIBE_DIR = "vibe"
 CONFIG_REL_PATH = f"{VIBE_DIR}/config.toml"
 TMP_DIR_REL_PATH = f"{VIBE_DIR}/tmp"
 WORKS_DIR_REL_PATH = f"{VIBE_DIR}/works"
+REFS_PDFS_REL_PATH = f"{VIBE_DIR}/refs/pdfs"
 TOOLS_CHECKS_REL_PATH = f"{VIBE_DIR}/tools/checks"
 FENCE_START = "<!-- vibe:start -->"
 FENCE_END = "<!-- vibe:end -->"

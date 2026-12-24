@@ -9,12 +9,14 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
 from vibe.core import (
+    REFS_PDFS_REL_PATH,
     TMP_DIR_REL_PATH,
     VIBE_DIR,
     ConfigError,
     Finding,
     GateResult,
     GitError,
+    ProfileName,
     SafetyError,
     VibeConfig,
     ensure_within_root,
@@ -54,6 +56,33 @@ _ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
 }
 _LEAF_CATEGORIES = frozenset({"TERMS", "STDS", "RFC_PROMOTED", "RFC_REJECTED"})
+_LAB_ALLOWED_TARGETS: dict[str, frozenset[str]] = {
+    "README": frozenset({"AGENTS", "OTHER"}),
+    "AGENTS": frozenset({"PROCESS", "RULES", "TERMS"}),
+    "PROCESS": frozenset({"RULES", "TERMS", "STDS"}),
+    "RULES": frozenset({"TERMS", "STDS"}),
+    "TERMS": frozenset(),
+    "STDS": frozenset(),
+    "DESIGN": frozenset({"DESIGN", "ADR", "LIT_SURVEY", "STDS"}),
+    "ADR": frozenset({"ADR", "LIT_SURVEY", "LIT_PAPER", "RFC_PROMOTED"}),
+    "LIT_SURVEY": frozenset({"LIT_PAPER"}),
+    "LIT_PAPER": frozenset(),
+    "RFC_PROMOTED": frozenset(),
+    "RFC_REJECTED": frozenset(),
+    "RFC_OPEN": frozenset(),
+    "WORKS": frozenset({"DESIGN", "ADR", "LIT_SURVEY", "LIT_PAPER", "STDS"}),
+    "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
+}
+_LAB_LEAF_CATEGORIES = _LEAF_CATEGORIES | frozenset({"LIT_PAPER"})
+
+
+def _is_skipped_path(rel: str) -> bool:
+    return (
+        rel == TMP_DIR_REL_PATH
+        or rel.startswith(f"{TMP_DIR_REL_PATH}/")
+        or rel == REFS_PDFS_REL_PATH
+        or rel.startswith(f"{REFS_PDFS_REL_PATH}/")
+    )
 
 
 def _elapsed_ms(start: float) -> int:
@@ -300,7 +329,7 @@ def _is_lexically_within(root: Path, candidate: Path) -> bool:
 
 
 def _walk_vibe_markdown(safe_root: Path) -> list[str]:
-    """Walk vibe/ safely (excluding vibe/tmp/) so --local excluded docs are still checked."""
+    """Walk vibe/ safely (excluding tmp/ and refs/pdfs/) for --local excluded docs."""
     vibe_dir = ensure_within_root(safe_root, safe_root / VIBE_DIR)
     if not vibe_dir.exists() or not vibe_dir.is_dir():
         return []
@@ -310,7 +339,7 @@ def _walk_vibe_markdown(safe_root: Path) -> list[str]:
         for entry in sorted(directory.iterdir(), key=lambda path: path.name):
             checked = ensure_within_root(safe_root, entry)
             rel = checked.relative_to(safe_root).as_posix()
-            if rel == TMP_DIR_REL_PATH or rel.startswith(f"{TMP_DIR_REL_PATH}/"):
+            if _is_skipped_path(rel):
                 continue
             if checked.is_dir():
                 visit(checked)
@@ -321,8 +350,8 @@ def _walk_vibe_markdown(safe_root: Path) -> list[str]:
     return found
 
 
-def _categorize_path(rel: str) -> str:
-    """Classify a repo-relative POSIX path into the 5-layer Vibe Markdown DAG."""
+def _categorize_path(rel: str, profile: ProfileName = "prod") -> str:
+    """Classify a repo-relative POSIX path into the active Vibe Markdown DAG."""
     norm = rel.replace("\\", "/")
     lower = norm.lower()
     if lower == "readme.md":
@@ -337,6 +366,13 @@ def _categorize_path(rel: str) -> str:
         return "TERMS"
     if norm == "vibe/docs/stds" or norm.startswith("vibe/docs/stds/"):
         return "STDS"
+    if profile == "lab":
+        if norm == "vibe/docs/design" or norm.startswith("vibe/docs/design/"):
+            return "DESIGN"
+        if norm == "vibe/docs/lit/surveys" or norm.startswith("vibe/docs/lit/surveys/"):
+            return "LIT_SURVEY"
+        if norm == "vibe/docs/lit/papers" or norm.startswith("vibe/docs/lit/papers/"):
+            return "LIT_PAPER"
     if norm == "vibe/docs/specs/releases" or norm.startswith("vibe/docs/specs/releases/"):
         return "SPEC_RELEASE"
     if norm == "vibe/docs/specs" or norm.startswith("vibe/docs/specs/"):
@@ -375,10 +411,24 @@ def _check_dag_edge(
     target_is_dir: bool,
     line_no: int,
     raw_target: str,
+    profile: ProfileName,
     findings: list[Finding],
 ) -> None:
-    """Validate one local Markdown link against the one-way 5-layer DAG."""
-    if src_cat in _LEAF_CATEGORIES:
+    """Validate one local Markdown link against the active one-way DAG."""
+    if target_rel == REFS_PDFS_REL_PATH or target_rel.startswith(f"{REFS_PDFS_REL_PATH}/"):
+        findings.append(
+            Finding(
+                path=src_rel,
+                line=line_no,
+                rule="dag-refs-pdf-link",
+                message=f"Link into {REFS_PDFS_REL_PATH}/ is forbidden: {raw_target}",
+                fix="Link to a summary under vibe/docs/lit/papers/ or use backticks",
+            )
+        )
+        return
+
+    leaf_categories = _LAB_LEAF_CATEGORIES if profile == "lab" else _LEAF_CATEGORIES
+    if src_cat in leaf_categories:
         findings.append(
             Finding(
                 path=src_rel,
@@ -393,7 +443,7 @@ def _check_dag_edge(
     if target_rel == src_rel:
         return
 
-    target_cat = _categorize_path(target_rel)
+    target_cat = _categorize_path(target_rel, profile)
     if target_cat == "RFC_OPEN" and src_cat != "RFC_OPEN":
         findings.append(
             Finding(
@@ -453,7 +503,8 @@ def _check_dag_edge(
         )
         return
 
-    allowed = _ALLOWED_TARGETS[src_cat]
+    allowed_map = _LAB_ALLOWED_TARGETS if profile == "lab" else _ALLOWED_TARGETS
+    allowed = allowed_map.get(src_cat, frozenset())
     if target_cat not in allowed:
         findings.append(
             Finding(
@@ -567,8 +618,10 @@ def _check_core_budgets(
 def _check_doc_hygiene(
     rel: str,
     non_fenced_lines: list[str],
+    profile: ProfileName,
     findings: list[Finding],
 ) -> None:
+    h2_titles = _extract_h2_titles(non_fenced_lines)
     if rel.startswith("vibe/docs/rfcs/"):
         for line_no, line in enumerate(non_fenced_lines, start=1):
             if _RFC_STATUS_RE.match(line) is not None:
@@ -582,7 +635,7 @@ def _check_doc_hygiene(
                     )
                 )
     if rel.startswith("vibe/docs/adrs/"):
-        if "Decision" not in _extract_h2_titles(non_fenced_lines):
+        if "Decision" not in h2_titles:
             findings.append(
                 Finding(
                     path=rel,
@@ -593,7 +646,7 @@ def _check_doc_hygiene(
                 )
             )
     if rel.startswith("vibe/docs/specs/features/"):
-        if "Acceptance Criteria" not in _extract_h2_titles(non_fenced_lines):
+        if "Acceptance Criteria" not in h2_titles:
             findings.append(
                 Finding(
                     path=rel,
@@ -603,6 +656,33 @@ def _check_doc_hygiene(
                     fix="Add a '## Acceptance Criteria' heading to the feature spec",
                 )
             )
+    if profile == "lab":
+        if rel.startswith("vibe/docs/design/"):
+            if "Hypotheses & Kill Criteria" not in h2_titles:
+                findings.append(
+                    Finding(
+                        path=rel,
+                        line=None,
+                        rule="design-missing-section",
+                        message=(
+                            "Design doc is missing required section: ## Hypotheses & Kill Criteria"
+                        ),
+                        fix="Add a '## Hypotheses & Kill Criteria' heading to the design doc",
+                    )
+                )
+        if rel.startswith("vibe/docs/lit/papers/"):
+            if "Key Numbers & Claims" not in h2_titles:
+                findings.append(
+                    Finding(
+                        path=rel,
+                        line=None,
+                        rule="lit-missing-section",
+                        message=(
+                            "Paper summary is missing required section: ## Key Numbers & Claims"
+                        ),
+                        fix="Add a '## Key Numbers & Claims' heading to the paper summary",
+                    )
+                )
 
 
 def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
@@ -620,7 +700,7 @@ def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
 
         docs: dict[str, str] = {}
         for rel in md_paths:
-            if rel == TMP_DIR_REL_PATH or rel.startswith(f"{TMP_DIR_REL_PATH}/"):
+            if _is_skipped_path(rel):
                 continue
             target = ensure_within_root(safe_root, Path(rel))
             if target.is_file():
@@ -655,7 +735,7 @@ def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
             if PurePosixPath(rel).name.startswith("_"):
                 continue
 
-            src_cat = _categorize_path(rel)
+            src_cat = _categorize_path(rel, config.profile)
             parent_posix = PurePosixPath(rel).parent.as_posix()
             base_dir = safe_root if parent_posix == "." else safe_root / parent_posix
             edges: list[tuple[str, int]] = []
@@ -717,6 +797,7 @@ def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
                             target_is_dir=target_is_dir,
                             line_no=line_no,
                             raw_target=raw_target,
+                            profile=config.profile,
                             findings=findings,
                         )
                         if (
@@ -763,7 +844,7 @@ def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
                             )
 
             graph[rel] = edges
-            _check_doc_hygiene(rel, non_fenced, findings)
+            _check_doc_hygiene(rel, non_fenced, config.profile, findings)
 
         if config.dag.enforce:
             findings.extend(_detect_cycles(graph))

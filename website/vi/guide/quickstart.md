@@ -1,6 +1,6 @@
 # Bắt đầu nhanh
 
-Gắn Vibe v2 (`0.2.0`) vào bất kỳ Git repository nào chỉ trong vài phút mà không thêm dependency vào dự án.
+Gắn Vibe (`0.3.0`) vào bất kỳ Git repository nào chỉ trong vài phút mà không thêm runtime dependency vào dự án.
 
 ## Yêu cầu
 
@@ -22,11 +22,20 @@ Tên package phân phối là `vibe-harness`, lệnh CLI là `vibe`. Runtime dep
 
 ## 2. Khởi tạo trong repository
 
-Chạy bên trong Git repository mục tiêu:
+Chọn hồ sơ miền (`prod` hoặc `lab`), chế độ kiểm soát (`cruise`, `guided`, hoặc `strict`) và người rà soát (`human`, `agent`, hoặc `both`):
 
 ```powershell
-# Mặc định: README.md, khối quản lý AGENTS.md, vibe/ và .githooks/pre-commit
+# Mặc định: hồ sơ prod, chế độ guided (2-Gate), reviewer both
 vibe init
+
+# Repository nghiên cứu hoặc R&D ứng dụng
+vibe init --profile lab --mode guided --reviewer both
+
+# Ưu tiên kết quả nhanh (giữ safety floor và duyệt commit tay)
+vibe init --mode cruise --reviewer agent
+
+# Khóa quản trị nghiêm ngặt kèm mở rộng file được bảo vệ
+vibe init --mode strict --reviewer both
 
 # Chỉ cục bộ: chỉ tạo trong vibe/ và thêm vibe/ vào .git/info/exclude
 vibe init --local
@@ -40,45 +49,39 @@ vibe init --force
 
 Ở chế độ mặc định, `vibe init` chỉ cập nhật khối `<!-- vibe:start -->` / `<!-- vibe:end -->` trong `AGENTS.md` và cấu hình `git config core.hooksPath .githooks` nếu chưa có hook xung đột. Dùng `--local` khi muốn giữ 0 thay đổi file tracked trong repo dùng chung.
 
-## 3. Cấu trúc thư mục `vibe/`
+## 3. Cấu trúc kết quả (`prod` vs `lab`)
+
+Cả hai hồ sơ dùng chung `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `vibe/{.gitignore,config.toml,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `vibe/tools/checks/` và `vibe/tmp/{logs,cache}/`.
 
 ```text
-.
-|-- README.md                       # Điểm vào cho người (bỏ qua khi dùng --local)
-|-- AGENTS.md                       # Router tĩnh cho agent (bỏ qua khi dùng --local)
-|-- .githooks/pre-commit            # Chạy vibe check --fast (bỏ qua ở chế độ local)
-`-- vibe/
-    |-- .gitignore                  # Bỏ qua tmp/
-    |-- config.toml                 # Cấu hình version = 2
-    |-- RULES.md                    # Luật cứng được bảo vệ
-    |-- PROCESS.md                  # Quy trình làm việc và các cổng
-    |-- TERMS.md                    # Từ vựng chung (tài liệu lá)
-    |-- docs/
-    |   |-- stds/                   # Playbook mở khi cần (tài liệu lá)
-    |   |-- specs/
-    |   |   |-- releases/           # Danh mục phạm vi release
-    |   |   `-- features/           # Hợp đồng tính năng chuẩn tắc
-    |   |-- adrs/                   # Quyết định kiến trúc chỉ ghi nối
-    |   `-- rfcs/
-    |       |-- open/               # Đề xuất đang cách ly
-    |       |-- promoted/           # RFC đã duyệt (tài liệu lá)
-    |       `-- rejected/           # RFC bị từ chối (tài liệu lá)
-    |-- works/
-    |   |-- build/                  # plan.md + runs/*.md chỉ ghi nối
-    |   `-- debug/                  # issue.md + notes/*.md chỉ ghi nối
-    |-- tools/
-    |   `-- checks/                 # Script *.py kiểm tra riêng của repo
-    `-- tmp/
-        |-- logs/                   # Chỉ *.log do CLI sở hữu
-        `-- cache/                  # Chỉ *.json do CLI sở hữu
+prod (mặc định):                    lab (nghiên cứu & R&D):
+vibe/                               vibe/
+|-- docs/                           |-- docs/
+|   |-- specs/                      |   |-- design/
+|   |   |-- releases/               |   `-- lit/
+|   |   `-- features/               |       |-- surveys/
+|   |-- stds/ adrs/ rfcs/           |       `-- papers/    # ghi chú lá
+`-- works/                          |   |-- stds/ adrs/ rfcs/
+    |-- build/                      |-- refs/
+    `-- debug/                      |   |-- sources.bib    # nguồn tracked
+                                    |   `-- pdfs/          # gitignore
+                                    `-- works/
+                                        |-- survey/        # topic.md + notes/
+                                        |-- lab/           # plan.md + runs/
+                                        `-- deliver/       # plan.md + runs/
 ```
 
-## 4. Cấu hình `[commands]` trong `vibe/config.toml`
+Với repo `lab` bên ngoài `vibe/`, Vibe khuyến nghị tách riêng `src/<pkg>/` (core có test), `labs/` (sandbox một chiều `labs/ -> src/`), `configs/`, `data/{raw,processed}/` (`raw/` chỉ đọc kèm `data/manifest.json`), `artifacts/` (gitignore output) và tùy chọn `paper/`.
 
-Khai báo công cụ gốc của repo dưới `[commands]` với `timeout` tùy chọn tính bằng giây (mặc định `300`):
+## 4. Cấu hình `vibe/config.toml`
+
+Khai báo `profile`, `mode`, `reviewer`, `[works]` tùy chọn và công cụ gốc dưới `[commands]` (`timeout` mặc định `300` giây):
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [commands]
 fast = [
@@ -90,12 +93,12 @@ full = [
 ]
 ```
 
-Vibe chạy mọi lệnh với `shell=False` và ánh xạ exit `0` là pass, exit `1` là fail, timeout hoặc exit khác là error. Xem mẫu copy-paste cho Python, TypeScript, Go và Rust tại [Ngôn ngữ & Custom Checks](../recipes/index.md).
+Vibe chạy mọi lệnh với `shell=False` và ánh xạ exit `0` là pass, exit `1` là fail, timeout hoặc exit khác là error. Xem mẫu copy-paste cho Python, TypeScript, Go, Rust và `lab` tại [Ngôn ngữ & Custom Checks](../recipes/index.md).
 
 ## 5. Xem trạng thái và chạy kiểm tra
 
 ```powershell
-# Kiểm tra config, core docs, hooks, tmp-guard, trạng thái works và git
+# Kiểm tra profile/mode/reviewer, core docs, hooks, tmp-guard, works và git
 vibe status
 
 # Kèm symbol map tất định gọn nhẹ (nonce-fenced, ngân sách mặc định 2048 byte)
@@ -112,6 +115,6 @@ Thêm `--json` để xuất một đối tượng JSON ASCII duy nhất trong CI
 
 ## Bước tiếp theo
 
-- Tìm hiểu DAG Markdown và tự chủ 2 cổng tại [Khái niệm cốt lõi](./concepts.md).
+- Tìm hiểu mô hình 2 trục, sơ đồ DAG và kết quả `lab` tại [Khái niệm cốt lõi](./concepts.md).
 - Tra cứu từng lệnh và cờ tại [Tham chiếu CLI](../reference/cli.md).
 - Đọc toàn bộ schema `vibe/config.toml` và 5 core check tại [Cấu hình & Checks](../reference/gates.md).

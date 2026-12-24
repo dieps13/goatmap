@@ -1,13 +1,49 @@
 # Core Concepts
 
-Vibe v2 (`0.2.0`) pairs a structured **Markdown Context OS** under `vibe/` with a minimal **3-command enforcer CLI** (`init`, `status`, `check`).
+Vibe (`0.3.0`) pairs a **2-Axis Composable Markdown Context OS** under `vibe/` with a minimal **3-command enforcer CLI** (`init`, `status`, `check`).
 
 ## Design Principles
 
 - **Zero runtime dependencies:** Core uses Python `>= 3.11` standard library only.
 - **Minimal CLI surface:** Exactly 3 commands: `init`, `status`, and `check`.
-- **Language-agnostic verification:** Declare native project tools under `[commands]` in `vibe/config.toml`; Vibe ships no language plugins.
+- **Two orthogonal axes:** Pick domain structure (`profile`) independently from oversight level (`mode` and `reviewer`).
 - **Strict exit codes:** `0` pass, `1` blocking violation, `2` tool, config, safety, or invocation error.
+
+## The 2-Axis Composable Model
+
+### Axis 1: Domain Profiles (`prod` vs `lab`)
+
+- **`prod` (default):** Software delivery with `vibe/docs/specs/{releases,features}/` and `vibe/works/{build,debug}/`.
+- **`lab`:** Academic research and applied R&D with:
+  - `vibe/docs/design/` for experiment and system designs.
+  - `vibe/docs/lit/surveys/` for synthesis matrices comparing papers.
+  - `vibe/docs/lit/papers/` for atomic leaf notes (`<citekey>.md`, zero outbound links, `<= 80` lines recommended).
+  - `vibe/refs/sources.bib` (tracked single-source BibTeX registry) and `vibe/refs/pdfs/<citekey>.pdf` (gitignored full-text PDFs).
+  - `vibe/works/{survey,lab,deliver}/` for literature screening, hypothesis experiments, and outputs.
+
+Recommended external `lab` layout (non-invasive, no ML framework forced):
+
+- `src/<pkg>/`: clean reusable core protected by fast smoke tests in `tests/`.
+- `labs/`: disposable experiment sandboxes; one-way `labs/ -> src/` (`src/` never imports `labs/`).
+- `configs/`: experiment configs with no hardcoded parameters.
+- `data/{raw,processed}/`: immutable read-only `raw/` (heavy data gitignored plus tracked `data/manifest.json` checksums).
+- `artifacts/`: gitignored model weights and generated outputs.
+- `paper/` (optional): manuscript, figures, and tables for academic repos.
+
+When a `lab` repo matures into stable shipping software, switch `profile = "prod"` in `vibe/config.toml` because `RULES.md`, `adrs/`, `rfcs/`, and `stds/` share the same backbone.
+
+### Axis 2: Control Policy (`mode` + `reviewer`)
+
+| Setting | Value | Behavior |
+| :--- | :--- | :--- |
+| `mode` | `cruise` | Zero mid-flight approval gates. Keeps the non-negotiable safety floor (`safety`, `tmp-guard`, no destructive git ops, no faked green results) and defaults to human-approved commits (no auto-commit). |
+| `mode` | `guided` (default) | 2-Gate Batch Autonomy: Gate 1 upfront batch alignment, autonomous parallel waves through green checks, Gate 2 final review and commit approval. |
+| `mode` | `strict` | Tight governance locks, expanded `[protected].files` (including `vibe/PROCESS.md` and approved specs/design), and explicit verification evidence before closeout. |
+| `reviewer` | `human` | Human reviews outputs directly. |
+| `reviewer` | `agent` (default in `cruise`) | Independent fresh-context verifier agent inspects contract, diff, callers, and fresh tool output before handoff. |
+| `reviewer` | `both` (default in `guided`/`strict`) | Verifier agent runs technical/safety review first; human approves direction, product fit, or research conclusions. |
+
+`vibe init` composes `vibe/RULES.md` and `vibe/PROCESS.md` from reusable `mode_*` and `reviewer_*` policy snippets instead of maintaining a duplicated 3x3 matrix.
 
 ## The 5 Core Markdown Files
 
@@ -17,102 +53,58 @@ Keep these entry files concise so agents stay grounded inside fixed line and byt
 | :--- | :---: | :--- |
 | `README.md` | Unbounded | Human entry point: project overview, setup, run, and link to `AGENTS.md` |
 | `AGENTS.md` | `80` lines / `20000` bytes | Static agent router wrapped in `<!-- vibe:start -->` / `<!-- vibe:end -->` |
-| `vibe/RULES.md` | `100` lines / `20000` bytes | Protected always-on hard laws and invariants |
-| `vibe/PROCESS.md` | `120` lines / `20000` bytes | Human-agent lifecycle, batch gates, and quality loops |
+| `vibe/RULES.md` | `100` lines / `20000` bytes | Protected always-on hard laws and composed policy invariants |
+| `vibe/PROCESS.md` | `120` lines / `20000` bytes | Human-agent lifecycle, mode gates, and reviewer contract |
 | `vibe/TERMS.md` | `100` lines / `20000` bytes | Shared vocabulary (zero-link leaf document) |
 
 Never write active task state into `AGENTS.md`. State is derived from `vibe/works/` and git.
 
-## Documentation Folders (`vibe/docs/`)
+## Profile-Driven One-Way Markdown DAG
 
-- `vibe/docs/stds/`: On-demand topic playbooks (commit, decisions, swarm, testing). Zero-link leaf docs.
-- `vibe/docs/specs/`: Normative contracts under `releases/` (milestone scope) and `features/` (behavior requiring `## Acceptance Criteria`).
-- `vibe/docs/adrs/`: Append-only architecture decision records (`YYYY-MM-DD-<slug>.md`, requiring `## Decision`).
-- `vibe/docs/rfcs/{open,promoted,rejected}/`: Non-normative proposals where folder location is status. Files must never contain `- **Status:**`.
+`markdown-dag` parses relative `.md` links (ignoring fenced code blocks, HTML comments, and inline code) and enforces a one-way graph with deterministic 3-color DFS cycle detection (`0` cycles allowed).
 
-## 5-Layer One-Way Markdown DAG
+Shared rules across both profiles:
 
-The `markdown-dag` check parses relative `.md` links (ignoring fenced code blocks, HTML comments, and inline code) and enforces a one-way dependency graph with deterministic 3-color DFS cycle detection (`0` cycles allowed).
+- `README` -> `AGENTS`, `OTHER`
+- `AGENTS` -> `PROCESS`, `RULES`, `TERMS`
+- `PROCESS` -> `RULES`, `TERMS`, `STDS`; `RULES` -> `TERMS`, `STDS`
+- Leaves (`TERMS`, `STDS`, `RFC_PROMOTED`, `RFC_REJECTED`) -> zero outbound links
+- `RFC_OPEN` -> `RFC_OPEN` only (quarantined; zero inbound links from outside)
+- `OTHER` -> `OTHER`, `README`, `AGENTS`
+- Zero inbound links into `vibe/works/` and zero cross-work-item links
 
-```text
-Layer 0 (Entry):      README.md -> AGENTS.md | OTHER
-Layer 1 (Governance): AGENTS.md -> RULES.md | PROCESS.md | TERMS.md
-                      PROCESS.md -> RULES.md | TERMS.md | stds/
-                      RULES.md -> TERMS.md | stds/
-Layer 2 (Contracts):  specs/releases/ -> specs/features/ | adrs/
-                      specs/features/ -> specs/features/ | adrs/ | stds/
-Layer 3 (Decisions):  adrs/ -> adrs/ (older or same-day acyclic) | rfcs/promoted/
-Layer 4 (Leaves):     TERMS.md, stds/, rfcs/promoted/, rfcs/rejected/ -> (no outbound links)
+| Profile | Source Category | Allowed Targets |
+| :--- | :--- | :--- |
+| `prod` | `SPEC_RELEASE` (`vibe/docs/specs/releases/`) | `SPEC_FEATURE`, `ADR` |
+| `prod` | `SPEC_FEATURE` (`vibe/docs/specs/features/`) | `SPEC_FEATURE`, `ADR`, `STDS` |
+| `prod` | `ADR` (`vibe/docs/adrs/`) | `ADR` (older or same-day acyclic), `RFC_PROMOTED` |
+| `prod` | `WORKS` (`vibe/works/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS`, same work item |
+| `lab` | `WORKS` (`vibe/works/`) | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`, same work item |
+| `lab` | `DESIGN` (`vibe/docs/design/`) | `DESIGN`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` |
+| `lab` | `ADR` (`vibe/docs/adrs/`) | `ADR` (older or same-day acyclic), `LIT_SURVEY`, `LIT_PAPER`, `RFC_PROMOTED` |
+| `lab` | `LIT_SURVEY` (`vibe/docs/lit/surveys/`) | `LIT_SURVEY`, `LIT_PAPER` |
+| `lab` | `LIT_PAPER` (`vibe/docs/lit/papers/`) | None (leaf; cite whitepapers via backtick citekeys) |
 
-Quarantined / Sidecar:
-  rfcs/open/ -> rfcs/open/ only (no inbound links from outside)
-  works/     -> specs/releases/ | specs/features/ | adrs/ | stds/ | same work item only
-                (no inbound links from outside vibe/works/; no cross-work-item links)
-  OTHER      -> OTHER | README.md | AGENTS.md (e.g., website/ docs)
-```
+In `lab` mode, `vibe/refs/pdfs/` is excluded from `markdown-dag` scanning, and direct relative Markdown links into `vibe/refs/pdfs/` fail with `dag-refs-pdf-link`. Cite papers in backticks matching `vibe/refs/sources.bib`.
 
-| Source Category | Allowed Targets |
-| :--- | :--- |
-| `README` (`README.md`) | `AGENTS`, `OTHER` |
-| `AGENTS` (`AGENTS.md`) | `PROCESS`, `RULES`, `TERMS` |
-| `PROCESS` (`vibe/PROCESS.md`) | `RULES`, `TERMS`, `STDS` |
-| `RULES` (`vibe/RULES.md`) | `TERMS`, `STDS` |
-| `TERMS` (`vibe/TERMS.md`) | None (leaf) |
-| `STDS` (`vibe/docs/stds/`) | None (leaf) |
-| `SPEC_RELEASE` (`vibe/docs/specs/releases/`) | `SPEC_FEATURE`, `ADR` |
-| `SPEC_FEATURE` (`vibe/docs/specs/`) | `SPEC_FEATURE`, `ADR`, `STDS` |
-| `ADR` (`vibe/docs/adrs/`) | `ADR` (older or same-day acyclic), `RFC_PROMOTED` |
-| `RFC_PROMOTED` (`vibe/docs/rfcs/promoted/`) | None (leaf) |
-| `RFC_REJECTED` (`vibe/docs/rfcs/rejected/`) | None (leaf) |
-| `RFC_OPEN` (`vibe/docs/rfcs/open/`) | `RFC_OPEN` only (quarantined) |
-| `WORKS` (`vibe/works/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS`, same work item |
-| `OTHER` (external docs such as `website/`) | `OTHER`, `README`, `AGENTS` |
+## Generic Work Engines & `lab` Outcomes
 
-Additional DAG invariants:
+`vibe/works/` replaces hand-edited status boards with append-only tracks configured under `[works]` (`plan_tracks`, `log_tracks`, `lab_tracks`):
 
-- **Zero inbound links to `vibe/works/`:** Governance docs, specs, ADRs, and external docs must use inline backticks when referencing `vibe/works/`.
-- **Quarantined `rfcs/open/`:** Nothing outside `rfcs/open/` may link into it, and open RFCs may not link to canonical docs.
-- **Same-day acyclic ADRs:** ADRs may reference older ADRs or same-day ADRs as long as the link graph stays acyclic under DFS cycle detection.
-- **Templates skipped:** Files whose basename starts with `_` (such as `_template.md`) bypass link and DAG validation.
-- **Relative links only:** Use relative `.md` links for intra-repo references so links validate locally and on GitHub.
+- **Plan-driven tracks (`build`, `deliver`):** `plan.md` + append-only `runs/*.md` (`Plan-SHA`, `Result` in `pass`/`fail`/`partial`, `Actor`, optional `Commit`).
+- **Lab track (`lab`):** `plan.md` + append-only `runs/*.md` (`Result` in `confirmed`, `disproved`, `inconclusive`). Both `confirmed` and `disproved` close as `DONE` with recorded evidence/commit so verified dead ends are never repeated; `inconclusive` stays active.
+- **Log-driven tracks (`debug`, `survey`):**
+  - `debug`: `issue.md` + append-only `notes/*.md` (`Type` in `repro`, `hypothesis`, `fix`, `verified`, `wontfix`).
+  - `survey`: `topic.md` + append-only `notes/*.md` (`Type` in `search`, `screen`, `extract`, `complete`).
 
-## Derived Status & Append-Only `vibe/works/`
-
-Shared progress files cause merge conflicts when multiple developers or agents work in parallel. Vibe replaces editable status boards with append-only directories under `vibe/works/`:
-
-- **Build track** (`vibe/works/build/<YYYY-MM-DD>-<slug>/`): contains `plan.md` plus append-only `runs/*.md` summaries referencing `Plan-SHA`, `Result` (`pass`, `fail`, `partial`), `Actor`, and optional `Commit`.
-- **Debug track** (`vibe/works/debug/<YYYY-MM-DD>-<slug>/`): contains `issue.md` plus append-only `notes/*.md` entries with `Type` (`repro`, `hypothesis`, `fix`, `verified`, `wontfix`), `Actor`, and optional `Commit`.
-
-Never write a `Status:` header inside `plan.md` or `issue.md`. `vibe status` derives states directly from files and git history:
-
-- **Build states:** `READY`, `BLOCKED` (waiting on `Depends-On`), `IN_PROGRESS`, `STALE` (`Plan-SHA` mismatch), `DONE` (`Result: pass` with commit present in git), `ERROR`.
-- **Debug states:** `OPEN`, `INVESTIGATING`, `DONE` (`wontfix` or `verified`), `ERROR`.
-
-By default, `vibe status` hides `DONE` items; pass `vibe status --all` to display completed work.
-
-## 2-Gate Batch Autonomy
-
-Instead of pausing before every tiny slice, Vibe v2 supports high-throughput batch execution with two explicit human checkpoints:
-
-```text
-[Gate 1: Batch Alignment] -> Autonomous Parallel Waves -> [Gate 2: Final Review & Commit]
-```
-
-1. **Gate 1 (Upfront Batch Alignment):** Human approves the batch scope, target specs/ADRs, file ownership boundaries (`Owns:` per worker), and verification commands once up front.
-2. **Autonomous Parallel Waves:** Independent workers execute concurrently in disjoint paths or worktrees, append run/note files under `vibe/works/`, and pass `vibe check --fast` and `vibe check` independently.
-3. **Gate 2 (Final Review & Commit Approval):** Agents present consolidated diffs, fresh check outputs with exit codes, skipped items, and remaining risks. Humans approve before any commit or push.
+Never write a `Status:` header inside `plan.md`, `issue.md`, or `topic.md`. `vibe status` derives states (`READY`, `BLOCKED`, `IN_PROGRESS`, `STALE`, `OPEN`, `INVESTIGATING`, `DONE`, `ERROR`) and hides `DONE` items unless `--all` is passed.
 
 ## Whitelisted `vibe/tmp/` Safety
 
-`vibe/tmp/` is gitignored and strictly CLI-owned. The `tmp-guard` check enforces an exact whitelist:
-
-- `vibe/tmp/logs/*.log`
-- `vibe/tmp/cache/*.json`
-
-Any other directory, unexpected file extension, root-level file, or hardlink inside `vibe/tmp/` triggers a `tmp-foreign-file` failure (exit `1`) so human notes or important artifacts are never silently deleted. During `vibe check`, expired whitelisted files older than `[tmp].ttl_days` (default `7`; set `0` to disable pruning) are safely removed. `vibe status` inspects `vibe/tmp/` read-only without pruning.
+`vibe/tmp/` is gitignored and strictly CLI-owned. `tmp-guard` enforces the exact whitelist `vibe/tmp/logs/*.log` and `vibe/tmp/cache/*.json`. Foreign files, unexpected directories, or hardlinks trigger `tmp-foreign-file` (exit `1`). During `vibe check`, expired entries older than `[tmp].ttl_days` (default `7`; `0` disables pruning) are removed safely. `vibe status` never prunes.
 
 ## Next Steps
 
 - Look up every command and flag in the [CLI Reference](../reference/cli.md).
 - Inspect the `vibe/config.toml` schema and 5 core checks in [Config & Checks](../reference/gates.md).
-- Copy tool configurations from [Languages & Custom Checks](../recipes/index.md).
+- Copy tool and `lab` configurations from [Languages & Custom Checks](../recipes/index.md).

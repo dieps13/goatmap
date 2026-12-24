@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: Vibe
-  text: Markdown Context OS + 3-Command Enforcer
-  tagline: Govern AI coding agents with structured Markdown under vibe/ and deterministic checks via init, status, and check. Zero runtime dependencies.
+  text: Composable Context OS + 3-Command Enforcer
+  tagline: Govern AI coding and research agents with prod/lab profiles, cruise/guided/strict modes, pluggable reviewers, and deterministic checks via init, status, and check. Zero runtime dependencies.
   image:
     src: /logo.svg
     alt: Vibe Logo
@@ -22,21 +22,21 @@ hero:
 features:
   - icon:
       src: /icons/context.svg
-      alt: Markdown Context OS
-    title: Markdown Context OS in vibe/
-    details: Keep static rules, process, terms, standards, specs, ADRs, and RFCs in one budgeted layout with managed AGENTS.md fences.
-    link: /guide/concepts
-  - icon:
-      src: /icons/converge.svg
-      alt: 5-Layer One-Way Markdown DAG
-    title: 5-Layer One-Way Markdown DAG
-    details: Enforce allowed edges, leaf docs, quarantined rfcs/open/, zero inbound links into vibe/works/, DFS cycle detection, and same-day acyclic ADRs.
+      alt: Two Domain Profiles
+    title: prod & lab Profiles
+    details: Use prod for shipping software (specs, build, debug) or lab for research and R&D (design, lit surveys/papers, sources.bib, gitignored pdfs, survey/lab/deliver).
     link: /guide/concepts
   - icon:
       src: /icons/swarm.svg
-      alt: Append-Only vibe/works/
-    title: Append-Only 0-Conflict vibe/works/
-    details: Track build plans and debug issues with append-only runs and notes so parallel devs and agents derive status with zero merge conflicts.
+      alt: Orthogonal Mode and Reviewer Axes
+    title: Orthogonal mode & reviewer Axes
+    details: Tune oversight with cruise, guided, or strict modes and human, agent, or both reviewers on any profile without rewriting governance docs.
+    link: /guide/concepts
+  - icon:
+      src: /icons/converge.svg
+      alt: Profile-Driven Markdown DAG
+    title: Profile-Driven One-Way Markdown DAG
+    details: Enforce allowed links, leaf docs, quarantined rfcs/open/, zero inbound links into vibe/works/, DFS cycle detection, and lab PDF link bans.
     link: /guide/concepts
   - icon:
       src: /icons/memory.svg
@@ -52,9 +52,9 @@ features:
     link: /reference/cli
   - icon:
       src: /icons/zero-deps.svg
-      alt: Zero Dependencies and 2-Gate Autonomy
-    title: Zero Dependencies & 2-Gate Batch Autonomy
-    details: Pure Python >= 3.11 stdlib-only core paired with Gate 1 upfront batch alignment, autonomous parallel waves, and Gate 2 final review.
+      alt: Zero Dependencies and Config-Driven Tracks
+    title: Zero Dependencies & Verified Lab Outcomes
+    details: Pure Python >= 3.11 stdlib-only core with append-only work tracks and lab outcomes (confirmed, disproved, inconclusive) that preserve dead ends.
     link: /recipes/
 ---
 
@@ -62,8 +62,8 @@ features:
 
 <div class="vibe-metrics">
   <div class="vibe-metric">
-    <strong>0</strong>
-    <span>Runtime dependencies</span>
+    <strong>2 x 3</strong>
+    <span>Profiles &amp; control modes</span>
   </div>
   <div class="vibe-metric">
     <strong>3</strong>
@@ -89,8 +89,8 @@ features:
   </div>
   <div class="vibe-card">
     <span class="vibe-step-badge">STEP 02</span>
-    <h3>Scaffold vibe/</h3>
-    <p>Run <code>vibe init</code> for full setup or <code>vibe init --local</code> to stay inside <code>vibe/</code> only.</p>
+    <h3>Pick Profile &amp; Mode</h3>
+    <p>Run <code>vibe init</code> for <code>prod</code>/<code>guided</code> or <code>vibe init --profile lab --mode guided</code> for research and R&amp;D.</p>
   </div>
   <div class="vibe-card">
     <span class="vibe-step-badge">STEP 03</span>
@@ -104,9 +104,10 @@ features:
 git clone https://github.com/dieps13/vibe.git
 python -m pip install -e ./vibe
 
-# 2. Initialize inside a target Git repository
+# 2. Initialize inside a target Git repository (prod default, or lab research)
 cd path/to/your-repo
 vibe init
+vibe init --profile lab --mode guided --reviewer both
 
 # 3. Inspect state and enforce checks
 vibe status
@@ -115,38 +116,33 @@ vibe check --fast
 vibe check
 ```
 
-## Harness Flow
+## 2-Axis Composable Model
 
 ```text
-Session Start:
-  README.md -> AGENTS.md (static router, <= 80 lines)
-            -> vibe/RULES.md (hard laws, <= 100 lines)
-            -> vibe/PROCESS.md (2-gate workflow, <= 120 lines)
-            -> vibe/TERMS.md (vocabulary leaf, <= 100 lines)
-            -> vibe/docs/{stds,specs,adrs}/ (on demand)
-            -x vibe/docs/rfcs/open/, vibe/works/, vibe/tmp/ (do not preload)
+Axis 1 - Domain Profile (what layout & DAG you use):
+  prod (default) : specs/{releases,features}, works/{build,debug}
+  lab            : design/, lit/{surveys,papers}/, refs/{sources.bib,pdfs/},
+                   works/{survey,lab,deliver}
 
-2-Gate Batch Loop:
-  Gate 1 (Batch Alignment) -> Autonomous Parallel Waves (vibe/works/ append-only)
-                           -> vibe check --fast (.githooks/pre-commit)
-                           -> vibe check (5 core checks + [commands])
-                           -> Gate 2 (Final Review & Commit Approval)
+Axis 2 - Control Policy (how tightly agents are overseen):
+  mode     : cruise (safety floor, human-approved commit) | guided (2-Gate) | strict (expanded locks)
+  reviewer : human | agent (fresh-context verifier) | both (agent first, human approves)
 ```
 
 ## Without Vibe vs With Vibe
 
 | Concern | Without Vibe | With Vibe |
 | :--- | :--- | :--- |
-| Agent context | Giant stale prompt files that drift and overflow | Budgeted `AGENTS.md` fence and `vibe/` Markdown Context OS |
-| Doc architecture | Tangled links, cycles, and unreviewed RFCs treated as truth | 5-layer one-way Markdown DAG with quarantined `rfcs/open/` |
-| Parallel progress | Hand-edited status files causing merge conflicts | Append-only `vibe/works/` with derived state in `vibe status` |
-| Temp scratch space | Important notes lost in ad-hoc ignored folders | Whitelisted `vibe/tmp/` (`logs/*.log`, `cache/*.json`) with TTL guard |
+| Agent context | Giant stale prompt files that drift and overflow | Budgeted `AGENTS.md` fence and composable `vibe/` Markdown Context OS |
+| Project archetypes | Same delivery layout forced onto research and R&D | Crisp `prod` vs `lab` profiles with `sources.bib` and gitignored PDFs |
+| Oversight flexibility | One fixed workflow rewritten manually per repo | Orthogonal `mode` and `reviewer` flags rendered from reusable snippets |
+| Parallel progress | Hand-edited status files causing merge conflicts | Append-only `vibe/works/` with derived state and `lab` outcomes |
 | Verification | Ad-hoc scripts or silently skipped checks | 3-command CLI and 5 core checks with strict `0` / `1` / `2` exit codes |
 
 ## Next Steps
 
-- Follow the [Quickstart](./guide/quickstart.md) to install Vibe and configure `vibe/config.toml`.
-- Read [Core Concepts](./guide/concepts.md) for the 5-layer DAG, append-only `vibe/works/`, and 2-gate batch autonomy.
+- Follow the [Quickstart](./guide/quickstart.md) to install Vibe and pick your profile and mode.
+- Read [Core Concepts](./guide/concepts.md) for the 2-axis model, `prod`/`lab` DAG maps, and append-only `vibe/works/`.
 - Check the [CLI Reference](./reference/cli.md), [Config & Checks](./reference/gates.md), and [Language & Custom Check Recipes](./recipes/index.md).
 
 </div>

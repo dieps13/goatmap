@@ -1,0 +1,57 @@
+# Feature Spec: Profiles and Control Modes
+
+- **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md)
+- **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
+
+## Contract
+
+Vibe `0.3.0` configures two orthogonal axes in `vibe/config.toml` (`version = 2`):
+
+```toml
+version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
+```
+
+### Domain Profiles (`profile`)
+
+Allowed values: `"prod"` (default), `"lab"`.
+
+- **`prod`:** Software delivery layout with `vibe/docs/specs/{releases,features/core}/` and `vibe/works/{build,debug}/`.
+- **`lab`:** Academic research and applied R&D layout with:
+  - `vibe/docs/design/` for experiment/system designs.
+  - `vibe/docs/lit/surveys/` for synthesis matrices comparing papers.
+  - `vibe/docs/lit/papers/` for atomic leaf paper notes (`<citekey>.md`, zero outbound links, `<= 80` lines recommended).
+  - `vibe/refs/sources.bib` (tracked single-source BibTeX registry) and `vibe/refs/pdfs/` (gitignored full-text PDFs named `<citekey>.pdf`).
+  - `vibe/works/{survey,lab,deliver}/` for log-driven surveys, hypothesis-driven experiments, and deliverables (overridable via `[works]`).
+- **Recommended external `lab` layout (non-invasive):** Keep `src/<pkg>/` (reusable core with smoke tests), `labs/` (disposable sandboxes, one-way `labs/ -> src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/`, tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
+- **Transition:** Both profiles share `README.md`, `AGENTS.md`, `vibe/{config.toml,.gitignore,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds,adrs,rfcs}/`, `vibe/tools/checks/`, and `vibe/tmp/`. A mature `lab` repo transitions to `prod` by updating `profile = "prod"` in `vibe/config.toml`.
+
+### Control Modes (`mode`)
+
+Allowed values: `"cruise"`, `"guided"` (default), `"strict"`.
+
+- **`cruise`:** Zero mid-flight approval gates; agent chooses design, builds, verifies, and reports gaps. Keeps the non-negotiable safety floor (`safety`, `tmp-guard`, no destructive git commands, no faked green results) and defaults to human-approved commits (no automatic `git commit`).
+- **`guided`:** 2-Gate Batch Autonomy (Gate 1 batch alignment -> autonomous parallel waves -> Gate 2 review and commit approval).
+- **`strict`:** Tight governance locks, expanded `[protected].files` (including `vibe/PROCESS.md` and approved specs/design), and explicit verification evidence required before closeout.
+
+### Reviewers (`reviewer`)
+
+Allowed values: `"human"`, `"agent"`, `"both"`. Default is `"both"` for `guided`/`strict` and `"agent"` for `cruise`.
+
+- **`human`:** Human reviews outputs directly.
+- **`agent`:** Independent fresh-context verifier agent reviews contract compliance, diff, callers, and fresh tool output before handoff.
+- **`both`:** Verifier agent runs technical/safety review first; human approves direction, product fit, or research conclusions.
+
+### Composable Policy Snippets
+
+`RULES.md` and `PROCESS.md` are composed from reusable `mode_*` and `reviewer_*` snippets rather than a duplicated 3x3 template matrix, staying within `[budgets]` line and byte caps.
+
+## Acceptance Criteria
+
+- `vibe/config.toml` validates `profile` (`prod`/`lab`), `mode` (`cruise`/`guided`/`strict`), and `reviewer` (`human`/`agent`/`both`); invalid values exit `2`.
+- Default values (`profile = "prod"`, `mode = "guided"`, `reviewer = "both"`; `"agent"` when `mode = "cruise"` and `reviewer` omitted) apply cleanly on init and config load.
+- `lab` profile keeps `vibe/refs/pdfs/` gitignored and treats `vibe/refs/sources.bib` as the sole citation registry.
+- `cruise` mode retains `safety`, `tmp-guard`, non-destructive git rules, and human-approved commit default.
+- Composed `RULES.md` and `PROCESS.md` satisfy `[budgets]` across all `profile` x `mode` x `reviewer` combinations.

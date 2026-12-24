@@ -1,10 +1,11 @@
 """Configuration (vibe/config.toml) loading and strict schema validation."""
 
 import math
+import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypeGuard, cast
+from typing import Literal, TypeGuard, cast
 
 from vibe.core.fs import ensure_within_root, read_text_utf8
 from vibe.core.models import (
@@ -22,6 +23,15 @@ CORE_CHECK_IDS: tuple[str, ...] = (
     "protected-files",
     "tools-checks",
 )
+ProfileName = Literal["prod", "lab"]
+ControlMode = Literal["cruise", "guided", "strict"]
+ReviewerKind = Literal["human", "agent", "both"]
+
+_VALID_PROFILES: frozenset[str] = frozenset({"prod", "lab"})
+_VALID_MODES: frozenset[str] = frozenset({"cruise", "guided", "strict"})
+_VALID_REVIEWERS: frozenset[str] = frozenset({"human", "agent", "both"})
+_TRACK_NAME_RE = re.compile(r"^[a-z0-9_-]+$")
+
 DEFAULT_PROTECTED_FILES: tuple[str, ...] = (
     CONFIG_REL_PATH,
     "vibe/RULES.md",
@@ -29,6 +39,42 @@ DEFAULT_PROTECTED_FILES: tuple[str, ...] = (
 )
 DEFAULT_COMMAND_TIMEOUT: float = 300.0
 DEFAULT_TMP_TTL_DAYS: int = 7
+
+
+@dataclass(frozen=True, slots=True)
+class WorksConfig:
+    """Configured plan-driven, log-driven, and lab work tracks."""
+
+    plan_tracks: tuple[str, ...] = ("build",)
+    log_tracks: tuple[str, ...] = ("debug",)
+    lab_tracks: tuple[str, ...] = ()
+
+
+def default_works_for_profile(profile: ProfileName) -> WorksConfig:
+    """Return default vibe/works/ track layout for the given profile."""
+    if profile == "lab":
+        return WorksConfig(
+            plan_tracks=("lab", "deliver"),
+            log_tracks=("survey",),
+            lab_tracks=("lab",),
+        )
+    return WorksConfig(plan_tracks=("build",), log_tracks=("debug",), lab_tracks=())
+
+
+def default_protected_for_mode(mode: ControlMode) -> tuple[str, ...]:
+    """Return default protected file patterns for the given control mode."""
+    if mode == "cruise":
+        return (CONFIG_REL_PATH, ".githooks/*")
+    if mode == "strict":
+        return (CONFIG_REL_PATH, "vibe/RULES.md", "vibe/PROCESS.md", ".githooks/*")
+    return DEFAULT_PROTECTED_FILES
+
+
+def default_reviewer_for_mode(mode: ControlMode) -> ReviewerKind:
+    """Return default reviewer kind for the given control mode."""
+    if mode == "cruise":
+        return "agent"
+    return "both"
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +137,10 @@ class VibeConfig:
     tmp: TmpConfig
     commands: CommandsConfig
     source_path: str = CONFIG_REL_PATH
+    profile: ProfileName = "prod"
+    mode: ControlMode = "guided"
+    reviewer: ReviewerKind = "both"
+    works: WorksConfig = field(default_factory=WorksConfig)
 
 
 def _is_strict_int(value: object) -> TypeGuard[int]:
@@ -173,16 +223,98 @@ def _parse_dag_section(raw: object, *, fix: str) -> DagConfig:
     return DagConfig(enforce=enforce)
 
 
-def _parse_protected_section(raw: object, *, fix: str) -> ProtectedConfig:
+def _parse_protected_section(
+    raw: object, *, default_files: tuple[str, ...], fix: str
+) -> ProtectedConfig:
     if raw is None:
-        return ProtectedConfig()
+        return ProtectedConfig(files=default_files)
     table = _expect_str_dict(raw, context="[protected]", fix=fix)
     files = (
         _expect_non_empty_str_tuple(table["files"], context="protected.files", fix=fix)
         if "files" in table
-        else DEFAULT_PROTECTED_FILES
+        else default_files
     )
     return ProtectedConfig(files=files)
+
+
+def _parse_track_list(
+    raw: object, *, context: str, fix: str
+) -> tuple[str, ...]:
+    tracks = _expect_non_empty_str_tuple(raw, context=context, fix=fix)
+    seen: set[str] = set()
+    for name in tracks:
+        if _TRACK_NAME_RE.match(name) is None:
+            raise ConfigError(
+                f"Invalid track name '{name}' in {context}: must match ^[a-z0-9_-]+$.",
+                fix=fix,
+            )
+        if name in seen:
+            raise ConfigError(
+                f"Duplicate track name '{name}' in {context}.",
+                fix=fix,
+            )
+        seen.add(name)
+    return tracks
+
+
+def _parse_works_section(
+    raw: object, *, profile: ProfileName, fix: str
+) -> WorksConfig:
+    defaults = default_works_for_profile(profile)
+    if raw is None:
+        return defaults
+    table = _expect_str_dict(raw, context="[works]", fix=fix)
+    plan_tracks = (
+        _parse_track_list(table["plan_tracks"], context="works.plan_tracks", fix=fix)
+        if "plan_tracks" in table
+        else defaults.plan_tracks
+    )
+    log_tracks = (
+        _parse_track_list(table["log_tracks"], context="works.log_tracks", fix=fix)
+        if "log_tracks" in table
+        else defaults.log_tracks
+    )
+    lab_tracks = (
+        _parse_track_list(table["lab_tracks"], context="works.lab_tracks", fix=fix)
+        if "lab_tracks" in table
+        else tuple(name for name in defaults.lab_tracks if name in plan_tracks)
+    )
+    overlap = sorted(set(plan_tracks) & set(log_tracks))
+    if overlap:
+        raise ConfigError(
+            f"Tracks cannot be in both plan_tracks and log_tracks: {', '.join(overlap)}.",
+            fix=fix,
+        )
+    invalid_lab = sorted(set(lab_tracks) - set(plan_tracks))
+    if invalid_lab:
+        raise ConfigError(
+            f"lab_tracks must be a subset of plan_tracks: {', '.join(invalid_lab)}.",
+            fix=fix,
+        )
+    return WorksConfig(
+        plan_tracks=plan_tracks,
+        log_tracks=log_tracks,
+        lab_tracks=lab_tracks,
+    )
+
+
+def _parse_enum(
+    value: object,
+    *,
+    key: str,
+    allowed: frozenset[str],
+    default: str,
+    fix: str,
+) -> str:
+    if value is None:
+        return default
+    if not isinstance(value, str) or value not in allowed:
+        options = ", ".join(sorted(allowed))
+        raise ConfigError(
+            f"Invalid '{key}' in {CONFIG_REL_PATH}: expected one of {options}.",
+            fix=fix,
+        )
+    return value
 
 
 def _parse_tmp_section(raw: object, *, fix: str) -> TmpConfig:
@@ -316,12 +448,52 @@ def load_config(repo_root: Path) -> VibeConfig:
             fix=fix_config,
         )
 
+    profile = cast(
+        ProfileName,
+        _parse_enum(
+            root_table.get("profile"),
+            key="profile",
+            allowed=_VALID_PROFILES,
+            default="prod",
+            fix=fix_config,
+        ),
+    )
+    mode = cast(
+        ControlMode,
+        _parse_enum(
+            root_table.get("mode"),
+            key="mode",
+            allowed=_VALID_MODES,
+            default="guided",
+            fix=fix_config,
+        ),
+    )
+    reviewer = cast(
+        ReviewerKind,
+        _parse_enum(
+            root_table.get("reviewer"),
+            key="reviewer",
+            allowed=_VALID_REVIEWERS,
+            default=default_reviewer_for_mode(mode),
+            fix=fix_config,
+        ),
+    )
+    protected_defaults = default_protected_for_mode(mode)
+
     return VibeConfig(
         version=version,
         budgets=_parse_budgets_section(root_table.get("budgets"), fix=fix_config),
         dag=_parse_dag_section(root_table.get("dag"), fix=fix_config),
-        protected=_parse_protected_section(root_table.get("protected"), fix=fix_config),
+        protected=_parse_protected_section(
+            root_table.get("protected"),
+            default_files=protected_defaults,
+            fix=fix_config,
+        ),
         tmp=_parse_tmp_section(root_table.get("tmp"), fix=fix_config),
         commands=_parse_commands_section(root_table.get("commands"), fix=fix_config),
         source_path=CONFIG_REL_PATH,
+        profile=profile,
+        mode=mode,
+        reviewer=reviewer,
+        works=_parse_works_section(root_table.get("works"), profile=profile, fix=fix_config),
     )

@@ -1,11 +1,14 @@
 # Ngôn ngữ & Custom Checks
 
-Các cấu hình `[commands]` copy-paste cho `vibe/config.toml` (`version = 2`), kèm cách thêm check riêng của repository trong `vibe/tools/checks/*.py`. Vibe không kèm plugin ngôn ngữ và chạy trực tiếp mọi công cụ với `shell=False`.
+Các cấu hình `vibe/config.toml` (`version = 2`, Vibe `0.3.0`) copy-paste cho ngôn ngữ giao phần mềm và repo nghiên cứu `lab`, kèm cách thêm check riêng của repository trong `vibe/tools/checks/*.py`. Vibe không kèm plugin ngôn ngữ và chạy trực tiếp mọi công cụ với `shell=False`.
 
 ## Python
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [protected]
 files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "pyproject.toml"]
@@ -20,10 +23,40 @@ full = [
 ]
 ```
 
+## Nghiên cứu / Lab (`profile = "lab"`)
+
+```toml
+version = 2
+profile = "lab"
+mode = "guided"
+reviewer = "both"
+
+[protected]
+files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*"]
+
+[works]
+plan_tracks = ["lab", "deliver"]
+log_tracks = ["survey"]
+lab_tracks = ["lab"]
+
+[commands]
+fast = [
+  { id = "ruff", cmd = ["ruff", "check", "src", "labs", "tests"], timeout = 60 },
+]
+full = [
+  { id = "smoke", cmd = ["pytest", "-q", "tests"], timeout = 300 },
+]
+```
+
+Lưu PDF toàn văn tại `vibe/refs/pdfs/<citekey>.pdf` (gitignore), đăng ký metadata một lần trong `vibe/refs/sources.bib`, và viết ghi chú nguyên tử đã chưng cất dưới `vibe/docs/lit/papers/<citekey>.md`.
+
 ## TypeScript
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [protected]
 files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "package.json", "tsconfig.json"]
@@ -44,6 +77,9 @@ Trong CI, cài dependency với lifecycle script bị tắt: `npm ci --ignore-sc
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [protected]
 files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "go.mod", "go.sum"]
@@ -62,6 +98,9 @@ full = [
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [protected]
 files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "Cargo.toml", "Cargo.lock"]

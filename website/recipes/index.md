@@ -1,11 +1,14 @@
 # Languages & Custom Checks
 
-Copy-paste `[commands]` configurations for `vibe/config.toml` (`version = 2`), plus how to add repository-specific checks under `vibe/tools/checks/*.py`. Vibe ships zero language plugins and runs every tool directly with `shell=False`.
+Copy-paste `vibe/config.toml` (`version = 2`, Vibe `0.3.0`) configurations for shipping languages and `lab` research repos, plus how to add repository-specific checks under `vibe/tools/checks/*.py`. Vibe ships zero language plugins and runs every tool directly with `shell=False`.
 
 ## Python
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [protected]
 files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "pyproject.toml"]
@@ -20,10 +23,40 @@ full = [
 ]
 ```
 
+## Research / Lab (`profile = "lab"`)
+
+```toml
+version = 2
+profile = "lab"
+mode = "guided"
+reviewer = "both"
+
+[protected]
+files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*"]
+
+[works]
+plan_tracks = ["lab", "deliver"]
+log_tracks = ["survey"]
+lab_tracks = ["lab"]
+
+[commands]
+fast = [
+  { id = "ruff", cmd = ["ruff", "check", "src", "labs", "tests"], timeout = 60 },
+]
+full = [
+  { id = "smoke", cmd = ["pytest", "-q", "tests"], timeout = 300 },
+]
+```
+
+Keep full-text whitepapers in `vibe/refs/pdfs/<citekey>.pdf` (gitignored), register metadata once in `vibe/refs/sources.bib`, and write distilled atomic notes under `vibe/docs/lit/papers/<citekey>.md`.
+
 ## TypeScript
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [protected]
 files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "package.json", "tsconfig.json"]
@@ -44,6 +77,9 @@ In CI, install dependencies with lifecycle scripts disabled: `npm ci --ignore-sc
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [protected]
 files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "go.mod", "go.sum"]
@@ -62,6 +98,9 @@ full = [
 
 ```toml
 version = 2
+profile = "prod"
+mode = "guided"
+reviewer = "both"
 
 [protected]
 files = ["vibe/config.toml", "vibe/RULES.md", ".githooks/*", "Cargo.toml", "Cargo.lock"]

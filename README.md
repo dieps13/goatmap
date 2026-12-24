@@ -1,8 +1,10 @@
 # Vibe
 
-Markdown-first context governance and deterministic checks CLI (`0.2.0`).
+Markdown-first context governance and deterministic checks CLI (`0.3.0`).
 
-Vibe keeps agent instructions, specs, ADRs, RFCs, work tracking, and deterministic verification inside one self-contained `vibe/` directory managed by a 3-command CLI (`init`, `status`, `check`).
+Vibe keeps agent instructions, specs or lab designs, ADRs, RFCs, work tracking, and deterministic verification inside one self-contained `vibe/` directory managed by a 3-command CLI (`init`, `status`, `check`).
+
+It combines two orthogonal axes: domain profile (`prod` or `lab`) and control policy (`mode`: `cruise`, `guided`, `strict`; `reviewer`: `human`, `agent`, `both`).
 
 ## Repository Layout
 
@@ -26,6 +28,7 @@ python -m venv .venv
 
 ```powershell
 vibe init
+vibe init --profile lab --mode guided
 vibe init --local
 vibe init --dry-run
 vibe status

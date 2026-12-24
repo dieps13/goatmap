@@ -1,13 +1,19 @@
 # Feature Spec: Init Scaffold (`vibe init`)
 
-- **ADR:** [v2 Markdown Context OS and Minimal 3-Command CLI](../../../adrs/2026-12-24-v2-markdown-context-os-and-minimal-cli.md)
+- **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md)
 - **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
 
 ## Contract
 
-`vibe init` scaffolds a clean Vibe v2 repository layout without external dependencies:
+`vibe init` scaffolds a clean Vibe `0.3.0` repository layout without external dependencies using two orthogonal axes:
 
-- **Default mode:** Creates `vibe/` directories (`docs/{stds,specs/{releases,features/core},adrs,rfcs/{open,promoted,rejected}}`, `works/{build,debug}`, `tools/checks`, `tmp/{logs,cache}`), renders starter `vibe/` docs, `vibe/config.toml`, `vibe/.gitignore`, `README.md`, managed-fence `AGENTS.md`, and `.githooks/pre-commit` (`0755` on POSIX). In a git repo, sets `core.hooksPath=.githooks` unless an existing hook config conflicts (preserved unless `--force`).
+- **Flags:** `--profile {prod,lab}` (default `prod`), `--mode {cruise,guided,strict}` (default `guided`), `--reviewer {human,agent,both}` (default `both` for `guided`/`strict`, `agent` for `cruise`), plus `--local`, `--dry-run`, and `--force`.
+- **Shared backbone (both profiles):** `vibe/{config.toml,.gitignore,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `vibe/tools/checks/`, `vibe/tmp/{logs,cache}/`, plus root `README.md`, managed-fence `AGENTS.md`, and `.githooks/pre-commit` (`0755` on POSIX) outside `--local`.
+- **`prod` profile layout:** Adds `vibe/docs/specs/{releases,features/core}/` and `vibe/works/{build,debug}/`.
+- **`lab` profile layout:** Adds `vibe/docs/design/`, `vibe/docs/lit/{surveys,papers}/`, `vibe/refs/{sources.bib,pdfs/}` (`refs/pdfs/` added to `vibe/.gitignore`), `vibe/works/{survey,lab,deliver}/`, and lab standards (`citations.md`, `experiments.md`).
+- **Composable snippet rendering:** Renders `vibe/RULES.md` and `vibe/PROCESS.md` by composing reusable `mode_*` and `reviewer_*` snippets instead of duplicating a 3x3 matrix, keeping output within `[budgets]`.
+- **`strict` protection defaults:** Adds `vibe/PROCESS.md` (and approved specs/design paths as configured) to `[protected].files`.
+- **Git hooks:** In a git repo (default mode), sets `core.hooksPath=.githooks` unless an existing hook config conflicts (preserved unless `--force`).
 - **Local mode (`--local`):** Requires a git repo. Writes strictly inside `vibe/`, adds `vibe/` to git `info/exclude`, leaves root `AGENTS.md`, `README.md`, `.gitignore`, and git hooks untouched.
 - **Dry run (`--dry-run`):** Validates paths, fence markers, and conflicts without writing files or modifying git config.
 - **Force (`--force`):** Overwrites existing scaffolded files and updates conflicting `core.hooksPath` (still validates managed fence markers in `AGENTS.md`).
@@ -15,8 +21,10 @@
 
 ## Acceptance Criteria
 
-- Default `vibe init` on an empty git repo scaffolds the full layout, sets `core.hooksPath=.githooks`, and exits `0`.
+- Default `vibe init` on an empty git repo scaffolds the `prod`/`guided`/`both` layout, sets `core.hooksPath=.githooks`, and exits `0`.
+- `vibe init --profile lab` scaffolds `design/`, `lit/{surveys,papers}/`, `refs/{sources.bib,pdfs/}` (with `refs/pdfs/` gitignored), and `works/{survey,lab,deliver}/`.
+- `--mode` and `--reviewer` compose `mode_*` and `reviewer_*` snippets into `RULES.md` and `PROCESS.md` within configured line/byte budgets; `cruise` defaults `reviewer` to `agent` and keeps human-approved commits.
 - `vibe init --local` leaves zero untracked files outside `vibe/` and appends `vibe/` to `info/exclude` idempotently.
 - `vibe init --dry-run` produces zero filesystem or git-config mutations.
 - Existing files and conflicting hooks are preserved unless `--force` is passed.
-- Initializing home/root directories, non-git dirs with `--local`, or broken `AGENTS.md` fences returns exit `2`.
+- Initializing home/root directories, non-git dirs with `--local`, invalid enum options, or broken `AGENTS.md` fences returns exit `2`.

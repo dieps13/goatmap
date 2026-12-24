@@ -11,6 +11,10 @@ from vibe.core import (
     ConfigError,
     ConfigNotFoundError,
     ExitCode,
+    WorksConfig,
+    default_protected_for_mode,
+    default_reviewer_for_mode,
+    default_works_for_profile,
     load_config,
 )
 
@@ -36,6 +40,14 @@ def test_load_config_defaults_and_custom_values(tmp_path: Path) -> None:
     assert cfg.tmp.ttl_days == DEFAULT_TMP_TTL_DAYS
     assert cfg.commands.fast == ()
     assert cfg.commands.full == ()
+    assert cfg.profile == "prod"
+    assert cfg.mode == "guided"
+    assert cfg.reviewer == "both"
+    assert cfg.works == WorksConfig(
+        plan_tracks=("build",),
+        log_tracks=("debug",),
+        lab_tracks=(),
+    )
 
     _write_cfg(
         tmp_path,
@@ -104,8 +116,73 @@ def test_load_config_missing_and_invalid_cases(tmp_path: Path) -> None:
         'version = 2\n[commands]\nfast = [{ id = "x", cmd = ["echo"], timeout = true }]\n',
         'version = 2\n[commands]\nfast = [{ id = "x", cmd = ["echo"], timeout = nan }]\n',
         'version = 2\n[commands]\nfast = [{ id = "x", cmd = [] }]\n',
+        'version = 2\nprofile = "research"\n',
+        'version = 2\nmode = "turbo"\n',
+        'version = 2\nreviewer = "bot"\n',
+        'version = 2\n[works]\nplan_tracks = ["Build"]\n',
+        'version = 2\n[works]\nlog_tracks = ["bad track"]\n',
+        'version = 2\n[works]\nplan_tracks = ["a", "a"]\n',
+        'version = 2\n[works]\nlog_tracks = ["a", "a"]\n',
+        'version = 2\n[works]\nlab_tracks = ["a", "a"]\nplan_tracks = ["a"]\n',
+        'version = 2\n[works]\nplan_tracks = ["shared"]\nlog_tracks = ["shared"]\n',
+        'version = 2\n[works]\nplan_tracks = ["build"]\nlab_tracks = ["lab"]\n',
     ]
     for raw in bad_configs:
         _write_cfg(tmp_path, raw)
         with pytest.raises(ConfigError):
             load_config(tmp_path)
+
+
+def test_load_config_profiles_modes_reviewers_and_works(tmp_path: Path) -> None:
+    _write_cfg(tmp_path, 'version = 2\nprofile = "lab"\nmode = "cruise"\n')
+    lab_cruise = load_config(tmp_path)
+    assert lab_cruise.profile == "lab"
+    assert lab_cruise.mode == "cruise"
+    assert lab_cruise.reviewer == default_reviewer_for_mode("cruise") == "agent"
+    assert lab_cruise.protected.files == default_protected_for_mode("cruise")
+    assert lab_cruise.works == default_works_for_profile("lab")
+    assert lab_cruise.works.plan_tracks == ("lab", "deliver")
+    assert lab_cruise.works.log_tracks == ("survey",)
+    assert lab_cruise.works.lab_tracks == ("lab",)
+
+    _write_cfg(tmp_path, 'version = 2\nmode = "strict"\nreviewer = "human"\n')
+    strict_cfg = load_config(tmp_path)
+    assert strict_cfg.mode == "strict"
+    assert strict_cfg.reviewer == "human"
+    assert strict_cfg.protected.files == default_protected_for_mode("strict")
+    assert "vibe/PROCESS.md" in strict_cfg.protected.files
+
+    _write_cfg(
+        tmp_path,
+        """
+version = 2
+profile = "lab"
+mode = "strict"
+reviewer = "agent"
+
+[protected]
+files = ["custom.toml"]
+
+[works]
+plan_tracks = ["exp_1", "ship-2"]
+log_tracks = ["lit"]
+lab_tracks = ["exp_1"]
+""".lstrip(),
+    )
+    custom = load_config(tmp_path)
+    assert custom.protected.files == ("custom.toml",)
+    assert custom.reviewer == "agent"
+    assert custom.works == WorksConfig(
+        plan_tracks=("exp_1", "ship-2"),
+        log_tracks=("lit",),
+        lab_tracks=("exp_1",),
+    )
+
+    _write_cfg(
+        tmp_path,
+        'version = 2\nprofile = "lab"\n[works]\nplan_tracks = ["build"]\n',
+    )
+    overridden = load_config(tmp_path)
+    assert overridden.works.plan_tracks == ("build",)
+    assert overridden.works.lab_tracks == ()
+    assert overridden.works.log_tracks == ("survey",)

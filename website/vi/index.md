@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: Vibe
-  text: Markdown Context OS + CLI kiểm tra 3 lệnh
-  tagline: Quản trị AI coding agent bằng cấu trúc Markdown dưới vibe/ và kiểm tra tất định qua init, status, check. Zero runtime dependencies.
+  text: Context OS linh hoạt + CLI kiểm tra 3 lệnh
+  tagline: Quản trị AI agent lập trình và nghiên cứu với hồ sơ prod/lab, chế độ cruise/guided/strict, reviewer tùy biến và kiểm tra tất định qua init, status, check. Zero runtime dependencies.
   image:
     src: /logo.svg
     alt: Vibe Logo
@@ -22,21 +22,21 @@ hero:
 features:
   - icon:
       src: /icons/context.svg
-      alt: Markdown Context OS
-    title: Markdown Context OS trong vibe/
-    details: Giữ luật, quy trình, thuật ngữ, chuẩn, spec, ADR và RFC trong một cấu trúc có ngân sách dòng/byte với khối quản lý trong AGENTS.md.
-    link: /vi/guide/concepts
-  - icon:
-      src: /icons/converge.svg
-      alt: DAG Markdown 5 tầng một chiều
-    title: DAG Markdown 5 tầng một chiều
-    details: Ép hướng liên kết hợp lệ, tài liệu lá, cách ly rfcs/open/, chặn link trỏ vào vibe/works/, kiểm tra DFS 0 vòng lặp và ADR cùng ngày phi chu trình.
+      alt: Hai hồ sơ miền
+    title: Hồ sơ prod & lab
+    details: Dùng prod để giao phần mềm (specs, build, debug) hoặc lab cho nghiên cứu và R&D (design, lit surveys/papers, sources.bib, pdfs gitignore, survey/lab/deliver).
     link: /vi/guide/concepts
   - icon:
       src: /icons/swarm.svg
-      alt: vibe/works/ chỉ ghi nối
-    title: vibe/works/ chỉ ghi nối, 0 xung đột
-    details: Theo dõi plan build và issue debug qua runs/ và notes/ chỉ ghi nối để dev và agent chạy song song, suy diễn trạng thái không merge conflict.
+      alt: Trục mode và reviewer độc lập
+    title: Trục mode & reviewer trực giao
+    details: Điều chỉnh mức giám sát với mode cruise, guided, strict và reviewer human, agent, both trên bất kỳ hồ sơ nào mà không sửa tay tài liệu quản trị.
+    link: /vi/guide/concepts
+  - icon:
+      src: /icons/converge.svg
+      alt: DAG Markdown theo hồ sơ
+    title: DAG Markdown một chiều theo hồ sơ
+    details: Ép hướng liên kết hợp lệ, tài liệu lá, cách ly rfcs/open/, chặn link trỏ vào vibe/works/, kiểm tra DFS 0 vòng lặp và cấm link trực tiếp vào pdfs.
     link: /vi/guide/concepts
   - icon:
       src: /icons/memory.svg
@@ -52,9 +52,9 @@ features:
     link: /vi/reference/cli
   - icon:
       src: /icons/zero-deps.svg
-      alt: Zero Dependencies và Tự chủ theo đợt 2 cổng
-    title: Zero Dependencies & Tự chủ 2 cổng
-    details: Core Python >= 3.11 thuần stdlib kết hợp Cổng 1 thống nhất theo đợt, thực thi song song tự chủ và Cổng 2 rà soát cuối.
+      alt: Zero Dependencies và kết quả lab đã kiểm chứng
+    title: Zero Dependencies & Kết quả lab đã kiểm chứng
+    details: Core Python >= 3.11 thuần stdlib với work track chỉ ghi nối và kết quả lab (confirmed, disproved, inconclusive) lưu giữ nhánh cụt.
     link: /vi/recipes/
 ---
 
@@ -62,8 +62,8 @@ features:
 
 <div class="vibe-metrics">
   <div class="vibe-metric">
-    <strong>0</strong>
-    <span>Runtime dependencies</span>
+    <strong>2 x 3</strong>
+    <span>Hồ sơ &amp; chế độ kiểm soát</span>
   </div>
   <div class="vibe-metric">
     <strong>3</strong>
@@ -89,8 +89,8 @@ features:
   </div>
   <div class="vibe-card">
     <span class="vibe-step-badge">BƯỚC 02</span>
-    <h3>Khởi tạo vibe/</h3>
-    <p>Chạy <code>vibe init</code> cho cấu hình đầy đủ hoặc <code>vibe init --local</code> để chỉ tạo trong <code>vibe/</code>.</p>
+    <h3>Chọn Profile &amp; Mode</h3>
+    <p>Chạy <code>vibe init</code> cho <code>prod</code>/<code>guided</code> hoặc <code>vibe init --profile lab --mode guided</code> cho nghiên cứu và R&amp;D.</p>
   </div>
   <div class="vibe-card">
     <span class="vibe-step-badge">BƯỚC 03</span>
@@ -104,9 +104,10 @@ features:
 git clone https://github.com/dieps13/vibe.git
 python -m pip install -e ./vibe
 
-# 2. Khởi tạo trong Git repository mục tiêu
+# 2. Khởi tạo trong Git repository mục tiêu (mặc định prod, hoặc lab nghiên cứu)
 cd path/to/your-repo
 vibe init
+vibe init --profile lab --mode guided --reviewer both
 
 # 3. Kiểm tra trạng thái và chạy check
 vibe status
@@ -115,38 +116,33 @@ vibe check --fast
 vibe check
 ```
 
-## Luồng hoạt động (Harness Flow)
+## Mô hình kết hợp 2 trục
 
 ```text
-Session Start:
-  README.md -> AGENTS.md (static router, <= 80 lines)
-            -> vibe/RULES.md (hard laws, <= 100 lines)
-            -> vibe/PROCESS.md (2-gate workflow, <= 120 lines)
-            -> vibe/TERMS.md (vocabulary leaf, <= 100 lines)
-            -> vibe/docs/{stds,specs,adrs}/ (on demand)
-            -x vibe/docs/rfcs/open/, vibe/works/, vibe/tmp/ (do not preload)
+Axis 1 - Domain Profile (cấu trúc & DAG):
+  prod (mặc định) : specs/{releases,features}, works/{build,debug}
+  lab             : design/, lit/{surveys,papers}/, refs/{sources.bib,pdfs/},
+                    works/{survey,lab,deliver}
 
-2-Gate Batch Loop:
-  Gate 1 (Batch Alignment) -> Autonomous Parallel Waves (vibe/works/ append-only)
-                           -> vibe check --fast (.githooks/pre-commit)
-                           -> vibe check (5 core checks + [commands])
-                           -> Gate 2 (Final Review & Commit Approval)
+Axis 2 - Control Policy (mức độ giám sát agent):
+  mode     : cruise (safety floor, duyệt commit tay) | guided (2-Gate) | strict (khóa mở rộng)
+  reviewer : human | agent (verifier độc lập) | both (agent trước, người duyệt)
 ```
 
 ## Khi không có Vibe vs Khi có Vibe
 
 | Hạng mục | Không có Vibe | Có Vibe |
 | :--- | :--- | :--- |
-| Ngữ cảnh cho agent | File prompt khổng lồ, lỗi thời, tràn context | Khối quản lý `AGENTS.md` và Markdown Context OS trong `vibe/` |
-| Kiến trúc tài liệu | Link chéo rối rắm, vòng lặp, làm theo RFC chưa duyệt | DAG Markdown 5 tầng một chiều và cách ly `rfcs/open/` |
-| Tiến độ song song | Sửa tay file trạng thái gây xung đột merge | `vibe/works/` chỉ ghi nối, trạng thái tự suy diễn qua `vibe status` |
-| Không gian tạm | Ghi chú quan trọng lạc trong thư mục ignored tùy tiện | Whitelist `vibe/tmp/` (`logs/*.log`, `cache/*.json`) kèm kiểm tra TTL |
+| Ngữ cảnh cho agent | File prompt khổng lồ, lỗi thời, tràn context | Khối quản lý `AGENTS.md` và Context OS ghép linh hoạt trong `vibe/` |
+| Loại hình dự án | Ép một layout giao phần mềm cho cả nghiên cứu | Phân tách rõ `prod` vs `lab` kèm `sources.bib` và PDF gitignore |
+| Độ linh hoạt giám sát | Một quy trình cố định phải viết tay lại cho từng repo | Cờ `mode` và `reviewer` trực giao ghép từ snippet tái sử dụng |
+| Tiến độ song song | Sửa tay file trạng thái gây xung đột merge | `vibe/works/` chỉ ghi nối kèm trạng thái suy diễn và kết quả `lab` |
 | Kiểm chứng | Script rời rạc hoặc bỏ qua check âm thầm | CLI 3 lệnh và 5 core check với exit code nghiêm ngặt `0` / `1` / `2` |
 
 ## Bước tiếp theo
 
-- Làm theo [Bắt đầu nhanh](./guide/quickstart.md) để cài Vibe và cấu hình `vibe/config.toml`.
-- Đọc [Khái niệm cốt lõi](./guide/concepts.md) về DAG 5 tầng, `vibe/works/` chỉ ghi nối và tự chủ 2 cổng.
+- Làm theo [Bắt đầu nhanh](./guide/quickstart.md) để cài Vibe và chọn profile cùng mode.
+- Đọc [Khái niệm cốt lõi](./guide/concepts.md) về mô hình 2 trục, DAG `prod`/`lab` và `vibe/works/` chỉ ghi nối.
 - Tra cứu [Tham chiếu CLI](./reference/cli.md), [Cấu hình & Checks](./reference/gates.md) và [Công thức Ngôn ngữ & Custom Checks](./recipes/index.md).
 
 </div>

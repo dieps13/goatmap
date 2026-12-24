@@ -1,0 +1,29 @@
+# Research Project Name
+
+Short 1-2 sentence summary of the research question, dataset, or engineering lab.
+
+## Recommended Layout
+
+- `src/<pkg>/` -- reusable library code and core pipelines
+- `labs/` -- experiment scripts and notebooks (one-way dependency: `labs/ -> src/`)
+- `configs/` -- versioned experiment configurations
+- `data/raw/` -- immutable raw datasets (never committed to git)
+- `data/processed/` -- derived datasets plus tracked `manifest.json`
+- `artifacts/` -- checkpoints, logs, tables, and plots (gitignored)
+- `paper/` -- optional manuscript sources
+- `tests/` -- fast smoke tests and unit tests
+- `vibe/` -- research governance, literature notes, designs, and work logs
+
+## Setup & Run
+
+Install project dependencies and prepare your local environment here.
+
+```sh
+vibe status
+vibe check
+```
+
+## AI Agent Workflow
+
+This repository uses Vibe (`lab` profile) for Markdown-first research governance and deterministic checks.
+AI agents should start at [AGENTS.md](AGENTS.md).
