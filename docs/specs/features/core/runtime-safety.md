@@ -18,7 +18,7 @@
 ## Contract
 
 - **One-way package boundaries (`tach.toml`):**
-  - `vibe` (`__init__.py`): MUST export `__version__`, `CLI_NAME = "vibe"`, `CONFIG_FILENAME = "vibe.toml"`, and `STATE_DIR = ".vibe"`. All runtime banners and state paths MUST derive from these constants so private codename `vibe` can be rebranded cleanly before open-sourcing.
+  - `vibe` (`__init__.py`): MUST export `__version__`, `CLI_NAME = "vibe"`, `CONFIG_FILENAME = "vibe.toml"`, and `STATE_DIR = ".vibe"`. All runtime banners and state paths MUST derive from these constants so `vibe` CLI and package branding stay centralized and easy to rename cleanly if needed.
   - `vibe.core` (`depends_on = []`): MUST contain only stdlib-backed domain models (`ExitCode`, `Finding`, `GateResult`), `vibe.toml` config loader (`tomllib`), safe filesystem primitives, `.vibe/manifest.json` SHA-256 ledger, and git helpers.
   - `vibe.assets` (`depends_on = []`): offline starter templates and `importlib.resources` loader.
   - `vibe.gates` (`depends_on = ["vibe.core"]`): 5 core gates, language-agnostic external command runner, and gate runner.

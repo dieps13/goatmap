@@ -2,7 +2,7 @@
 
 Deterministic, context-first agent harness CLI: attaches cleanly to any repository to manage context routing, file/git guardrails, and language-agnostic verification commands.
 
-> Status: `v0.5` private development release (Slices 1-3 implemented; package version `0.1.0` until release tag bump). `vibe` is the private CLI/repo name; `CLI_NAME` is centralized so public packaging can be finalized before open-sourcing.
+> Status: `v0.5` public open-source development release (Slices 1-3 implemented; package version `0.1.0` until release tag bump). `CLI_NAME`, `CONFIG_FILENAME`, and `STATE_DIR` remain centralized so packaging or CLI naming can evolve cleanly if needed.
 
 ## Quickstart
 
