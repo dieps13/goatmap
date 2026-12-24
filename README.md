@@ -2,7 +2,7 @@
 
 Markdown-first context governance and deterministic checks CLI (`0.3.0`).
 
-Vibe keeps agent instructions, specs or lab protocols, ADRs, RFCs, work tracking, and deterministic verification inside one self-contained `vibe/` directory managed by a 3-command CLI (`init`, `status`, `check`).
+Vibe keeps agent instructions, specs or lab briefs, ADRs, RFCs, work tracking, and deterministic verification inside one self-contained `vibe/` directory managed by a 3-command CLI (`init`, `status`, `check`).
 
 It combines two orthogonal axes: domain profile (`prod` or `lab`) and control policy (`mode`: `cruise`, `guided`, `strict`; `reviewer`: `human`, `agent`, `both`).
 

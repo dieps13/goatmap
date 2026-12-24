@@ -63,17 +63,17 @@ _LAB_ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "RULES": frozenset({"TERMS", "STDS"}),
     "TERMS": frozenset(),
     "STDS": frozenset(),
-    "PROTOCOL": frozenset({"PROTOCOL", "ADR", "LIT_SURVEY", "LIT_PAPER", "STDS"}),
-    "ADR": frozenset({"ADR", "LIT_SURVEY", "LIT_PAPER", "RFC_PROMOTED"}),
-    "LIT_SURVEY": frozenset({"LIT_SURVEY", "LIT_PAPER"}),
-    "LIT_PAPER": frozenset(),
+    "BRIEF": frozenset({"BRIEF", "ADR", "REF_SURVEY", "REF_PAPER", "STDS"}),
+    "ADR": frozenset({"ADR", "REF_SURVEY", "REF_PAPER", "RFC_PROMOTED"}),
+    "REF_SURVEY": frozenset({"REF_SURVEY", "REF_PAPER"}),
+    "REF_PAPER": frozenset(),
     "RFC_PROMOTED": frozenset(),
     "RFC_REJECTED": frozenset(),
     "RFC_OPEN": frozenset(),
-    "WORKS": frozenset({"PROTOCOL", "ADR", "LIT_SURVEY", "LIT_PAPER", "STDS"}),
+    "WORKS": frozenset({"BRIEF", "ADR", "REF_SURVEY", "REF_PAPER", "STDS"}),
     "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
 }
-_LAB_LEAF_CATEGORIES = _LEAF_CATEGORIES | frozenset({"LIT_PAPER"})
+_LAB_LEAF_CATEGORIES = _LEAF_CATEGORIES | frozenset({"REF_PAPER"})
 
 
 def _is_skipped_path(rel: str) -> bool:
@@ -367,12 +367,12 @@ def _categorize_path(rel: str, profile: ProfileName = "prod") -> str:
     if norm == "vibe/docs/stds" or norm.startswith("vibe/docs/stds/"):
         return "STDS"
     if profile == "lab":
-        if norm == "vibe/docs/protocol" or norm.startswith("vibe/docs/protocol/"):
-            return "PROTOCOL"
-        if norm == "vibe/docs/lit/surveys" or norm.startswith("vibe/docs/lit/surveys/"):
-            return "LIT_SURVEY"
-        if norm == "vibe/docs/lit/papers" or norm.startswith("vibe/docs/lit/papers/"):
-            return "LIT_PAPER"
+        if norm == "vibe/docs/briefs" or norm.startswith("vibe/docs/briefs/"):
+            return "BRIEF"
+        if norm == "vibe/refs/surveys" or norm.startswith("vibe/refs/surveys/"):
+            return "REF_SURVEY"
+        if norm == "vibe/refs/papers" or norm.startswith("vibe/refs/papers/"):
+            return "REF_PAPER"
     if norm == "vibe/docs/specs/releases" or norm.startswith("vibe/docs/specs/releases/"):
         return "SPEC_RELEASE"
     if norm == "vibe/docs/specs" or norm.startswith("vibe/docs/specs/"):
@@ -422,7 +422,7 @@ def _check_dag_edge(
                 line=line_no,
                 rule="dag-refs-pdf-link",
                 message=f"Link into {REFS_PDFS_REL_PATH}/ is forbidden: {raw_target}",
-                fix="Link to a summary under vibe/docs/lit/papers/ or use backticks",
+                fix="Link to a summary under vibe/refs/papers/ or use backticks",
             )
         )
         return
@@ -657,13 +657,13 @@ def _check_doc_hygiene(
                 )
             )
     if profile == "lab":
-        if rel.startswith("vibe/docs/lit/papers/"):
+        if rel.startswith("vibe/refs/papers/"):
             if "Key Numbers & Claims" not in h2_titles:
                 findings.append(
                     Finding(
                         path=rel,
                         line=None,
-                        rule="lit-missing-section",
+                        rule="ref-missing-section",
                         message=(
                             "Paper summary is missing required section: ## Key Numbers & Claims"
                         ),
@@ -672,12 +672,12 @@ def _check_doc_hygiene(
                 )
 
 
-def _protocol_group_key(rel: str) -> str:
-    """Return the protocol group directory key for a file under vibe/docs/protocol/."""
+def _brief_group_key(rel: str) -> str:
+    """Return the brief group directory key for a file under vibe/docs/briefs/."""
     parts = PurePosixPath(rel).parts
     if len(parts) == 4:
-        return "vibe/docs/protocol"
-    return f"vibe/docs/protocol/{parts[3]}"
+        return "vibe/docs/briefs"
+    return f"vibe/docs/briefs/{parts[3]}"
 
 
 def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
@@ -712,7 +712,7 @@ def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
 
         findings: list[Finding] = []
         graph: dict[str, list[tuple[str, int]]] = {}
-        protocol_groups: dict[str, bool] = {}
+        brief_groups: dict[str, bool] = {}
 
         for rel in sorted(docs):
             non_fenced = stripped_by_rel[rel]
@@ -841,26 +841,26 @@ def run_markdown_dag(repo_root: Path, config: VibeConfig) -> GateResult:
 
             graph[rel] = edges
             _check_doc_hygiene(rel, non_fenced, config.profile, findings)
-            if config.profile == "lab" and rel.startswith("vibe/docs/protocol/"):
-                group_key = _protocol_group_key(rel)
+            if config.profile == "lab" and rel.startswith("vibe/docs/briefs/"):
+                group_key = _brief_group_key(rel)
                 has_required = "Hypotheses & Kill Criteria" in _extract_h2_titles(non_fenced)
-                protocol_groups[group_key] = protocol_groups.get(group_key, False) or has_required
+                brief_groups[group_key] = brief_groups.get(group_key, False) or has_required
 
         if config.profile == "lab":
-            for group_key, has_required in sorted(protocol_groups.items()):
+            for group_key, has_required in sorted(brief_groups.items()):
                 if not has_required:
                     findings.append(
                         Finding(
                             path=group_key,
                             line=None,
-                            rule="protocol-missing-section",
+                            rule="brief-missing-section",
                             message=(
-                                "Protocol folder is missing required section: "
+                                "Brief folder is missing required section: "
                                 "## Hypotheses & Kill Criteria"
                             ),
                             fix=(
                                 "Add a '## Hypotheses & Kill Criteria' heading "
-                                "(for example in hypotheses.md) under this protocol folder"
+                                "(for example in hypotheses.md) under this brief folder"
                             ),
                         )
                     )

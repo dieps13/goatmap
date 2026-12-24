@@ -41,14 +41,14 @@ lab_tracks = ["lab"]
 
 [commands]
 fast = [
-  { id = "ruff", cmd = ["ruff", "check", "src", "labs", "tests"], timeout = 60 },
+  { id = "ruff", cmd = ["ruff", "check", "src", "scripts", "tests"], timeout = 60 },
 ]
 full = [
   { id = "smoke", cmd = ["pytest", "-q", "tests"], timeout = 300 },
 ]
 ```
 
-Keep full-text whitepapers in `vibe/refs/pdfs/<citekey>.pdf` (gitignored), register metadata once in `vibe/refs/sources.bib`, and write distilled atomic notes under `vibe/docs/lit/papers/<citekey>.md`.
+Keep full-text whitepapers in `vibe/refs/pdfs/<citekey>.pdf` (gitignored), register metadata once in `vibe/refs/sources.bib`, and write distilled atomic notes under `vibe/refs/papers/<citekey>.md`.
 
 ## TypeScript
 

@@ -41,14 +41,14 @@ lab_tracks = ["lab"]
 
 [commands]
 fast = [
-  { id = "ruff", cmd = ["ruff", "check", "src", "labs", "tests"], timeout = 60 },
+  { id = "ruff", cmd = ["ruff", "check", "src", "scripts", "tests"], timeout = 60 },
 ]
 full = [
   { id = "smoke", cmd = ["pytest", "-q", "tests"], timeout = 300 },
 ]
 ```
 
-Lưu PDF toàn văn tại `vibe/refs/pdfs/<citekey>.pdf` (gitignore), đăng ký metadata một lần trong `vibe/refs/sources.bib`, và viết ghi chú nguyên tử đã chưng cất dưới `vibe/docs/lit/papers/<citekey>.md`.
+Lưu PDF toàn văn tại `vibe/refs/pdfs/<citekey>.pdf` (gitignore), đăng ký metadata một lần trong `vibe/refs/sources.bib`, và viết ghi chú nguyên tử đã chưng cất dưới `vibe/refs/papers/<citekey>.md`.
 
 ## TypeScript
 

@@ -24,7 +24,7 @@ features:
       src: /icons/context.svg
       alt: Two Domain Profiles
     title: prod & lab Profiles
-    details: Use prod for shipping software (specs, build, debug) or lab for research and R&D (protocol, lit surveys/papers, sources.bib, gitignored pdfs, survey/lab/deliver).
+    details: Use prod for shipping software (specs, build, debug) or lab for research and R&D (briefs, refs surveys/papers/sources.bib, gitignored pdfs, survey/lab/deliver).
     link: /guide/concepts
   - icon:
       src: /icons/swarm.svg
@@ -121,7 +121,7 @@ vibe check
 ```text
 Axis 1 - Domain Profile (what layout & DAG you use):
   prod (default) : specs/{releases,features}, works/{build,debug}
-  lab            : protocol/, lit/{surveys,papers}/, refs/{sources.bib,pdfs/},
+  lab            : docs/{briefs,stds,adrs,rfcs}/, refs/{surveys,papers,sources.bib,pdfs/},
                    works/{survey,lab,deliver}
 
 Axis 2 - Control Policy (how tightly agents are overseen):

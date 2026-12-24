@@ -5,14 +5,15 @@ Short 1-2 sentence summary of the research question, dataset, or engineering lab
 ## Recommended Layout
 
 - `src/<pkg>/` -- reusable library code and core pipelines
-- `labs/` -- experiment scripts and notebooks (one-way dependency: `labs/ -> src/`)
+- `scripts/` -- runnable Python pipelines and experiment drivers (one-way: `scripts/ -> src/`)
+- `notebooks/` -- interactive Jupyter notebooks for EDA and plotting (strip outputs before commit; one-way: `notebooks/ -> src/`)
 - `configs/` -- versioned experiment configurations
 - `data/raw/` -- immutable raw datasets (never committed to git)
 - `data/processed/` -- derived datasets plus tracked `manifest.json`
 - `artifacts/` -- checkpoints, logs, tables, and plots (gitignored)
 - `paper/` -- optional manuscript sources
 - `tests/` -- fast smoke tests and unit tests
-- `vibe/` -- research governance, literature notes, protocol docs, and work logs
+- `vibe/` -- research governance, literature notes, research briefs, and work logs
 
 ## Setup & Run
 

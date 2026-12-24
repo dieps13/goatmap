@@ -7,7 +7,7 @@ Read this playbook before designing experiments, modifying data pipelines, runni
 ## Standard
 
 - Immutable `data/raw/`: never edit raw datasets in place; write derived datasets to `data/processed/` with a tracked `manifest.json`.
-- One-way `labs/ -> src/`: keep reusable code in `src/<pkg>/`; scripts and notebooks under `labs/` import `src/`, never reverse.
+- One-way `scripts/`, `notebooks/ -> src/`: keep reusable code in `src/<pkg>/`; runnable `.py` drivers in `scripts/` and `.ipynb` analysis in `notebooks/` import `src/`, never reverse (strip notebook outputs before committing).
 - Config snapshots: save the exact config, random seed, git commit SHA, command, and dataset version alongside every recorded run.
 - No heavy Git commits: keep `data/`, `artifacts/`, model checkpoints, and `vibe/refs/pdfs/` out of git.
 - Smoke tests: run a fast end-to-end check on tiny fixtures before launching expensive sweeps or long jobs.

@@ -10,7 +10,7 @@ Hard laws are defined in [RULES.md](RULES.md). Shared vocabulary is defined in [
 
 ## 2. Research Lifecycle & Control Policy
 
-`Survey -> Protocol -> Lab (confirmed / disproved / inconclusive) -> Deliver`
+`Survey -> Brief -> Lab (confirmed / disproved / inconclusive) -> Deliver`
 
 - **Control Mode:** {{MODE_POLICY}}
 - **Review Policy:** {{REVIEWER_POLICY}}
@@ -18,8 +18,8 @@ Hard laws are defined in [RULES.md](RULES.md). Shared vocabulary is defined in [
 
 ## 3. Track Workflows
 
-1. **Survey:** collect verified papers in `vibe/refs/sources.bib`, add paper notes in `vibe/docs/lit/papers/`, synthesize in `vibe/docs/lit/surveys/`, and log progress in `vibe/works/survey/` (see [docs/stds/citations.md](docs/stds/citations.md)).
-2. **Protocol:** write problem statement, research questions, hypotheses with kill criteria, methodology, baselines, metrics, and threats to validity under `vibe/docs/protocol/` as modular files (`problem-statement.md`, `research-questions.md`, `hypotheses.md`, `methodology.md`) or a single file (and ADRs under `vibe/docs/adrs/`).
+1. **Survey:** collect verified papers in `vibe/refs/sources.bib`, add paper notes in `vibe/refs/papers/`, synthesize in `vibe/refs/surveys/`, and log progress in `vibe/works/survey/` (see [docs/stds/citations.md](docs/stds/citations.md)).
+2. **Brief:** write problem statement, research questions, hypotheses with kill criteria, methodology, baselines, metrics, and threats to validity under `vibe/docs/briefs/` as modular files (`problem-statement.md`, `research-questions.md`, `hypotheses.md`, `methodology.md`) or a single file (and ADRs under `vibe/docs/adrs/`).
 3. **Lab:** create `plan.md`, run a fast smoke test, execute with commit/seed/config/data snapshots, and close each run with `Plan-SHA:` plus `Outcome: confirmed`, `disproved`, or `inconclusive` (see [docs/stds/experiments.md](docs/stds/experiments.md)).
 4. **Deliver:** verify reproducibility, citations, and tests, package final outputs, and report exact metrics with remaining gaps.
 
@@ -27,7 +27,7 @@ Hard laws are defined in [RULES.md](RULES.md). Shared vocabulary is defined in [
 
 - **Prove It Fails:** verify metrics, parsers, and checks on both passing and failing fixtures (see [docs/stds/testing.md](docs/stds/testing.md)).
 - **Evidence Before Assertions:** never claim a metric or check passed without fresh output and exit code.
-- **3-Fix Breaker:** after 3 failed fixes on the same bug, stop patching and re-examine the protocol or approach.
+- **3-Fix Breaker:** after 3 failed fixes on the same bug, stop patching and re-examine the brief or approach.
 - **Review to Permanent Check:** promote recurring errors into scripts under `vibe/tools/checks/`.
 
 ## 5. Multi-Agent Coordination

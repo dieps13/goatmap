@@ -70,7 +70,7 @@ full = [
 
 | Check ID | Chạy trong `--fast` | Chạy trong Full | Mục đích |
 | :--- | :---: | :---: | :--- |
-| `markdown-dag` | Có | Có | Kiểm tra link `.md` tương đối, anchor, code fence đóng đủ, sơ đồ DAG `prod`/`lab`, DFS chu trình, ngân sách, cấm `Status:` trong RFC, `## Decision` trong ADR, `## Acceptance Criteria` trong feature spec, `protocol-missing-section` (theo từng thư mục protocol), `lit-missing-section` và `dag-refs-pdf-link` (loại trừ `vibe/tmp/` và `vibe/refs/pdfs/`) |
+| `markdown-dag` | Có | Có | Kiểm tra link `.md` tương đối, anchor, code fence đóng đủ, sơ đồ DAG `prod`/`lab`, DFS chu trình, ngân sách, cấm `Status:` trong RFC, `## Decision` trong ADR, `## Acceptance Criteria` trong feature spec, `brief-missing-section` (theo từng thư mục briefs), `ref-missing-section` và `dag-refs-pdf-link` (loại trừ `vibe/tmp/` và `vibe/refs/pdfs/`) |
 | `tmp-guard` | Có | Có | Ép whitelist `vibe/tmp/logs/*.log` và `vibe/tmp/cache/*.json`, báo lỗi file/thư mục lạ hoặc hardlink (`tmp-foreign-file`), và dọn file hợp lệ quá hạn `tmp.ttl_days` |
 | `safety` | Có | Có | Quét file tracked, non-ignored và `vibe/` (trừ `vibe/tmp/`; bỏ qua quét nội dung toàn bộ `vibe/refs/pdfs/` và chỉ kiểm tra header prefix) tìm file nhạy cảm, secret và Unicode ẩn/bidi mà không in giá trị secret |
 | `protected-files` | Có | Có | Fail khi git có thay đổi `M`, `D`, `R`, `T` khớp `protected.files` trừ khi truyền `--allow-protected` hoặc đặt `VIBE_ALLOW_PROTECTED=1` |
@@ -82,11 +82,11 @@ Các cạnh dùng chung (`README`, `AGENTS`, `PROCESS`, `RULES`, `TERMS`, `STDS`
 
 | Nhóm nguồn | Đường dẫn | Đích liên kết hợp lệ |
 | :--- | :--- | :--- |
-| `WORKS` | `vibe/works/` | `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS`, cùng work item |
-| `PROTOCOL` | `vibe/docs/protocol/` | `PROTOCOL`, `ADR`, `LIT_SURVEY`, `LIT_PAPER`, `STDS` |
-| `ADR` | `vibe/docs/adrs/` | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `LIT_SURVEY`, `LIT_PAPER`, `RFC_PROMOTED` |
-| `LIT_SURVEY` | `vibe/docs/lit/surveys/` | `LIT_SURVEY`, `LIT_PAPER` |
-| `LIT_PAPER` | `vibe/docs/lit/papers/` | Không (tài liệu lá) |
+| `WORKS` | `vibe/works/` | `BRIEF`, `ADR`, `REF_SURVEY`, `REF_PAPER`, `STDS`, cùng work item |
+| `BRIEF` | `vibe/docs/briefs/` | `BRIEF`, `ADR`, `REF_SURVEY`, `REF_PAPER`, `STDS` |
+| `ADR` | `vibe/docs/adrs/` | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `REF_SURVEY`, `REF_PAPER`, `RFC_PROMOTED` |
+| `REF_SURVEY` | `vibe/refs/surveys/` | `REF_SURVEY`, `REF_PAPER` |
+| `REF_PAPER` | `vibe/refs/papers/` | Không (tài liệu lá) |
 
 ## Lệnh cấu hình trong `[commands]`
 

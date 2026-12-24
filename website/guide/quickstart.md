@@ -57,21 +57,20 @@ Both profiles share `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `vibe/{.gi
 prod (default):                     lab (research & R&D):
 vibe/                               vibe/
 |-- docs/                           |-- docs/
-|   |-- specs/                      |   |-- protocol/
-|   |   |-- releases/               |   `-- lit/
-|   |   `-- features/               |       |-- surveys/
-|   |-- stds/ adrs/ rfcs/           |       `-- papers/    # leaf notes
-`-- works/                          |   |-- stds/ adrs/ rfcs/
-    |-- build/                      |-- refs/
-    `-- debug/                      |   |-- sources.bib    # tracked registry
-                                    |   `-- pdfs/          # gitignored
+|   |-- specs/                      |   |-- briefs/
+|   |   |-- releases/               |   `-- stds/ adrs/ rfcs/
+|   |   `-- features/               |-- refs/
+|   |-- stds/ adrs/ rfcs/           |   |-- sources.bib    # tracked registry
+`-- works/                          |   |-- pdfs/          # gitignored
+    |-- build/                      |   |-- surveys/
+    `-- debug/                      |   `-- papers/        # leaf notes
                                     `-- works/
                                         |-- survey/        # topic.md + notes/
                                         |-- lab/           # plan.md + runs/
                                         `-- deliver/       # plan.md + runs/
 ```
 
-For `lab` repositories outside `vibe/`, Vibe recommends separating `src/<pkg>/` (tested core), `labs/` (disposable sandboxes with one-way `labs/ -> src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/` plus tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
+For `lab` repositories outside `vibe/`, Vibe recommends separating `src/<pkg>/` (tested core), `scripts/` (runnable Python drivers), `notebooks/` (`.ipynb` exploration/plotting, both one-way into `src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/` plus tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
 
 ## 4. Configure `vibe/config.toml`
 

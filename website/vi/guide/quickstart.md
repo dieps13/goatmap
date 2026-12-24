@@ -57,21 +57,20 @@ Cả hai hồ sơ dùng chung `README.md`, `AGENTS.md`, `.githooks/pre-commit`, 
 prod (mặc định):                    lab (nghiên cứu & R&D):
 vibe/                               vibe/
 |-- docs/                           |-- docs/
-|   |-- specs/                      |   |-- protocol/
-|   |   |-- releases/               |   `-- lit/
-|   |   `-- features/               |       |-- surveys/
-|   |-- stds/ adrs/ rfcs/           |       `-- papers/    # ghi chú lá
-`-- works/                          |   |-- stds/ adrs/ rfcs/
-    |-- build/                      |-- refs/
-    `-- debug/                      |   |-- sources.bib    # nguồn tracked
-                                    |   `-- pdfs/          # gitignore
+|   |-- specs/                      |   |-- briefs/
+|   |   |-- releases/               |   `-- stds/ adrs/ rfcs/
+|   |   `-- features/               |-- refs/
+|   |-- stds/ adrs/ rfcs/           |   |-- sources.bib    # nguồn tracked
+`-- works/                          |   |-- pdfs/          # gitignore
+    |-- build/                      |   |-- surveys/
+    `-- debug/                      |   `-- papers/        # ghi chú lá
                                     `-- works/
                                         |-- survey/        # topic.md + notes/
                                         |-- lab/           # plan.md + runs/
                                         `-- deliver/       # plan.md + runs/
 ```
 
-Với repo `lab` bên ngoài `vibe/`, Vibe khuyến nghị tách riêng `src/<pkg>/` (core có test), `labs/` (sandbox một chiều `labs/ -> src/`), `configs/`, `data/{raw,processed}/` (`raw/` chỉ đọc kèm `data/manifest.json`), `artifacts/` (gitignore output) và tùy chọn `paper/`.
+Với repo `lab` bên ngoài `vibe/`, Vibe khuyến nghị tách riêng `src/<pkg>/` (core có test), `scripts/` (script Python chạy trực tiếp), `notebooks/` (`.ipynb` khám phá/vẽ hình, cả hai một chiều vào `src/`), `configs/`, `data/{raw,processed}/` (`raw/` chỉ đọc kèm `data/manifest.json`), `artifacts/` (gitignore output) và tùy chọn `paper/`.
 
 ## 4. Cấu hình `vibe/config.toml`
 

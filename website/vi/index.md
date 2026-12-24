@@ -24,7 +24,7 @@ features:
       src: /icons/context.svg
       alt: Hai hồ sơ miền
     title: Hồ sơ prod & lab
-    details: Dùng prod để giao phần mềm (specs, build, debug) hoặc lab cho nghiên cứu và R&D (protocol, lit surveys/papers, sources.bib, pdfs gitignore, survey/lab/deliver).
+    details: Dùng prod để giao phần mềm (specs, build, debug) hoặc lab cho nghiên cứu và R&D (briefs, refs surveys/papers/sources.bib, pdfs gitignore, survey/lab/deliver).
     link: /vi/guide/concepts
   - icon:
       src: /icons/swarm.svg
@@ -121,7 +121,7 @@ vibe check
 ```text
 Axis 1 - Domain Profile (cấu trúc & DAG):
   prod (mặc định) : specs/{releases,features}, works/{build,debug}
-  lab             : protocol/, lit/{surveys,papers}/, refs/{sources.bib,pdfs/},
+  lab             : docs/{briefs,stds,adrs,rfcs}/, refs/{surveys,papers,sources.bib,pdfs/},
                     works/{survey,lab,deliver}
 
 Axis 2 - Control Policy (mức độ giám sát agent):

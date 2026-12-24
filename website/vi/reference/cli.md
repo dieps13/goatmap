@@ -31,7 +31,7 @@ Khởi tạo `README.md`, khối quản lý `AGENTS.md`, Context OS theo hồ s�
 vibe init [--profile {prod,lab}] [--mode {cruise,guided,strict}] [--reviewer {human,agent,both}] [--local] [--dry-run] [--force]
 ```
 
-- `--profile {prod,lab}`: Chọn `prod` (mặc định, giao phần mềm) hoặc `lab` (nghiên cứu/R&D với `protocol/`, `lit/{surveys,papers}/`, `refs/{sources.bib,pdfs/}`, `works/{survey,lab,deliver}/`).
+- `--profile {prod,lab}`: Chọn `prod` (mặc định, giao phần mềm) hoặc `lab` (nghiên cứu/R&D với `docs/briefs/`, `refs/{surveys,papers,sources.bib,pdfs/}`, `works/{survey,lab,deliver}/`).
 - `--mode {cruise,guided,strict}`: Chọn `cruise` (không cổng giữa chừng, giữ safety floor, duyệt commit tay), `guided` (mặc định, tự chủ 2 cổng) hoặc `strict` (mở rộng file được bảo vệ và bắt buộc bằng chứng xác minh).
 - `--reviewer {human,agent,both}`: Chọn `human`, `agent` hoặc `both` (mặc định `both` cho `guided`/`strict`, `agent` cho `cruise`).
 - `--local`: Chỉ tạo bên trong `vibe/`, thêm `vibe/` vào `.git/info/exclude`, giữ nguyên `README.md`, `AGENTS.md` và git hooks.
@@ -74,7 +74,7 @@ vibe check [--fast] [--only <id>] [--allow-protected]
 Đầu ra văn bản mặc định dùng thẻ ASCII (`[PASS]`, `[FAIL]`, `[ERR]`, `[SKIP]`):
 
 ```text
-[FAIL] markdown-dag vibe/docs/protocol/methodology.md:12 | dag-refs-pdf-link (Relative link into vibe/refs/pdfs/ forbidden) | fix: Cite the paper by backtick citekey matching vibe/refs/sources.bib
+[FAIL] markdown-dag vibe/docs/briefs/methodology.md:12 | dag-refs-pdf-link (Relative link into vibe/refs/pdfs/ forbidden) | fix: Cite the paper by backtick citekey matching vibe/refs/sources.bib
 [PASS] tmp-guard (0 issues, 0.01s)
 SUMMARY: FAIL (1 passed, 1 failed, 0 errors)
 ```

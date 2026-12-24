@@ -1,6 +1,6 @@
 # Feature Spec: Profiles and Control Modes
 
-- **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Protocol Folder and Group Validation](../../../adrs/2026-12-24-v0-3-lab-protocol-folder.md)
+- **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Briefs and Unified Refs Layout](../../../adrs/2026-12-24-v0-3-lab-briefs-and-unified-refs.md)
 - **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
 
 ## Contract
@@ -20,12 +20,12 @@ Allowed values: `"prod"` (default), `"lab"`.
 
 - **`prod`:** Software delivery layout with `vibe/docs/specs/{releases,features/core}/` and `vibe/works/{build,debug}/`.
 - **`lab`:** Academic research and applied R&D layout with:
-  - `vibe/docs/protocol/` for study/experiment protocols (either a single `<slug>.md` file, modular full-name files such as `problem-statement.md`, `research-questions.md`, `hypotheses.md`, and `methodology.md`, or per-study subfolders `vibe/docs/protocol/<study>/`).
-  - `vibe/docs/lit/surveys/` for synthesis matrices comparing papers.
-  - `vibe/docs/lit/papers/` for atomic leaf paper notes (`<citekey>.md`, zero outbound links, `<= 80` lines recommended).
+  - `vibe/docs/briefs/` for research briefs (either a single `<slug>.md` file, modular full-name files such as `problem-statement.md`, `research-questions.md`, `hypotheses.md`, and `methodology.md`, or per-study subfolders `vibe/docs/briefs/<study>/`).
+  - `vibe/refs/surveys/` for synthesis matrices comparing papers.
+  - `vibe/refs/papers/` for atomic leaf paper notes (`<citekey>.md`, zero outbound links, `<= 80` lines recommended).
   - `vibe/refs/sources.bib` (tracked single-source BibTeX registry) and `vibe/refs/pdfs/` (gitignored full-text PDFs named `<citekey>.pdf`).
   - `vibe/works/{survey,lab,deliver}/` for log-driven surveys, hypothesis-driven experiments, and deliverables (overridable via `[works]`).
-- **Recommended external `lab` layout (non-invasive):** Keep `src/<pkg>/` (reusable core with smoke tests), `labs/` (disposable sandboxes, one-way `labs/ -> src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/`, tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
+- **Recommended external `lab` layout (non-invasive):** Keep `src/<pkg>/` (reusable core with smoke tests), `scripts/` (runnable Python drivers) and `notebooks/` (`.ipynb` exploration/plotting, outputs stripped; both one-way into `src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/`, tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
 - **Transition:** Both profiles share `README.md`, `AGENTS.md`, `vibe/{config.toml,.gitignore,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds,adrs,rfcs}/`, `vibe/tools/checks/`, and `vibe/tmp/`. A mature `lab` repo transitions to `prod` by updating `profile = "prod"` in `vibe/config.toml`.
 
 ### Control Modes (`mode`)
@@ -34,7 +34,7 @@ Allowed values: `"cruise"`, `"guided"` (default), `"strict"`.
 
 - **`cruise`:** Zero mid-flight approval gates; agent chooses design, builds, verifies, and reports gaps. Keeps the non-negotiable safety floor (`safety`, `tmp-guard`, no destructive git commands, no faked green results) and defaults to human-approved commits (no automatic `git commit`).
 - **`guided`:** 2-Gate Batch Autonomy (Gate 1 batch alignment -> autonomous parallel waves -> Gate 2 review and commit approval).
-- **`strict`:** Tight governance locks, expanded `[protected].files` (including `vibe/PROCESS.md` and approved specs/protocol), and explicit verification evidence required before closeout.
+- **`strict`:** Tight governance locks, expanded `[protected].files` (including `vibe/PROCESS.md` and approved specs/briefs), and explicit verification evidence required before closeout.
 
 ### Reviewers (`reviewer`)
 
