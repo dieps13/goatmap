@@ -134,7 +134,7 @@ Example `goat/gear/01_no_todo_without_issue.py`:
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 TARGET_DIR = ROOT / "src"
 
 

@@ -41,7 +41,10 @@ Mọi script trong kho chỉ dùng thư viện chuẩn Python `>= 3.11`, chạy 
 | Script | Phạm vi | Phát hiện gì |
 | :--- | :---: | :--- |
 | `floor_guard.py` | Diff | Chặn dòng mới thêm `# noqa`, `# type: ignore`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, hoặc `except: pass` (không in dòng mã nguồn) |
+| `no_emoji_ascii.py` | Chung | Chặn emoji hoặc byte non-ASCII ngoài thư mục bản địa hóa (`website/vi/`, `docs/vi/`, `i18n/`, `locales/`) |
+| `no_local_paths.py` | Chung | Chặn hardcode đường dẫn máy cá nhân (`C:\Users\...`, `/Users/...`, `/home/...`, `/mnt/*/Users/...`) trong code/config (không in username) |
 | `bib_citekey_parity.py` | `lab` | Ghi chú paper trong `literature/findings/<citekey>.md` chưa có trong `literature/sources.bib` |
+| `archive_naming.py` | `lab` | File PDF trong `literature/archive/` sai mẫu `YYYY_FirstAuthor_ShortTitle.pdf`, hoặc finding note thiếu/sai dòng `- **Archive:**` |
 | `ipynb_clean.py` | `lab` | File `.ipynb` tracked/non-ignored còn giữ output cell hoặc execution count |
 | `one_way_src_boundary.py` | `lab` | Module trong `src/` import ngược từ `scripts` hoặc `notebooks` |
 

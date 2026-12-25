@@ -41,7 +41,10 @@ All catalog checks use Python `>= 3.11` standard library only, run with `shell=F
 | Script | Scope | What It Catches |
 | :--- | :---: | :--- |
 | `floor_guard.py` | Diff | Newly added `# noqa`, `# type: ignore`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or bare `except: pass` (never echoes source lines) |
+| `no_emoji_ascii.py` | Common | Emojis or non-ASCII bytes outside localization paths (`website/vi/`, `docs/vi/`, `i18n/`, `locales/`) |
+| `no_local_paths.py` | Common | Hardcoded user-specific local paths (`C:\Users\...`, `/Users/...`, `/home/...`, `/mnt/*/Users/...`) in code/config (never echoes usernames) |
 | `bib_citekey_parity.py` | `lab` | Paper notes under `literature/findings/<citekey>.md` missing from `literature/sources.bib` |
+| `archive_naming.py` | `lab` | Original PDFs under `literature/archive/` not matching `YYYY_FirstAuthor_ShortTitle.pdf`, or finding notes missing a valid backtick `- **Archive:**` field |
 | `ipynb_clean.py` | `lab` | Tracked or non-ignored `.ipynb` files retaining cell outputs or execution counts |
 | `one_way_src_boundary.py` | `lab` | Python modules in `src/` importing directly from `scripts` or `notebooks` |
 

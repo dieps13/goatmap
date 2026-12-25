@@ -169,3 +169,112 @@ def test_catalog_one_way_src_boundary_pass_and_fail(tmp_path: Path) -> None:
     bad_proc = _run_check(script)
     assert bad_proc.returncode == 1
     assert "src/pkg/bad.py:1: forbidden import of 'scripts'" in bad_proc.stderr
+
+
+def test_catalog_no_emoji_ascii_pass_fail_and_error(tmp_path: Path) -> None:
+    script = _install_check(tmp_path, "no_emoji_ascii.py")
+    assert _run_check(script).returncode == 2
+
+    _git(tmp_path, "init")
+    app = tmp_path / "src" / "app.py"
+    app.parent.mkdir(parents=True)
+    app.write_text("print('[PASS] ok')\n", encoding="utf-8")
+    vi_doc = tmp_path / "website" / "vi" / "index.md"
+    vi_doc.parent.mkdir(parents=True)
+    vi_doc.write_text("Xin ch\u00e0o\n", encoding="utf-8")
+    assert _run_check(script).returncode == 0
+
+    sentinel = "HIDDEN_TOKEN_VALUE"
+    app.write_text(f"MSG = '{sentinel} \u2705'\n", encoding="utf-8")
+    bad_proc = _run_check(script)
+    assert bad_proc.returncode == 1
+    assert "src/app.py:1: non-ascii character U+2705" in bad_proc.stderr
+    assert sentinel not in bad_proc.stderr
+    assert sentinel not in bad_proc.stdout
+
+
+def test_catalog_no_local_paths_pass_fail_and_error(tmp_path: Path) -> None:
+    script = _install_check(tmp_path, "no_local_paths.py")
+    assert _run_check(script).returncode == 2
+
+    _git(tmp_path, "init")
+    cfg = tmp_path / "src" / "cfg.py"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text("DATA_DIR = 'data/raw'\n", encoding="utf-8")
+    (tmp_path / "README.md").write_text("Example: C:\\Users\\alice\\demo\n", encoding="utf-8")
+    fixture = tmp_path / "tests" / "test_x.py"
+    fixture.parent.mkdir(parents=True)
+    fixture.write_text("SAMPLE = '/Users/bob/demo'\n", encoding="utf-8")
+    assert _run_check(script).returncode == 0
+
+    cfg.write_text(
+        "WIN = r'C:\\Users\\secretuser\\data'\nLIN = '/home/devuser/work'\n",
+        encoding="utf-8",
+    )
+    bad_proc = _run_check(script)
+    assert bad_proc.returncode == 1
+    assert "src/cfg.py:1: windows-user-path" in bad_proc.stderr
+    assert "src/cfg.py:2: linux-home-path" in bad_proc.stderr
+    assert "secretuser" not in bad_proc.stderr
+    assert "secretuser" not in bad_proc.stdout
+    assert "devuser" not in bad_proc.stderr
+    assert "devuser" not in bad_proc.stdout
+
+
+def test_catalog_archive_naming_pass_fail_and_error(tmp_path: Path) -> None:
+    script = _install_check(tmp_path, "archive_naming.py")
+    assert _run_check(script).returncode == 0
+
+    findings = tmp_path / "literature" / "findings"
+    findings.mkdir(parents=True)
+    (findings / "_template.md").write_text("# Template\n", encoding="utf-8")
+    (findings / "vaswani2017attention.md").write_text(
+        "# Attention\n\n- **Archive:** `2017_Vaswani_Attention_Is_All_You_Need.pdf`\n",
+        encoding="utf-8",
+    )
+    (findings / "survey2025none.md").write_text(
+        "# Note\n\n- **Archive:** `none`\n",
+        encoding="utf-8",
+    )
+    # Passes when archive/ is absent (gitignored on CI).
+    assert _run_check(script).returncode == 0
+
+    archive = tmp_path / "literature" / "archive"
+    archive.mkdir(parents=True)
+    (archive / "2017_Vaswani_Attention_Is_All_You_Need.pdf").write_bytes(b"%PDF-1.7\n")
+    assert _run_check(script).returncode == 0
+
+    (archive / "my paper.pdf").write_bytes(b"%PDF-1.7\n")
+    (findings / "missing2025.md").write_text("# Missing field\n", encoding="utf-8")
+    (findings / "link2025.md").write_text(
+        "# Link field\n\n- **Archive:** [pdf](../archive/2017_Vaswani_Paper.pdf)\n",
+        encoding="utf-8",
+    )
+    (findings / "badname2025.md").write_text(
+        "# Bad name\n\n- **Archive:** `vaswani2017.pdf`\n",
+        encoding="utf-8",
+    )
+    bad_proc = _run_check(script)
+    assert bad_proc.returncode == 1
+    assert "literature/archive/my paper.pdf" in bad_proc.stderr
+    assert "literature/findings/missing2025.md" in bad_proc.stderr
+    assert "literature/findings/link2025.md" in bad_proc.stderr
+    assert "literature/findings/badname2025.md" in bad_proc.stderr
+
+    # Corrupt UTF-8 bytes return exit 2.
+    (findings / "corrupt2025.md").write_bytes(b"\xff\xfe")
+    assert _run_check(script).returncode == 2
+
+    # --local layout under goat/literature/ works cleanly when root literature/ is absent.
+    local_repo = tmp_path / "local_repo"
+    local_script = _install_check(local_repo, "archive_naming.py")
+    local_findings = local_repo / "goat" / "literature" / "findings"
+    local_findings.mkdir(parents=True)
+    (local_findings / "doe2026demo.md").write_text(
+        "# Demo\n\n- **Archive:** `2026_Doe_Demo_Paper.pdf`\n",
+        encoding="utf-8",
+    )
+    local_archive = local_repo / "goat" / "literature" / "archive"
+    local_archive.mkdir(parents=True)
+    (local_archive / "2026_Doe_Demo_Paper.pdf").write_bytes(b"%PDF-1.7\n")
+    assert _run_check(local_script).returncode == 0

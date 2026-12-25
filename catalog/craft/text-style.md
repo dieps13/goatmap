@@ -14,4 +14,4 @@ Read when authoring code, comments, CLI logs, commit messages, or repository doc
 
 ## Verification
 
-Scan source, tests, and English docs for non-ASCII bytes and decorative icons, and check shell hooks for LF endings.
+Scan source, tests, and English docs for non-ASCII bytes and decorative icons (or enable `no_emoji_ascii.py`), and check shell hooks for LF endings.

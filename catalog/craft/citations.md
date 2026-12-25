@@ -14,4 +14,4 @@ Read before adding BibTeX entries, archiving original PDFs, writing finding note
 
 ## Verification
 
-Confirm every finding note citekey exists in `literature/sources.bib` (or enable `bib_citekey_parity.py`) and each `- **Archive:**` filename matches `literature/archive/`.
+Confirm every finding note citekey exists in `literature/sources.bib` (or enable `bib_citekey_parity.py`) and each `- **Archive:**` filename matches `literature/archive/` (or enable `archive_naming.py`).
