@@ -17,6 +17,11 @@
 </p>
 
 <p align="center">
+  <strong>3 commands &middot; 0 dependencies &middot; 5 core gates &middot; 20 playbooks &amp; 7 checks</strong><br />
+  <sub>Python 3.11+ stdlib only &middot; Windows, macOS, and Linux &middot; Strict exit codes 0, 1, 2</sub>
+</p>
+
+<p align="center">
   <a href="#the-mountain-goat-story">The Story</a> &middot;
   <a href="#the-cliff-vs-the-trail">Before / After</a> &middot;
   <a href="#30-second-climb">Quickstart</a> &middot;
@@ -27,15 +32,6 @@
   <a href="#cli-reference">CLI</a> &middot;
   <a href="#faq">FAQ</a>
 </p>
-
-<table align="center">
-  <tr>
-    <td align="center" width="25%"><h3>3 commands</h3><code>init</code>, <code>status</code>, <code>check</code><br /><sub>strict exit codes <code>0</code>, <code>1</code>, <code>2</code></sub></td>
-    <td align="center" width="25%"><h3>0 dependencies</h3>Python <code>&gt;= 3.11</code> stdlib only<br /><sub>Windows, macOS, and Linux</sub></td>
-    <td align="center" width="25%"><h3>5 core gates</h3>one-way Markdown DAG &amp; safety<br /><sub>plus custom checks in <code>goat/gear/</code></sub></td>
-    <td align="center" width="25%"><h3>20 + 7 catalog</h3>playbooks &amp; stdlib checks<br /><sub>opt-in packs for <code>prod</code> and <code>lab</code></sub></td>
-  </tr>
-</table>
 
 ---
 
