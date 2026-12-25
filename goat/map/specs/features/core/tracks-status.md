@@ -1,7 +1,7 @@
 # Feature Spec: Works and Status (`gmap status`)
 
 - **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md)
-- **Standards:** [testing.md](../../../stds/testing.md)
+- **Standards:** [testing.md](../../../../craft/testing.md)
 
 ## Contract
 

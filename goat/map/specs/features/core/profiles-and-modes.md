@@ -1,7 +1,7 @@
 # Feature Spec: Profiles and Control Modes
 
 - **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Briefs and Unified Refs Layout](../../../adrs/2026-12-24-v0-3-lab-briefs-and-unified-refs.md), [v0.3 Minimal Init Standards, Operational Rules, and Opt-In Catalog](../../../adrs/2026-12-24-v0-3-minimal-init-stds-and-catalog.md)
-- **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
+- **Standards:** [text-style.md](../../../../craft/text-style.md), [testing.md](../../../../craft/testing.md)
 
 ## Contract
 
@@ -26,7 +26,7 @@ Allowed values: `"prod"` (default), `"lab"`.
   - `literature/sources.bib` (tracked single-source BibTeX registry) and `literature/archive/` (gitignored full-text PDFs named `<citekey>.pdf`).
   - `goat/tracks/{survey,lab,deliver}/` for log-driven surveys, hypothesis-driven experiments, and deliverables (overridable via `[tracks]`).
 - **Recommended external `lab` layout (non-invasive):** Keep `src/<pkg>/` (reusable core with smoke tests), `scripts/` (runnable Python drivers) and `notebooks/` (`.ipynb` exploration/plotting, outputs stripped; both one-way into `src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/`, tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
-- **Transition:** Both profiles share root `README.md`, `AGENTS.md`, `LAWS.md`, `TRAIL.md`, `LEGEND.md` (`goat/{LAWS,TRAIL,LEGEND}.md` in `--local`), plus `goat/{config.toml,.gitignore}`, `goat/map/{stds/_template.md,adrs,rfcs}/`, `goat/gear/`, and `goat/camp/`. Optional standards and repo checks live in `catalog/{stds,checks}/` so teams adopt only what they need. A mature `lab` repo transitions to `prod` by updating `profile = "prod"` in `goat/config.toml`.
+- **Transition:** Both profiles share root `README.md` and `AGENTS.md`, plus `goat/{config.toml,.gitignore,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/craft/_template.md`, `goat/map/{adrs,rfcs}/`, `goat/gear/`, and `goat/camp/`. Optional craft playbooks and repo checks live in `catalog/{craft,checks}/` so teams adopt only what they need. A mature `lab` repo transitions to `prod` by updating `profile = "prod"` in `goat/config.toml`.
 
 ### Control Modes (`mode`)
 
@@ -34,7 +34,7 @@ Allowed values: `"cruise"`, `"guided"` (default), `"strict"`.
 
 - **`cruise`:** Zero mid-flight approval gates; agent chooses design, builds, verifies, and reports gaps. Keeps the non-negotiable safety floor (`safety`, `camp-guard`, no destructive git commands, no faked green results) and defaults to human-approved commits (no automatic `git commit`).
 - **`guided`:** 2-Gate Batch Autonomy (Gate 1 batch alignment -> autonomous parallel waves -> Gate 2 review and commit approval).
-- **`strict`:** Tight governance locks, expanded `[protected].files` (including `TRAIL.md`, or `goat/TRAIL.md` in `--local`, and approved specs/briefs), and explicit verification evidence required before closeout.
+- **`strict`:** Tight governance locks, expanded `[protected].files` (including `goat/TRAIL.md` and approved specs/briefs), and explicit verification evidence required before closeout.
 
 ### Reviewers (`reviewer`)
 

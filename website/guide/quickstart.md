@@ -51,23 +51,24 @@ Default `gmap init` updates only the managed `<!-- goat:start -->` / `<!-- goat:
 
 ## 3. Resulting Layouts (`prod` vs `lab`)
 
-Both profiles share `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `goat/{.gitignore,config.toml,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/map/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `goat/gear/`, and `goat/camp/{logs,cache}/`.
+Both profiles share `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `goat/{.gitignore,config.toml,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/craft/_template.md`, `goat/map/{adrs,rfcs/{open,promoted,rejected}}/`, `goat/gear/`, and `goat/camp/{logs,cache}/`.
 
 ```text
 prod (default):                     lab (research & R&D):
 goat/                               goat/
-|-- docs/                           |-- docs/
+|-- craft/                          |-- craft/
+|-- map/                            |-- map/
 |   |-- specs/                      |   |-- briefs/
-|   |   |-- releases/               |   `-- stds/ adrs/ rfcs/
-|   |   `-- features/               |-- refs/
-|   |-- stds/ adrs/ rfcs/           |   |-- sources.bib    # tracked registry
-`-- works/                          |   |-- pdfs/          # gitignored
-    |-- build/                      |   |-- surveys/
-    `-- debug/                      |   `-- papers/        # leaf notes
-                                    `-- works/
-                                        |-- survey/        # topic.md + notes/
-                                        |-- lab/           # plan.md + runs/
-                                        `-- deliver/       # plan.md + runs/
+|   |   |-- releases/               |   `-- adrs/ rfcs/
+|   |   `-- features/               `-- tracks/
+|   `-- adrs/ rfcs/                     |-- survey/        # topic.md + notes/
+`-- tracks/                             |-- lab/           # plan.md + runs/
+    |-- build/                          `-- deliver/       # plan.md + runs/
+    `-- debug/                      literature/
+                                        |-- sources.bib    # tracked registry
+                                        |-- archive/       # gitignored originals
+                                        |-- surveys/
+                                        `-- findings/      # leaf notes
 ```
 
 For `lab` repositories outside `goat/`, GoatMap recommends separating `src/<pkg>/` (tested core), `scripts/` (runnable Python drivers), `notebooks/` (`.ipynb` exploration/plotting, both one-way into `src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/` plus tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.

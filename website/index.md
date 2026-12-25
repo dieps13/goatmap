@@ -24,7 +24,7 @@ features:
       src: /icons/context.svg
       alt: Two Domain Profiles
     title: prod & lab Profiles
-    details: Use prod for shipping software (specs, build, debug) or lab for research and R&D (briefs, refs surveys/papers/sources.bib, gitignored pdfs, survey/lab/deliver).
+    details: Use prod for shipping software (specs, build, debug) or lab for research and R&D (briefs, literature/{surveys,findings,sources.bib,archive/}, survey/lab/deliver).
     link: /guide/concepts
   - icon:
       src: /icons/swarm.svg
@@ -120,9 +120,9 @@ gmap check
 
 ```text
 Axis 1 - Domain Profile (what layout & DAG you use):
-  prod (default) : specs/{releases,features}, works/{build,debug}
-  lab            : docs/{briefs,stds,adrs,rfcs}/, literature/{surveys,findings,sources.bib,archive/},
-                   works/{survey,lab,deliver}
+  prod (default) : goat/map/specs/{releases,features}, goat/craft/, goat/tracks/{build,debug}
+  lab            : goat/map/{briefs,adrs,rfcs}/, goat/craft/, literature/{surveys,findings,sources.bib,archive/},
+                   goat/tracks/{survey,lab,deliver}
 
 Axis 2 - Control Policy (how tightly agents are overseen):
   mode     : cruise (safety floor, human-approved commit) | guided (2-Gate) | strict (expanded locks)

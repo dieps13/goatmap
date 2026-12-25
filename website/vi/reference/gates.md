@@ -78,12 +78,12 @@ full = [
 
 ## Bảng DAG cho hồ sơ `lab`
 
-Các cạnh dùng chung (`README`, `AGENTS`, `TRAIL`, `LAWS`, `LEGEND`, `STDS`, `RFC_OPEN`, `RFC_PROMOTED`, `RFC_REJECTED`, `OTHER`) giống hệt `prod`. Các cạnh miền trong chế độ `lab`:
+Các cạnh dùng chung (`README`, `AGENTS`, `TRAIL`, `LAWS`, `LEGEND`, `CRAFT`, `RFC_OPEN`, `RFC_PROMOTED`, `RFC_REJECTED`, `OTHER`) giống hệt `prod`. Các cạnh miền trong chế độ `lab`:
 
 | Nhóm nguồn | Đường dẫn | Đích liên kết hợp lệ |
 | :--- | :--- | :--- |
-| `TRACKS` | `goat/tracks/` | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS`, cùng work item |
-| `BRIEF` | `goat/map/briefs/` | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS` |
+| `TRACKS` | `goat/tracks/` | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT`, cùng work item |
+| `BRIEF` | `goat/map/briefs/` | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT` |
 | `ADR` | `goat/map/adrs/` | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `LIT_SURVEY`, `LIT_FINDING`, `RFC_PROMOTED` |
 | `LIT_SURVEY` | `literature/surveys/` | `LIT_SURVEY`, `LIT_FINDING` |
 | `LIT_FINDING` | `literature/findings/` | Không (tài liệu lá) |

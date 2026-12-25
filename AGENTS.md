@@ -4,14 +4,14 @@
 ## Reading Order
 
 1. Always read at session start: `AGENTS.md`, [goat/LAWS.md](goat/LAWS.md), [goat/TRAIL.md](goat/TRAIL.md), and [goat/LEGEND.md](goat/LEGEND.md).
-2. Read on demand: relevant files under `goat/map/specs/`, `goat/map/adrs/`, and `goat/map/stds/`.
+2. Read on demand: relevant files under `goat/map/specs/`, `goat/map/adrs/`, and `goat/craft/`.
 3. Do not preload `goat/map/rfcs/`, `goat/tracks/`, or `goat/camp/` unless requested.
 4. Setup and human overview live in `README.md`.
 
 ## Harness Architecture
 
 - Package flow (`tach.toml`, one-way): `goatmap.cli` -> `{goatmap.assets, goatmap.core, goatmap.gates}` -> `goatmap.core` (`goatmap.core` and `goatmap.assets` depend on nothing internal; Python `>= 3.11` stdlib only).
-- Governance root: `goat/{config.toml,LAWS.md,TRAIL.md,LEGEND.md,map/,tracks/,gear/,camp/}` (`--local` keeps everything inside `goat/`).
+- Governance root: `goat/{config.toml,LAWS.md,TRAIL.md,LEGEND.md,craft/,map/,tracks/,gear/,camp/}` (`--local` keeps everything inside `goat/`).
 - Pre-commit hook: `.githooks/pre-commit` runs `gmap check --fast` (and honors `GOAT_ALLOW_PROTECTED=1`).
 - Never store active task state in `AGENTS.md`; inspect derived state from `goat/tracks/` and git with `gmap status`.
 

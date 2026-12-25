@@ -7,9 +7,9 @@ Shared vocabulary for humans and agents working in this repository. Pair with `A
 | Term | Location | Mutable | Purpose |
 | :--- | :--- | :--- | :--- |
 | **Router** | `AGENTS.md` | Yes | Short session-start index (`<= 80` lines, `< 20 KB`) linking only to `LAWS.md`, `TRAIL.md`, and `LEGEND.md`. |
-| **Rules** | `LAWS.md` | Rare | Hard invariants, safety laws, budgets, and anti-rationalization rules (`<= 100` lines; inside `goat/` for `--local`). |
-| **Process** | `TRAIL.md` | Rare | 2-Gate Batch Autonomy, work sizing, quality loops, and closing steps (`<= 120` lines; inside `goat/` for `--local`). |
-| **Standard (`stds`)** | `goat/map/stds/*.md` | Rare | On-demand topic rules (`commit`, `decisions`, `swarm`, `testing`, `text-style`) with zero outbound links. |
+| **Rules** | `LAWS.md` | Rare | Hard invariants, safety laws, budgets, and anti-rationalization rules (`<= 100` lines). |
+| **Process** | `TRAIL.md` | Rare | 2-Gate Batch Autonomy, work sizing, quality loops, and closing steps (`<= 120` lines). |
+| **Craft (`craft/`)** | `goat/craft/*.md` | Rare | On-demand topic playbooks (`commit`, `decisions`, `swarm`, `testing`, `text-style`) with zero outbound links. |
 | **RFC** | `goat/map/rfcs/{open,promoted,rejected}/` | Move-only | Non-normative idea proposal; folder name is the sole status. Never implement from `open/`. |
 | **ADR** | `goat/map/adrs/YYYY-MM-DD-<slug>.md` | Append-only | Architectural decision record containing `## Decision`. Supersede with a new dated ADR. |
 | **Release Spec** | `goat/map/specs/releases/vX-Y.md` | Progress | Release scope, feature-spec links, and acceptance summary. |
@@ -24,9 +24,9 @@ One-way link order enforced by `markdown-dag`:
 
 - Layer 0: `README.md` -> `AGENTS.md` (and non-`goat/` docs).
 - Layer 1: `AGENTS.md` -> `LAWS.md`, `TRAIL.md`, `LEGEND.md`.
-- Layer 2: `TRAIL.md` -> `LAWS.md`, `LEGEND.md`, `stds/`; `LAWS.md` -> `LEGEND.md`, `stds/`.
-- Layer 3: `specs/releases/` -> `specs/features/`, `adrs/`; `specs/features/` -> `specs/features/`, `adrs/`, `stds/`; `adrs/` -> older/acyclic `adrs/`, `rfcs/promoted/`; `tracks/` -> `specs/`, `adrs/`, `stds/`.
-- Leaves (zero outbound links): `LEGEND.md`, `stds/`, `rfcs/promoted/`, `rfcs/rejected/`, and quarantined `rfcs/open/` (canonical links forbidden).
+- Layer 2: `TRAIL.md` -> `LAWS.md`, `LEGEND.md`, `craft/`; `LAWS.md` -> `LEGEND.md`, `craft/`.
+- Layer 3: `specs/releases/` -> `specs/features/`, `adrs/`; `specs/features/` -> `specs/features/`, `adrs/`, `craft/`; `adrs/` -> older/acyclic `adrs/`, `rfcs/promoted/`; `tracks/` -> `specs/`, `adrs/`, `craft/`.
+- Leaves (zero outbound links): `LEGEND.md`, `craft/`, `rfcs/promoted/`, `rfcs/rejected/`, and quarantined `rfcs/open/` (canonical links forbidden).
 
 ## 3. Core Checks and Exit Codes
 
@@ -54,4 +54,4 @@ Exit codes: `0` pass, `1` blocking violation, `2` config, tool, safety, or invoc
 - **Two-Stage Review:** Spec compliance check first, then code quality, security, and outside-diff caller review.
 - **3-Fix Breaker:** Stop patching after 3 failed attempts on the same failure and re-examine architecture.
 - **Protected File:** File glob in `[protected].files` (`goat/config.toml`, `LAWS.md`, `.githooks/*`, `tach.toml`, `pyproject.toml`).
-- **Local Mode (`--local`):** Scaffolds inside `goat/` only (including `goat/{LAWS,TRAIL,LEGEND}.md`) and adds `goat/` to git `info/exclude`.
+- **Local Mode (`--local`):** Scaffolds inside `goat/` only and adds `goat/` to git `info/exclude`.

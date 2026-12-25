@@ -54,15 +54,15 @@ def _seed_valid_tree(root: Path) -> None:
         "# Agents\n"
         "[rules](goat/LAWS.md) [proc](goat/TRAIL.md) [terms](goat/LEGEND.md)\n",
     )
-    _write(root, "goat/LAWS.md", "# Rules\n[terms](LEGEND.md) [std](map/stds/testing.md)\n")
+    _write(root, "goat/LAWS.md", "# Rules\n[terms](LEGEND.md) [std](craft/testing.md)\n")
     _write(
         root,
         "goat/TRAIL.md",
-        "# Process\n[rules](LAWS.md) [terms](LEGEND.md) [std](map/stds/commit.md)\n",
+        "# Process\n[rules](LAWS.md) [terms](LEGEND.md) [std](craft/commit.md)\n",
     )
     _write(root, "goat/LEGEND.md", "# Terms\nPaths use `goat/map/adrs/`.\n")
-    _write(root, "goat/map/stds/testing.md", "# Testing\n\n## When to Use\nNow.\n")
-    _write(root, "goat/map/stds/commit.md", "# Commit\n\n## When to Use\nNow.\n")
+    _write(root, "goat/craft/testing.md", "# Testing\n\n## When to Use\nNow.\n")
+    _write(root, "goat/craft/commit.md", "# Commit\n\n## When to Use\nNow.\n")
     _write(root, "goat/map/rfcs/promoted/2026-12-01-idea.md", "# Idea\n")
     _write(root, "goat/map/rfcs/rejected/2026-12-02-nope.md", "# Nope\n")
     _write(root, "goat/map/rfcs/open/2026-12-24-draft.md", "# Draft\n")
@@ -80,7 +80,7 @@ def _seed_valid_tree(root: Path) -> None:
         root,
         "goat/map/specs/features/core/auth.md",
         "# Auth\n\n## Acceptance Criteria\nPass.\n\n"
-        "[adr](../../../adrs/2026-12-20-new.md) [std](../../../stds/testing.md)\n",
+        "[adr](../../../adrs/2026-12-20-new.md) [std](../../../../craft/testing.md)\n",
     )
     _write(
         root,
@@ -112,8 +112,9 @@ def test_markdown_dag_passes_valid_five_layer_tree(tmp_path: Path) -> None:
 
 def test_markdown_dag_catches_every_forbidden_edge(tmp_path: Path) -> None:
     _seed_valid_tree(tmp_path)
-    # Leaf violation in LEGEND.md
+    # Leaf violation in LEGEND.md and craft/testing.md
     _write(tmp_path, "goat/LEGEND.md", "# Terms\n[bad](LAWS.md)\n")
+    _write(tmp_path, "goat/craft/testing.md", "# Testing\n[bad](../LAWS.md)\n")
     # Upward link from ADR -> spec
     _write(
         tmp_path,
@@ -167,6 +168,7 @@ def test_markdown_dag_catches_every_forbidden_edge(tmp_path: Path) -> None:
     assert result.status == "fail"
     rules_by_path = {(f.path, f.rule) for f in result.findings}
     assert ("goat/LEGEND.md", "dag-forbidden-link") in rules_by_path
+    assert ("goat/craft/testing.md", "dag-forbidden-link") in rules_by_path
     assert ("goat/map/adrs/2026-12-21-bad.md", "dag-forbidden-link") in rules_by_path
     assert ("goat/map/adrs/2026-12-05-older.md", "dag-adr-order") in rules_by_path
     assert ("goat/map/specs/features/core/bad.md", "dag-forbidden-link") in rules_by_path
@@ -273,10 +275,10 @@ def _seed_valid_lab_tree(root: Path) -> None:
         "# Agents\n"
         "[rules](goat/LAWS.md) [proc](goat/TRAIL.md) [terms](goat/LEGEND.md)\n",
     )
-    _write(root, "goat/LAWS.md", "# Rules\n[terms](LEGEND.md) [std](map/stds/methods.md)\n")
+    _write(root, "goat/LAWS.md", "# Rules\n[terms](LEGEND.md) [std](craft/methods.md)\n")
     _write(root, "goat/TRAIL.md", "# Process\n[rules](LAWS.md) [terms](LEGEND.md)\n")
     _write(root, "goat/LEGEND.md", "# Terms\n")
-    _write(root, "goat/map/stds/methods.md", "# Methods\n")
+    _write(root, "goat/craft/methods.md", "# Methods\n")
     _write(root, "goat/map/rfcs/promoted/2026-12-01-idea.md", "# Idea\n")
     _write(
         root,
@@ -325,7 +327,7 @@ def _seed_valid_lab_tree(root: Path) -> None:
         "[adr](../adrs/2026-12-10-model.md) "
         "[survey](../../../literature/surveys/overview.md) "
         "[paper](../../../literature/findings/smith2025.md) "
-        "[std](../stds/methods.md)\n",
+        "[std](../../craft/methods.md)\n",
     )
     _write(
         root,
@@ -334,7 +336,7 @@ def _seed_valid_lab_tree(root: Path) -> None:
         "[adr](../../../map/adrs/2026-12-10-model.md) "
         "[survey](../../../../literature/surveys/baseline.md) "
         "[paper](../../../../literature/findings/smith2025.md) "
-        "[std](../../../map/stds/methods.md) "
+        "[std](../../../craft/methods.md) "
         "[run](runs/01.md)\n",
     )
     _write(root, "goat/tracks/lab/01-exp/runs/01.md", "# Run\n")
@@ -468,10 +470,10 @@ def test_markdown_dag_lab_brief_groups_and_cycles(tmp_path: Path) -> None:
 def test_markdown_dag_enforces_local_goat_core_docs_and_budgets(tmp_path: Path) -> None:
     _init_git(tmp_path)
     (tmp_path / ".git" / "info" / "exclude").write_text("goat/\n", encoding="utf-8")
-    _write(tmp_path, "goat/LAWS.md", "# Rules\n[terms](LEGEND.md) [std](map/stds/commit.md)\n")
+    _write(tmp_path, "goat/LAWS.md", "# Rules\n[terms](LEGEND.md) [std](craft/commit.md)\n")
     _write(tmp_path, "goat/TRAIL.md", "# Process\n[rules](LAWS.md) [terms](LEGEND.md)\n")
     _write(tmp_path, "goat/LEGEND.md", "# Terms\n")
-    _write(tmp_path, "goat/map/stds/commit.md", "# Commit\n")
+    _write(tmp_path, "goat/craft/commit.md", "# Commit\n")
 
     passed = run_markdown_dag(tmp_path, _cfg())
     assert passed.status == "pass"

@@ -10,7 +10,7 @@ Shared vocabulary for humans and agents. Backticks mark paths intentionally to k
 | Laws | `LAWS.md` | Tracked | Protected | Always-on research laws and invariants. |
 | Trail | `TRAIL.md` | Tracked | Rare | Survey-brief-lab-deliver lifecycle. |
 | Legend | `LEGEND.md` | Tracked | Rare | Shared vocabulary (zero links out). |
-| Standard | `goat/map/stds/<topic>.md` | Tracked | Updated as needed | On-demand playbook (zero links out). |
+| Craft | `goat/craft/<topic>.md` | Tracked | Updated as needed | On-demand playbook (zero links out). |
 | Brief | `goat/map/briefs/` | Tracked | Contract | Problem statement, RQs, hypotheses, kill criteria, methodology. |
 | Finding Note | `literature/findings/<citekey>.md` | Tracked | Append/refine | Structured notes for one paper. |
 | Survey | `literature/surveys/<slug>.md` | Tracked | Updated | Comparison matrix and research gaps. |
@@ -44,5 +44,5 @@ Never write `Status:` manually inside `plan.md` or `issue.md`; `gmap status` der
 - **`data/raw/` vs `data/processed/`:** `raw/` is immutable input; `processed/` holds reproducible derived outputs.
 - **`src/` vs `scripts/` & `notebooks/`:** `src/` holds reusable core code; `scripts/` holds CLI runners and `notebooks/` holds interactive `.ipynb` analysis importing `src/`.
 - **Brief vs Lab `plan.md`:** `goat/map/briefs/` (`problem-statement.md`, `research-questions.md`, `hypotheses.md`, `methodology.md`) states hypotheses and methodology; `plan.md` tracks one experiment batch.
-- **`literature/sources.bib` vs `literature/archive/`:** `sources.bib` is tracked metadata; `pdfs/` is gitignored local storage.
+- **`literature/sources.bib` vs `literature/archive/`:** `sources.bib` is tracked metadata; `archive/` is gitignored local storage.
 - **`goat/tracks/` vs `goat/camp/`:** `tracks/` is tracked append-only history; `camp/` is gitignored CLI scratch space.

@@ -7,8 +7,8 @@ Laws: [LAWS.md](LAWS.md). Terms: [LEGEND.md](LEGEND.md).
 GoatMap uses two human decision gates per batch instead of pausing after every tiny edit:
 
 1. **Gate 1 (Batch Alignment):** Present the batch scope, affected specs/ADRs, work items, disjoint worker ownership (if parallel), and verification commands. Start editing once the human approves the batch.
-2. **Autonomous Execution:** Execute approved waves end-to-end (implement, test, run checks, fix regressions, run internal review) all the way to green verification without stopping for routine progress checks. Stop early only when blocked, hitting the 3-Fix Breaker, needing a protected-file change, or facing a new architectural decision ([decisions.md](map/stds/decisions.md)).
-3. **Gate 2 (Delivery Review & Commit):** Present the concise summary, exact verification commands and exit codes, skipped items, remaining risks, and proposed Conventional Commit grouping ([commit.md](map/stds/commit.md)). Commit or push only after explicit approval.
+2. **Autonomous Execution:** Execute approved waves end-to-end (implement, test, run checks, fix regressions, run internal review) all the way to green verification without stopping for routine progress checks. Stop early only when blocked, hitting the 3-Fix Breaker, needing a protected-file change, or facing a new architectural decision ([decisions.md](craft/decisions.md)).
+3. **Gate 2 (Delivery Review & Commit):** Present the concise summary, exact verification commands and exit codes, skipped items, remaining risks, and proposed Conventional Commit grouping ([commit.md](craft/commit.md)). Commit or push only after explicit approval.
 
 ## 2. Work Sizing
 
@@ -40,7 +40,7 @@ Never cut trust-boundary validation, data-loss error handling, Windows/UTF-8 saf
 
 ## 4. Quality Loops
 
-- **Prove It Fails:** Every new check or non-trivial rule includes tests proving both pass (exit `0`) and real failure (exit `1` or `2`) ([testing.md](map/stds/testing.md)).
+- **Prove It Fails:** Every new check or non-trivial rule includes tests proving both pass (exit `0`) and real failure (exit `1` or `2`) ([testing.md](craft/testing.md)).
 - **Evidence Before Assertions:** Never claim a task passed without running verification fresh and checking full output and exit codes.
 - **Two-Stage Review:** Check spec compliance first (contract vs diff), then code quality, security, and callers outside the diff.
 - **3-Fix Breaker:** After 3 failed fix attempts on the same failure, stop patching, re-examine root cause and architecture, and report findings.
@@ -48,7 +48,7 @@ Never cut trust-boundary validation, data-loss error handling, Windows/UTF-8 saf
 
 ## 5. Multi-Agent Waves
 
-For parallel tasks with strictly disjoint ownership, follow [swarm.md](map/stds/swarm.md):
+For parallel tasks with strictly disjoint ownership, follow [swarm.md](craft/swarm.md):
 
 - Coordinator owns Gate 1 alignment, wave integration, merged-tree verification, and Gate 2 presentation.
 - Workers own strictly disjoint file sets and report exact edits and checks run.
@@ -59,4 +59,4 @@ For parallel tasks with strictly disjoint ownership, follow [swarm.md](map/stds/
 1. Run `ruff`, `pyright`, `tach`, `pytest`, `gmap status`, and `gmap check` fresh on the merged tree.
 2. Inspect `git status` and `git diff` to verify only intended files changed and no secrets or temporary files remain.
 3. Deliver the Gate 2 summary with exact commands, exit codes, what was skipped, and remaining risk.
-4. Keep commits atomic and Conventional Commits compliant once authorized ([commit.md](map/stds/commit.md)).
+4. Keep commits atomic and Conventional Commits compliant once authorized ([commit.md](craft/commit.md)).

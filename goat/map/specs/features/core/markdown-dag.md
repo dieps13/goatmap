@@ -1,7 +1,7 @@
 # Feature Spec: Markdown DAG (`markdown-dag`)
 
 - **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Briefs and Unified Refs Layout](../../../adrs/2026-12-24-v0-3-lab-briefs-and-unified-refs.md)
-- **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
+- **Standards:** [text-style.md](../../../../craft/text-style.md), [testing.md](../../../../craft/testing.md)
 
 ## Contract
 
@@ -11,24 +11,24 @@
 - **Shared DAG rules** (when `[dag].enforce = true`):
   - `README` -> `AGENTS`, `OTHER`.
   - `AGENTS` -> `TRAIL`, `LAWS`, `LEGEND`.
-  - `TRAIL` -> `LAWS`, `LEGEND`, `STDS`; `LAWS` -> `LEGEND`, `STDS`.
-  - Leaves (`LEGEND`, `STDS`, `RFC_PROMOTED`, `RFC_REJECTED`) -> zero outbound links; `RFC_OPEN` -> zero canonical outbound links and zero inbound links from outside `rfcs/open/`.
+  - `TRAIL` -> `LAWS`, `LEGEND`, `CRAFT`; `LAWS` -> `LEGEND`, `CRAFT`.
+  - Leaves (`LEGEND`, `CRAFT`, `RFC_PROMOTED`, `RFC_REJECTED`) -> zero outbound links; `RFC_OPEN` -> zero canonical outbound links and zero inbound links from outside `rfcs/open/`.
   - `OTHER` -> `OTHER`, `README`, `AGENTS`.
   - Inbound links into `TRACKS` from outside `goat/tracks/` and cross-work-item links are forbidden.
 - **`prod` DAG map:**
   - `SPEC_RELEASE` -> `SPEC_FEATURE`, `ADR`.
-  - `SPEC_FEATURE` -> `SPEC_FEATURE`, `ADR`, `STDS`.
+  - `SPEC_FEATURE` -> `SPEC_FEATURE`, `ADR`, `CRAFT`.
   - `ADR` -> older or same-day acyclic `ADR`, `RFC_PROMOTED`.
-  - `TRACKS` -> `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS` (plus same work-item links).
+  - `TRACKS` -> `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `CRAFT` (plus same work-item links).
 - **`lab` DAG map:**
-  - `TRACKS` -> `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS` (plus same work-item links).
-  - `BRIEF` (`goat/map/briefs/`) -> `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS`.
+  - `TRACKS` -> `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT` (plus same work-item links).
+  - `BRIEF` (`goat/map/briefs/`) -> `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT`.
   - `ADR` -> older or same-day acyclic `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `RFC_PROMOTED`.
   - `LIT_SURVEY` (`literature/surveys/`) -> `LIT_SURVEY`, `LIT_FINDING`.
   - `LIT_FINDING` (`literature/findings/`) -> leaf (zero outbound links; cite whitepapers via inline backtick citekeys matching `literature/sources.bib`).
   - `dag-lit-archive-link`: forbid direct relative Markdown links into `literature/archive/`; reference PDFs by backtick citekey instead.
 - **Cycle detection:** Run deterministic 3-color DFS across `.md` -> `.md` links and fail on any directed cycle.
-- **Core budgets:** Enforce `[budgets]` line caps (`AGENTS.md`, `LAWS.md`, `TRAIL.md`, `LEGEND.md`, plus `--local` `goat/{LAWS,TRAIL,LEGEND}.md` when present) and `max_bytes`.
+- **Core budgets:** Enforce `[budgets]` line caps (`AGENTS.md`, `goat/LAWS.md`, `goat/TRAIL.md`, `goat/LEGEND.md` when present) and `max_bytes`.
 - **Doc hygiene:**
   - `goat/map/rfcs/`: forbid `- **Status:**` metadata lines.
   - `goat/map/adrs/`: require `## Decision`.

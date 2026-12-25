@@ -1,7 +1,7 @@
 # Feature Spec: CLI Contract
 
 - **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md)
-- **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
+- **Standards:** [text-style.md](../../../../craft/text-style.md), [testing.md](../../../../craft/testing.md)
 
 ## Commands
 

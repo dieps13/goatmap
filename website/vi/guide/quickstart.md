@@ -51,23 +51,24 @@ gmap init --force
 
 ## 3. Cấu trúc kết quả (`prod` vs `lab`)
 
-Cả hai hồ sơ dùng chung `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `goat/{.gitignore,config.toml,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/map/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `goat/gear/` và `goat/camp/{logs,cache}/`.
+Cả hai hồ sơ dùng chung `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `goat/{.gitignore,config.toml,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/craft/_template.md`, `goat/map/{adrs,rfcs/{open,promoted,rejected}}/`, `goat/gear/` và `goat/camp/{logs,cache}/`.
 
 ```text
 prod (mặc định):                    lab (nghiên cứu & R&D):
 goat/                               goat/
-|-- docs/                           |-- docs/
+|-- craft/                          |-- craft/
+|-- map/                            |-- map/
 |   |-- specs/                      |   |-- briefs/
-|   |   |-- releases/               |   `-- stds/ adrs/ rfcs/
-|   |   `-- features/               |-- refs/
-|   |-- stds/ adrs/ rfcs/           |   |-- sources.bib    # nguồn tracked
-`-- works/                          |   |-- pdfs/          # gitignore
-    |-- build/                      |   |-- surveys/
-    `-- debug/                      |   `-- papers/        # ghi chú lá
-                                    `-- works/
-                                        |-- survey/        # topic.md + notes/
-                                        |-- lab/           # plan.md + runs/
-                                        `-- deliver/       # plan.md + runs/
+|   |   |-- releases/               |   `-- adrs/ rfcs/
+|   |   `-- features/               `-- tracks/
+|   `-- adrs/ rfcs/                     |-- survey/        # topic.md + notes/
+`-- tracks/                             |-- lab/           # plan.md + runs/
+    |-- build/                          `-- deliver/       # plan.md + runs/
+    `-- debug/                      literature/
+                                        |-- sources.bib    # nguồn tracked
+                                        |-- archive/       # bản gốc gitignore
+                                        |-- surveys/
+                                        `-- findings/      # ghi chú lá
 ```
 
 Với repo `lab` bên ngoài `goat/`, GoatMap khuyến nghị tách riêng `src/<pkg>/` (core có test), `scripts/` (script Python chạy trực tiếp), `notebooks/` (`.ipynb` khám phá/vẽ hình, cả hai một chiều vào `src/`), `configs/`, `data/{raw,processed}/` (`raw/` chỉ đọc kèm `data/manifest.json`), `artifacts/` (gitignore output) và tùy chọn `paper/`.

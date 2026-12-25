@@ -31,7 +31,7 @@ Cấu trúc `lab` khuyến nghị bên ngoài `goat/` (không ép ML framework):
 - `artifacts/`: trọng số mô hình và output sinh ra (gitignore).
 - `paper/` (tùy chọn): bản thảo, hình và bảng cho dự án học thuật.
 
-Khi repo `lab` trưởng thành sang giai đoạn duy trì sản phẩm ổn định, chỉ cần đổi `profile = "prod"` trong `goat/config.toml` vì `LAWS.md`, `adrs/`, `rfcs/` và `stds/` dùng chung cùng khung xương.
+Khi repo `lab` trưởng thành sang giai đoạn duy trì sản phẩm ổn định, chỉ cần đổi `profile = "prod"` trong `goat/config.toml` vì `LAWS.md`, `craft/`, `adrs/` và `rfcs/` dùng chung cùng khung xương.
 
 ### Trục 2: Chính sách kiểm soát (`mode` + `reviewer`)
 
@@ -68,8 +68,8 @@ Quy tắc dùng chung cho cả hai hồ sơ:
 
 - `README` -> `AGENTS`, `OTHER`
 - `AGENTS` -> `TRAIL`, `LAWS`, `LEGEND`
-- `TRAIL` -> `LAWS`, `LEGEND`, `STDS`; `LAWS` -> `LEGEND`, `STDS`
-- Tài liệu lá (`LEGEND`, `STDS`, `RFC_PROMOTED`, `RFC_REJECTED`) -> không link ra ngoài
+- `TRAIL` -> `LAWS`, `LEGEND`, `CRAFT`; `LAWS` -> `LEGEND`, `CRAFT`
+- Tài liệu lá (`LEGEND`, `CRAFT`, `RFC_PROMOTED`, `RFC_REJECTED`) -> không link ra ngoài
 - `RFC_OPEN` -> chỉ `RFC_OPEN` (cách ly; cấm link từ bên ngoài vào)
 - `OTHER` -> `OTHER`, `README`, `AGENTS`
 - Cấm link từ bên ngoài trỏ vào `goat/tracks/` và cấm link chéo giữa các work item
@@ -77,11 +77,11 @@ Quy tắc dùng chung cho cả hai hồ sơ:
 | Hồ sơ | Nhóm nguồn | Đích liên kết hợp lệ |
 | :--- | :--- | :--- |
 | `prod` | `SPEC_RELEASE` (`goat/map/specs/releases/`) | `SPEC_FEATURE`, `ADR` |
-| `prod` | `SPEC_FEATURE` (`goat/map/specs/features/`) | `SPEC_FEATURE`, `ADR`, `STDS` |
+| `prod` | `SPEC_FEATURE` (`goat/map/specs/features/`) | `SPEC_FEATURE`, `ADR`, `CRAFT` |
 | `prod` | `ADR` (`goat/map/adrs/`) | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `RFC_PROMOTED` |
-| `prod` | `TRACKS` (`goat/tracks/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS`, cùng work item |
-| `lab` | `TRACKS` (`goat/tracks/`) | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS`, cùng work item |
-| `lab` | `BRIEF` (`goat/map/briefs/`) | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS` |
+| `prod` | `TRACKS` (`goat/tracks/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `CRAFT`, cùng work item |
+| `lab` | `TRACKS` (`goat/tracks/`) | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT`, cùng work item |
+| `lab` | `BRIEF` (`goat/map/briefs/`) | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT` |
 | `lab` | `ADR` (`goat/map/adrs/`) | `ADR` (cũ hơn hoặc cùng ngày phi chu trình), `LIT_SURVEY`, `LIT_FINDING`, `RFC_PROMOTED` |
 | `lab` | `LIT_SURVEY` (`literature/surveys/`) | `LIT_SURVEY`, `LIT_FINDING` |
 | `lab` | `LIT_FINDING` (`literature/findings/`) | Không (lá; trích dẫn bài báo bằng backtick citekey) |

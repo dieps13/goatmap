@@ -31,7 +31,7 @@ Recommended external `lab` layout (non-invasive, no ML framework forced):
 - `artifacts/`: gitignored model weights and generated outputs.
 - `paper/` (optional): manuscript, figures, and tables for academic repos.
 
-When a `lab` repo matures into stable shipping software, switch `profile = "prod"` in `goat/config.toml` because `LAWS.md`, `adrs/`, `rfcs/`, and `stds/` share the same backbone.
+When a `lab` repo matures into stable shipping software, switch `profile = "prod"` in `goat/config.toml` because `LAWS.md`, `craft/`, `adrs/`, and `rfcs/` share the same backbone.
 
 ### Axis 2: Control Policy (`mode` + `reviewer`)
 
@@ -68,8 +68,8 @@ Shared rules across both profiles:
 
 - `README` -> `AGENTS`, `OTHER`
 - `AGENTS` -> `TRAIL`, `LAWS`, `LEGEND`
-- `TRAIL` -> `LAWS`, `LEGEND`, `STDS`; `LAWS` -> `LEGEND`, `STDS`
-- Leaves (`LEGEND`, `STDS`, `RFC_PROMOTED`, `RFC_REJECTED`) -> zero outbound links
+- `TRAIL` -> `LAWS`, `LEGEND`, `CRAFT`; `LAWS` -> `LEGEND`, `CRAFT`
+- Leaves (`LEGEND`, `CRAFT`, `RFC_PROMOTED`, `RFC_REJECTED`) -> zero outbound links
 - `RFC_OPEN` -> `RFC_OPEN` only (quarantined; zero inbound links from outside)
 - `OTHER` -> `OTHER`, `README`, `AGENTS`
 - Zero inbound links into `goat/tracks/` and zero cross-work-item links
@@ -77,11 +77,11 @@ Shared rules across both profiles:
 | Profile | Source Category | Allowed Targets |
 | :--- | :--- | :--- |
 | `prod` | `SPEC_RELEASE` (`goat/map/specs/releases/`) | `SPEC_FEATURE`, `ADR` |
-| `prod` | `SPEC_FEATURE` (`goat/map/specs/features/`) | `SPEC_FEATURE`, `ADR`, `STDS` |
+| `prod` | `SPEC_FEATURE` (`goat/map/specs/features/`) | `SPEC_FEATURE`, `ADR`, `CRAFT` |
 | `prod` | `ADR` (`goat/map/adrs/`) | `ADR` (older or same-day acyclic), `RFC_PROMOTED` |
-| `prod` | `TRACKS` (`goat/tracks/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `STDS`, same work item |
-| `lab` | `TRACKS` (`goat/tracks/`) | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS`, same work item |
-| `lab` | `BRIEF` (`goat/map/briefs/`) | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS` |
+| `prod` | `TRACKS` (`goat/tracks/`) | `SPEC_RELEASE`, `SPEC_FEATURE`, `ADR`, `CRAFT`, same work item |
+| `lab` | `TRACKS` (`goat/tracks/`) | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT`, same work item |
+| `lab` | `BRIEF` (`goat/map/briefs/`) | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT` |
 | `lab` | `ADR` (`goat/map/adrs/`) | `ADR` (older or same-day acyclic), `LIT_SURVEY`, `LIT_FINDING`, `RFC_PROMOTED` |
 | `lab` | `LIT_SURVEY` (`literature/surveys/`) | `LIT_SURVEY`, `LIT_FINDING` |
 | `lab` | `LIT_FINDING` (`literature/findings/`) | None (leaf; cite whitepapers via backtick citekeys) |

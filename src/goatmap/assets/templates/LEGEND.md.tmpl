@@ -10,7 +10,7 @@ Shared vocabulary for humans and agents. Backticks mark paths intentionally to k
 | Laws | `LAWS.md` | Tracked | Protected | Always-on hard laws and invariants. |
 | Trail | `TRAIL.md` | Tracked | Rare | Human-agent lifecycle and gates. |
 | Legend | `LEGEND.md` | Tracked | Rare | Shared vocabulary (zero links out). |
-| Standard | `goat/map/stds/<topic>.md` | Tracked | Updated as needed | On-demand playbook (zero links out). |
+| Craft | `goat/craft/<topic>.md` | Tracked | Updated as needed | On-demand playbook (zero links out). |
 | Release Spec | `goat/map/specs/releases/vX-Y.md` | Tracked | Scope only | Optional milestone index and exit criteria. |
 | Feature Spec | `goat/map/specs/features/<area>/<name>.md` | Tracked | Contract | Normative MUST/MUST NOT behavior. |
 | ADR | `goat/map/adrs/YYYY-MM-DD-<slug>.md` | Tracked | Append-only | Why an architectural choice was made. |
@@ -40,6 +40,6 @@ Never write `Status:` manually inside `plan.md` or `issue.md`; `gmap status` der
 
 - **SPEC vs Slice Plan (`plan.md`):** SPEC defines *what* must hold long-term; `plan.md` defines *how* one unit of work is built.
 - **Batch Approval vs Commit Approval:** Gate 1 authorizes autonomous execution of the full approved batch; Gate 2 authorizes committing and pushing after green verification.
-- **`LAWS.md` vs `goat/map/stds/`:** `LAWS.md` holds always-on laws; `stds/` holds situational playbooks opened on demand.
+- **`LAWS.md` vs `goat/craft/`:** `LAWS.md` holds always-on laws; `craft/` holds situational playbooks opened on demand.
 - **`goat/map/adrs/` vs `goat/map/specs/`:** ADRs explain *why* a choice was made (immutable); specs define *how* the system behaves now.
 - **`goat/tracks/` vs `goat/camp/`:** `tracks/` is tracked append-only progress shared with the team; `camp/` is gitignored CLI scratch space.

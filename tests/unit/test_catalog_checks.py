@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CATALOG_STDS = REPO_ROOT / "catalog" / "stds"
+CATALOG_CRAFT = REPO_ROOT / "catalog" / "craft"
 CATALOG_CHECKS = REPO_ROOT / "catalog" / "checks"
 
-EXPECTED_STDS = (
+EXPECTED_CRAFT = (
     "commit.md",
     "testing.md",
     "review.md",
@@ -49,16 +49,16 @@ def _run_check(script: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_catalog_stds_are_ascii_zero_link_leaves() -> None:
-    actual = sorted(path.name for path in CATALOG_STDS.glob("*.md"))
-    assert actual == sorted(EXPECTED_STDS)
-    for name in EXPECTED_STDS:
-        text = (CATALOG_STDS / name).read_text(encoding="utf-8")
-        assert text.isascii(), f"Non-ASCII in catalog/stds/{name}"
-        assert "](" not in text, f"Markdown link found in catalog/stds/{name}"
+def test_catalog_craft_are_ascii_zero_link_leaves() -> None:
+    actual = sorted(path.name for path in CATALOG_CRAFT.glob("*.md"))
+    assert actual == sorted(EXPECTED_CRAFT)
+    for name in EXPECTED_CRAFT:
+        text = (CATALOG_CRAFT / name).read_text(encoding="utf-8")
+        assert text.isascii(), f"Non-ASCII in catalog/craft/{name}"
+        assert "](" not in text, f"Markdown link found in catalog/craft/{name}"
         assert len(text.splitlines()) <= 30
         for heading in ("## When to Use", "## Standard", "## Verification"):
-            assert heading in text, f"Missing '{heading}' in catalog/stds/{name}"
+            assert heading in text, f"Missing '{heading}' in catalog/craft/{name}"
 
 
 def test_catalog_floor_guard_pass_and_fail(tmp_path: Path) -> None:

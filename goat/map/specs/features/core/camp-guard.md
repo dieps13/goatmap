@@ -1,7 +1,7 @@
 # Feature Spec: Temp Guard (`camp-guard`)
 
 - **ADR:** [v2 Markdown Context OS and Minimal 3-Command CLI](../../../adrs/2026-12-24-v2-markdown-context-os-and-minimal-cli.md)
-- **Standards:** [testing.md](../../../stds/testing.md)
+- **Standards:** [testing.md](../../../../craft/testing.md)
 
 ## Contract
 

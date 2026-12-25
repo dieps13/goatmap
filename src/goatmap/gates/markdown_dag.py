@@ -42,35 +42,35 @@ _ADR_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
 _ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "README": frozenset({"AGENTS", "OTHER"}),
     "AGENTS": frozenset({"TRAIL", "LAWS", "LEGEND"}),
-    "TRAIL": frozenset({"LAWS", "LEGEND", "STDS"}),
-    "LAWS": frozenset({"LEGEND", "STDS"}),
+    "TRAIL": frozenset({"LAWS", "LEGEND", "CRAFT"}),
+    "LAWS": frozenset({"LEGEND", "CRAFT"}),
     "LEGEND": frozenset(),
-    "STDS": frozenset(),
+    "CRAFT": frozenset(),
     "SPEC_RELEASE": frozenset({"SPEC_FEATURE", "ADR"}),
-    "SPEC_FEATURE": frozenset({"SPEC_FEATURE", "ADR", "STDS"}),
+    "SPEC_FEATURE": frozenset({"SPEC_FEATURE", "ADR", "CRAFT"}),
     "ADR": frozenset({"ADR", "RFC_PROMOTED"}),
     "RFC_PROMOTED": frozenset(),
     "RFC_REJECTED": frozenset(),
     "RFC_OPEN": frozenset(),
-    "TRACKS": frozenset({"SPEC_RELEASE", "SPEC_FEATURE", "ADR", "STDS"}),
+    "TRACKS": frozenset({"SPEC_RELEASE", "SPEC_FEATURE", "ADR", "CRAFT"}),
     "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
 }
-_LEAF_CATEGORIES = frozenset({"LEGEND", "STDS", "RFC_PROMOTED", "RFC_REJECTED"})
+_LEAF_CATEGORIES = frozenset({"LEGEND", "CRAFT", "RFC_PROMOTED", "RFC_REJECTED"})
 _LAB_ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "README": frozenset({"AGENTS", "OTHER"}),
     "AGENTS": frozenset({"TRAIL", "LAWS", "LEGEND"}),
-    "TRAIL": frozenset({"LAWS", "LEGEND", "STDS"}),
-    "LAWS": frozenset({"LEGEND", "STDS"}),
+    "TRAIL": frozenset({"LAWS", "LEGEND", "CRAFT"}),
+    "LAWS": frozenset({"LEGEND", "CRAFT"}),
     "LEGEND": frozenset(),
-    "STDS": frozenset(),
-    "BRIEF": frozenset({"BRIEF", "ADR", "LIT_SURVEY", "LIT_FINDING", "STDS"}),
+    "CRAFT": frozenset(),
+    "BRIEF": frozenset({"BRIEF", "ADR", "LIT_SURVEY", "LIT_FINDING", "CRAFT"}),
     "ADR": frozenset({"ADR", "LIT_SURVEY", "LIT_FINDING", "RFC_PROMOTED"}),
     "LIT_SURVEY": frozenset({"LIT_SURVEY", "LIT_FINDING"}),
     "LIT_FINDING": frozenset(),
     "RFC_PROMOTED": frozenset(),
     "RFC_REJECTED": frozenset(),
     "RFC_OPEN": frozenset(),
-    "TRACKS": frozenset({"BRIEF", "ADR", "LIT_SURVEY", "LIT_FINDING", "STDS"}),
+    "TRACKS": frozenset({"BRIEF", "ADR", "LIT_SURVEY", "LIT_FINDING", "CRAFT"}),
     "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
 }
 _LAB_LEAF_CATEGORIES = _LEAF_CATEGORIES | frozenset({"LIT_FINDING"})
@@ -366,8 +366,8 @@ def _categorize_path(rel: str, profile: ProfileName = "prod") -> str:
         return "LAWS"
     if norm == "goat/LEGEND.md":
         return "LEGEND"
-    if norm == "goat/map/stds" or norm.startswith("goat/map/stds/"):
-        return "STDS"
+    if norm == "goat/craft" or norm.startswith("goat/craft/"):
+        return "CRAFT"
     if profile == "lab":
         if norm == "goat/map/briefs" or norm.startswith("goat/map/briefs/"):
             return "BRIEF"
@@ -613,7 +613,7 @@ def _check_core_budgets(
                     line=None,
                     rule="doc-budget-lines",
                     message=f"Core doc exceeds line budget ({line_count} > {max_lines})",
-                    fix="Trim this file and move topic details to goat/map/stds/",
+                    fix="Trim this file and move topic details to goat/craft/",
                 )
             )
         byte_count = ensure_within_root(safe_root, Path(rel)).stat().st_size
@@ -624,7 +624,7 @@ def _check_core_budgets(
                     line=None,
                     rule="doc-budget-bytes",
                     message=f"Core doc exceeds byte budget ({byte_count} > {max_bytes})",
-                    fix="Trim this file and move topic details to goat/map/stds/",
+                    fix="Trim this file and move topic details to goat/craft/",
                 )
             )
 

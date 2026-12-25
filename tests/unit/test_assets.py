@@ -112,8 +112,9 @@ def test_all_profile_mode_reviewer_combinations_render_validly(
     assert len(rendered_by_path["goat/TRAIL.md"].splitlines()) <= budgets["trail_max_lines"]
     assert len(rendered_by_path["goat/LEGEND.md"].splitlines()) <= budgets["legend_max_lines"]
     assert "](" not in rendered_by_path["goat/LEGEND.md"]
-    assert "](map/stds/" not in rendered_by_path["goat/LAWS.md"]
-    assert "](map/stds/" not in rendered_by_path["goat/TRAIL.md"]
+    assert "goat/craft/_template.md" in rendered_by_path
+    assert "](craft/" not in rendered_by_path["goat/LAWS.md"]
+    assert "](craft/" not in rendered_by_path["goat/TRAIL.md"]
     combined_policy = rendered_by_path["goat/LAWS.md"] + "\n" + rendered_by_path["goat/TRAIL.md"]
     for phrase in (
         "Never cut",

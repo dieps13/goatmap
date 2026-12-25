@@ -78,12 +78,12 @@ full = [
 
 ## `lab` Profile DAG Table
 
-Shared edges (`README`, `AGENTS`, `TRAIL`, `LAWS`, `LEGEND`, `STDS`, `RFC_OPEN`, `RFC_PROMOTED`, `RFC_REJECTED`, `OTHER`) stay identical to `prod`. Domain edges in `lab` mode:
+Shared edges (`README`, `AGENTS`, `TRAIL`, `LAWS`, `LEGEND`, `CRAFT`, `RFC_OPEN`, `RFC_PROMOTED`, `RFC_REJECTED`, `OTHER`) stay identical to `prod`. Domain edges in `lab` mode:
 
 | Source Category | Path | Allowed Targets |
 | :--- | :--- | :--- |
-| `TRACKS` | `goat/tracks/` | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS`, same work item |
-| `BRIEF` | `goat/map/briefs/` | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `STDS` |
+| `TRACKS` | `goat/tracks/` | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT`, same work item |
+| `BRIEF` | `goat/map/briefs/` | `BRIEF`, `ADR`, `LIT_SURVEY`, `LIT_FINDING`, `CRAFT` |
 | `ADR` | `goat/map/adrs/` | `ADR` (older or same-day acyclic), `LIT_SURVEY`, `LIT_FINDING`, `RFC_PROMOTED` |
 | `LIT_SURVEY` | `literature/surveys/` | `LIT_SURVEY`, `LIT_FINDING` |
 | `LIT_FINDING` | `literature/findings/` | None (leaf) |

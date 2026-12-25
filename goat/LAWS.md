@@ -1,13 +1,13 @@
 # Mandatory Repository Rules
 
-Shared vocabulary: [LEGEND.md](LEGEND.md). Style: [text-style.md](map/stds/text-style.md).
+Shared vocabulary: [LEGEND.md](LEGEND.md). Style: [text-style.md](craft/text-style.md).
 
 ## 1. Autonomy, Authorization, and Scope
 
 - Follow 2-Gate Batch Autonomy: obtain Gate 1 batch alignment before editing, execute approved waves autonomously to green verification, stop early only if blocked or needing a new decision, and pause at Gate 2 for final review and commit approval.
-- Never run `git commit`, `git push`, or destructive git operations without explicit human approval ([commit.md](map/stds/commit.md)).
+- Never run `git commit`, `git push`, or destructive git operations without explicit human approval ([commit.md](craft/commit.md)).
 - Never pass `--allow-protected` or set `GOAT_ALLOW_PROTECTED=1` without explicit human approval of the protected file diff (`goat/config.toml`, `goat/LAWS.md`, `.githooks/*`, `tach.toml`, `pyproject.toml`).
-- Present structured trade-offs whenever asking the user to decide ([decisions.md](map/stds/decisions.md)).
+- Present structured trade-offs whenever asking the user to decide ([decisions.md](craft/decisions.md)).
 
 ## 2. Architecture and Runtime Boundaries
 
@@ -31,7 +31,7 @@ Shared vocabulary: [LEGEND.md](LEGEND.md). Style: [text-style.md](map/stds/text-
 - Keep `goat/map/rfcs/` non-normative: folder (`open/`, `promoted/`, `rejected/`) is the sole status; omit `- **Status:**` lines and implement only from specs/ADRs.
 - Keep `goat/map/adrs/` append-only: supersede prior decisions with a new dated ADR file.
 - Keep `goat/camp/` CLI-only and strictly whitelisted to `logs/*.log` and `cache/*.json`; never store notes or work artifacts there.
-- Keep all repo source, tests, templates, and English docs pure ASCII with zero emojis ([testing.md](map/stds/testing.md)).
+- Keep all repo source, tests, templates, and English docs pure ASCII with zero emojis ([testing.md](craft/testing.md)).
 
 ## 5. Anti-Rationalization
 

@@ -24,7 +24,7 @@ features:
       src: /icons/context.svg
       alt: Hai hồ sơ miền
     title: Hồ sơ prod & lab
-    details: Dùng prod để giao phần mềm (specs, build, debug) hoặc lab cho nghiên cứu và R&D (briefs, refs surveys/papers/sources.bib, pdfs gitignore, survey/lab/deliver).
+    details: Dùng prod để giao phần mềm (specs, build, debug) hoặc lab cho nghiên cứu và R&D (briefs, literature/{surveys,findings,sources.bib,archive/}, survey/lab/deliver).
     link: /vi/guide/concepts
   - icon:
       src: /icons/swarm.svg
@@ -36,7 +36,7 @@ features:
       src: /icons/converge.svg
       alt: DAG Markdown theo hồ sơ
     title: DAG Markdown một chiều theo hồ sơ
-    details: Ép hướng liên kết hợp lệ, tài liệu lá, cách ly rfcs/open/, chặn link trỏ vào goat/tracks/, kiểm tra DFS 0 vòng lặp và cấm link trực tiếp vào pdfs.
+    details: Ép hướng liên kết hợp lệ, tài liệu lá, cách ly rfcs/open/, chặn link trỏ vào goat/tracks/, kiểm tra DFS 0 vòng lặp và cấm link trực tiếp vào archive/.
     link: /vi/guide/concepts
   - icon:
       src: /icons/memory.svg
@@ -120,9 +120,9 @@ gmap check
 
 ```text
 Axis 1 - Domain Profile (cấu trúc & DAG):
-  prod (mặc định) : specs/{releases,features}, works/{build,debug}
-  lab             : docs/{briefs,stds,adrs,rfcs}/, literature/{surveys,findings,sources.bib,archive/},
-                    works/{survey,lab,deliver}
+  prod (mặc định) : goat/map/specs/{releases,features}, goat/craft/, goat/tracks/{build,debug}
+  lab             : goat/map/{briefs,adrs,rfcs}/, goat/craft/, literature/{surveys,findings,sources.bib,archive/},
+                    goat/tracks/{survey,lab,deliver}
 
 Axis 2 - Control Policy (mức độ giám sát agent):
   mode     : cruise (safety floor, duyệt commit tay) | guided (2-Gate) | strict (khóa mở rộng)

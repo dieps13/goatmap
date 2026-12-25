@@ -1,10 +1,10 @@
 # Standards & Checks Catalog
 
-`gmap init` keeps `goat/map/stds/` minimal by scaffolding only `_template.md`, with zero hard links from `LAWS.md` or `TRAIL.md`. Copy only the playbooks and automated checks your repository actually needs from `catalog/` in the GoatMap repository.
+`gmap init` keeps `goat/craft/` minimal by scaffolding only `_template.md`, with zero hard links from `LAWS.md` or `TRAIL.md`. Copy only the playbooks and automated checks your repository actually needs from `catalog/` in the GoatMap repository.
 
-## Opt-In Standards (`catalog/stds/` -> `goat/map/stds/`)
+## Opt-In Craft Playbooks (`catalog/craft/` -> `goat/craft/`)
 
-Every file is a zero-link leaf document (`<= 30` lines) with `## When to Use`, `## Standard`, and `## Verification`. Drop any file into `goat/map/stds/` or edit it freely without breaking `markdown-dag`.
+Every file is a zero-link leaf document (`<= 30` lines) with `## When to Use`, `## Standard`, and `## Verification`. Drop any file into `goat/craft/` or edit it freely without breaking `markdown-dag`.
 
 | File | Group | Purpose |
 | :--- | :---: | :--- |
@@ -17,15 +17,15 @@ Every file is a zero-link leaf document (`<= 30` lines) with `## When to Use`, `
 | `swarm.md` | Common | Separate before serializing shared state, flat orchestration (`<= 1`), file-path handoffs, fan-out vs debate topology, stripped-rationale reviewers |
 | `definition-of-done.md` | Common | Standing project-wide ship bar distinct from per-task acceptance criteria |
 | `security.md` | Common | Boundary validation, `shell=False`, path containment, untrusted data rule |
-| `citations.md` | `lab` | Canonical `author2024keyword` citekeys across `literature/{sources.bib,papers/,pdfs/}` |
+| `citations.md` | `lab` | Canonical `author2024keyword` citekeys across `literature/{sources.bib,findings/,archive/}` |
 | `experiments.md` | `lab` | Immutable `data/raw/`, manifest checksums, one-way `scripts/` & `notebooks/ -> src/`, benchmark vetting, `>= 5` alternating trials with median and range |
 | `notebooks.md` | `lab` | Output-stripped `.ipynb` hygiene, thin analysis notebooks, plots to `artifacts/` |
 
 Example copy command:
 
 ```powershell
-Copy-Item path\to\gmap\catalog\stds\testing.md gmap\docs\stds\
-Copy-Item path\to\gmap\catalog\stds\commit.md gmap\docs\stds\
+Copy-Item path\to\goat-map\catalog\craft\testing.md goat\craft\
+Copy-Item path\to\goat-map\catalog\craft\commit.md goat\craft\
 ```
 
 ## Opt-In Checks (`catalog/checks/` -> `goat/gear/`)
@@ -42,6 +42,6 @@ All catalog checks use Python `>= 3.11` standard library only, run with `shell=F
 Example copy and run:
 
 ```powershell
-Copy-Item path\to\gmap\catalog\checks\floor_guard.py gmap\tools\checks\
+Copy-Item path\to\goat-map\catalog\checks\floor_guard.py goat\gear\
 gmap check --only gear-checks
 ```

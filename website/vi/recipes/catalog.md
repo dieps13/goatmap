@@ -1,10 +1,10 @@
 # Thư viện Standards & Checks
 
-`gmap init` giữ `goat/map/stds/` tối giản bằng cách chỉ tạo `_template.md`, không gắn link cứng từ `LAWS.md` hay `TRAIL.md`. Chỉ kéo về các chuẩn và script kiểm tra mà dự án thực sự cần từ `catalog/` trong repository GoatMap.
+`gmap init` giữ `goat/craft/` tối giản bằng cách chỉ tạo `_template.md`, không gắn link cứng từ `LAWS.md` hay `TRAIL.md`. Chỉ kéo về các chuẩn và script kiểm tra mà dự án thực sự cần từ `catalog/` trong repository GoatMap.
 
-## Standards tùy chọn (`catalog/stds/` -> `goat/map/stds/`)
+## Craft Playbooks tùy chọn (`catalog/craft/` -> `goat/craft/`)
 
-Mỗi file là tài liệu lá không link ra ngoài (`<= 30` dòng), gồm `## When to Use`, `## Standard` và `## Verification`. Bạn có thể thả vào, sửa hoặc xóa tự do trong `goat/map/stds/` mà không vỡ `markdown-dag`.
+Mỗi file là tài liệu lá không link ra ngoài (`<= 30` dòng), gồm `## When to Use`, `## Standard` và `## Verification`. Bạn có thể thả vào, sửa hoặc xóa tự do trong `goat/craft/` mà không vỡ `markdown-dag`.
 
 | File | Nhóm | Mục đích |
 | :--- | :---: | :--- |
@@ -17,15 +17,15 @@ Mỗi file là tài liệu lá không link ra ngoài (`<= 30` dòng), gồm `## 
 | `swarm.md` | Chung | Tách trạng thái trước khi khóa, điều phối phẳng (`<= 1`), bàn giao qua đường dẫn file, fan-out vs tranh biện, reviewer bỏ biện minh |
 | `definition-of-done.md` | Chung | Thanh chất lượng cố định toàn dự án tách biệt với acceptance criteria từng task |
 | `security.md` | Chung | Validate tại biên, `shell=False`, containment đường dẫn, xem dữ liệu ngoài là untrusted |
-| `citations.md` | `lab` | Citekey chuẩn `author2024keyword` đồng bộ `literature/{sources.bib,papers/,pdfs/}` |
+| `citations.md` | `lab` | Citekey chuẩn `author2024keyword` đồng bộ `literature/{sources.bib,findings/,archive/}` |
 | `experiments.md` | `lab` | `data/raw/` bất biến, manifest checksum, một chiều `scripts/` & `notebooks/ -> src/`, lọc số benchmark, `>= 5` lượt xen kẽ báo median và biên độ |
 | `notebooks.md` | `lab` | Xóa output `.ipynb` trước commit, notebook mỏng, xuất hình sang `artifacts/` |
 
 Ví dụ sao chép:
 
 ```powershell
-Copy-Item path\to\gmap\catalog\stds\testing.md gmap\docs\stds\
-Copy-Item path\to\gmap\catalog\stds\commit.md gmap\docs\stds\
+Copy-Item path\to\goat-map\catalog\craft\testing.md goat\craft\
+Copy-Item path\to\goat-map\catalog\craft\commit.md goat\craft\
 ```
 
 ## Checks tùy chọn (`catalog/checks/` -> `goat/gear/`)
@@ -42,6 +42,6 @@ Mọi script trong kho chỉ dùng thư viện chuẩn Python `>= 3.11`, chạy 
 Ví dụ sao chép và chạy thử:
 
 ```powershell
-Copy-Item path\to\gmap\catalog\checks\floor_guard.py gmap\tools\checks\
+Copy-Item path\to\goat-map\catalog\checks\floor_guard.py goat\gear\
 gmap check --only gear-checks
 ```
