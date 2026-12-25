@@ -1,4 +1,4 @@
-# GoatMap Craft & Gear Catalog
+# Goatmap Craft & Gear Catalog
 
 Pack only the gear the climb requires. `baa init` scaffolds a minimal `goat/craft/_template.md` so repositories start light; copy individual playbooks and automated checks from here only when your workflow actually needs them.
 

@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="assets/mascot.jpg" alt="GoatMap Mascot" width="210" />
+  <img src="assets/mascot.jpg" alt="Goatmap Mascot" width="210" />
 </p>
 
-<h1 align="center">GoatMap</h1>
+<h1 align="center">Goatmap</h1>
 
 <p align="center">
-  <em>AI agents love walking off cliffs. Give them a mountain goat.</em>
+  <strong>Not a roadmap. A mountain goat trail for AI coding and research agents.</strong><br />
+  <em>Steep codebases. Loose rocks. Run <code>baa</code> and follow the goat.</em>
 </p>
 
 <p align="center">
@@ -37,18 +38,18 @@
 
 ## The Mountain Goat Story
 
-A mountain goat crosses an 80-degree cliff face on ledges the size of a coin -- and leaves a clear trail the rest of the herd can follow without slipping.
+A mountain goat crosses an 80-degree cliff face on ledges the size of a coin, and leaves a clear trail the rest of the herd can follow without slipping.
 
 Left unsupervised, AI coding and research agents do the opposite. They bloat `AGENTS.md` into a 900-line junk drawer, implement half-baked brainstorms, link docs in endless circles, write `Status: DONE` by hand and forget to update it, leak local paths or secrets, and dump raw PDFs right next to half-finished notes.
 
-**GoatMap** puts the mountain goat inside your repository. Everything lives in one self-contained `goat/` directory guarded by a deterministic 3-command CLI (`baa init`, `baa status`, `baa check`). Every cliff edge is marked. Every core file stays budgeted. Every green check is earned, not guessed.
+**Goatmap** puts the mountain goat inside your repository. Everything lives in one self-contained `goat/` directory guarded by a deterministic 3-command CLI (`baa init`, `baa status`, `baa check`). Every cliff edge is marked. Every core file stays budgeted. Every green check is earned, not guessed.
 
 ## The Cliff vs. the Trail
 
 <table>
   <tr>
-    <th width="50%">Without GoatMap: Free-soloing the cliff</th>
-    <th width="50%">With GoatMap: On the marked trail</th>
+    <th width="50%">Without Goatmap: Free-soloing the cliff</th>
+    <th width="50%">With Goatmap: On the marked trail</th>
   </tr>
   <tr>
     <td valign="top"><strong>Context bloat:</strong> One giant instruction file mixes rules, active tasks, style notes, and wishful thinking until the agent stops reading it.</td>
@@ -147,7 +148,7 @@ literature/                 # Created in lab profile (or goat/literature/ with -
 | `goat/camp/` | Overnight bivouac | Ephemeral CLI-only `logs/*.log` and `cache/*.json` |
 | `literature/` | Field library | `lab` profile separation of archived originals vs takeaways |
 
-Every Markdown link follows a strict one-way **5-layer DAG** enforced by `markdown-dag` -- zero cycles, zero dead anchors, zero stray links into quarantined ideas or task history:
+Every Markdown link follows a strict one-way **5-layer DAG** enforced by `markdown-dag`: zero cycles, zero dead anchors, zero stray links into quarantined ideas or task history:
 
 ```mermaid
 flowchart LR
@@ -175,7 +176,7 @@ flowchart LR
 
 ## Pick Your Terrain
 
-GoatMap separates **what you are climbing** (`--profile`) from **how tightly you rope up** (`--mode` and `--reviewer`):
+Goatmap separates **what you are climbing** (`--profile`) from **how tightly you rope up** (`--mode` and `--reviewer`):
 
 | Axis | Options | What Changes |
 | :--- | :--- | :--- |
@@ -204,7 +205,7 @@ Copy playbooks from `catalog/craft/<name>.md` into `goat/craft/`, and copy autom
 
 ## Bring the Goat into Your Agent
 
-One source of truth -- [skills/goat-map/SKILL.md](skills/goat-map/SKILL.md) -- shared across thin manifests for every supported client with zero duplicated prompt files. Install the `baa` CLI separately with Python `>= 3.11`.
+One source of truth in [skills/goat-map/SKILL.md](skills/goat-map/SKILL.md), shared across thin manifests for every supported client with zero duplicated prompt files. Install the `baa` CLI separately with Python `>= 3.11`.
 
 **Claude Code** (two prompts):
 
@@ -247,7 +248,7 @@ agy plugin install https://github.com/dieps13/goat-map
 - **Protected file override:** Set `GOAT_ALLOW_PROTECTED=1` (or pass `--allow-protected`) only after human approval of the diff
 
 <details>
-<summary><strong>Developing GoatMap itself</strong> (local setup and verification suite)</summary>
+<summary><strong>Developing Goatmap itself</strong> (local setup and verification suite)</summary>
 
 <br />
 
@@ -257,7 +258,7 @@ agy plugin install https://github.com/dieps13/goat-map
 | `catalog/` | Opt-in craft playbooks (`craft/`) and reusable check scripts (`checks/`) |
 | `skills/` | Single-source agent skill (`skills/goat-map/SKILL.md`) and references |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
-| `goat/` | Self-hosted GoatMap governance for this repository |
+| `goat/` | Self-hosted Goatmap governance for this repository |
 | `assets/` | Mascot and minimalist logo assets |
 
 ```powershell
@@ -275,8 +276,8 @@ python -m venv .venv
 
 ## FAQ
 
-**Why "GoatMap"?**
-Because a roadmap draws a straight line through imaginary flat ground. Real software and research repos are steep, rocky cliffs -- so a mountain goat picks the safe ledges and leaves a map behind.
+**Why "Goatmap"?**
+Because a roadmap draws a straight line through imaginary flat ground. Real software and research repos are steep, rocky cliffs, so a mountain goat picks the safe ledges and leaves a map behind.
 
 **Why is the CLI called `baa`?**
 It is the sound a mountain goat makes when it spots a loose rock. Three letters, impossible to confuse with Google Maps, and free of `PATH` collisions on developer machines (`baa init`, `baa status`, `baa check`).
@@ -288,9 +289,9 @@ Every extra command or third-party dependency is another loose rock on the ledge
 Yes. Run `baa init --local`. Everything stays inside `goat/` (even `goat/literature/` in `lab` mode), and `goat/` is added to local `.git/info/exclude`.
 
 **Why does `baa status` refuse hand-written `Status: DONE` lines?**
-Because stale checkboxes lie. `baa status` hashes the raw bytes of `plan.md` (`Plan-SHA`) and checks whether the recorded commit exists in git -- if the plan moves underneath a run, the item immediately flips to `STALE`.
+Because stale checkboxes lie. `baa status` hashes the raw bytes of `plan.md` (`Plan-SHA`) and checks whether the recorded commit exists in git. If the plan moves underneath a run, the item immediately flips to `STALE`.
 
-**Does GoatMap use GoatMap?**
+**Does Goatmap use Goatmap?**
 Yes. This repository governs itself with `goat/`, enforces its own `AGENTS.md` and `LAWS.md` budgets, runs `gear-checks` on its own docs, and validates every push with `baa check` on both Linux and Windows.
 
 ## For AI Agents
