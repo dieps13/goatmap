@@ -1,4 +1,4 @@
-"""Unit tests for self-hosted checks under vibe/tools/checks/."""
+"""Unit tests for self-hosted checks under goat/tools/checks/."""
 
 import importlib.util
 import subprocess
@@ -6,11 +6,11 @@ from pathlib import Path
 from types import ModuleType
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CHECK_SCRIPT = REPO_ROOT / "vibe" / "tools" / "checks" / "03_cli_docs_and_hooks.py"
+CHECK_SCRIPT = REPO_ROOT / "goat" / "tools" / "checks" / "03_cli_docs_and_hooks.py"
 
 
 def _load_check_module() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("vibe_repo_check_03", CHECK_SCRIPT)
+    spec = importlib.util.spec_from_file_location("goatmap_repo_check_03", CHECK_SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -32,13 +32,13 @@ def test_docs_cli_drift_catches_unknown_subcommands_and_flags(tmp_path: Path) ->
                 "# Sample",
                 "",
                 "```sh",
-                "vibe doctor",
-                "vibe memory add",
-                "vibe bogus",
-                "vibe check --fast && vibe chained-bogus",
-                "vibe check --stage fast",
-                "vibe check --gate safety",
-                "vibe status --bad-flag",
+                "gmap doctor",
+                "gmap memory add",
+                "gmap bogus",
+                "gmap check --fast && gmap chained-bogus",
+                "gmap check --stage fast",
+                "gmap check --gate safety",
+                "gmap status --bad-flag",
                 "```",
                 "",
             ]
@@ -47,24 +47,24 @@ def test_docs_cli_drift_catches_unknown_subcommands_and_flags(tmp_path: Path) ->
     )
     website_bad = tmp_path / "website" / "guide" / "bad.md"
     website_bad.parent.mkdir(parents=True)
-    website_bad.write_text("Run `vibe check --bad-flag` now.\n", encoding="utf-8")
+    website_bad.write_text("Run `gmap check --bad-flag` now.\n", encoding="utf-8")
 
     # Ignored website directories must not trigger drift errors.
     for ignored in ("node_modules", ".vitepress"):
         ignored_doc = tmp_path / "website" / ignored / "skip.md"
         ignored_doc.parent.mkdir(parents=True)
-        ignored_doc.write_text("Run `vibe doctor`.\n", encoding="utf-8")
+        ignored_doc.write_text("Run `gmap doctor`.\n", encoding="utf-8")
 
     errors = module.check_docs_cli_drift(tmp_path)
     joined = "\n".join(errors)
-    assert "unknown vibe subcommand 'doctor'" in joined
-    assert "unknown vibe subcommand 'memory'" in joined
-    assert "unknown vibe subcommand 'bogus'" in joined
-    assert "unknown vibe subcommand 'chained-bogus'" in joined
-    assert "unknown flag '--stage' for vibe check" in joined
-    assert "unknown flag '--gate' for vibe check" in joined
-    assert "unknown flag '--bad-flag' for vibe status" in joined
-    assert "website/guide/bad.md:1: unknown flag '--bad-flag' for vibe check" in joined
+    assert "unknown gmap subcommand 'doctor'" in joined
+    assert "unknown gmap subcommand 'memory'" in joined
+    assert "unknown gmap subcommand 'bogus'" in joined
+    assert "unknown gmap subcommand 'chained-bogus'" in joined
+    assert "unknown flag '--stage' for gmap check" in joined
+    assert "unknown flag '--gate' for gmap check" in joined
+    assert "unknown flag '--bad-flag' for gmap status" in joined
+    assert "website/guide/bad.md:1: unknown flag '--bad-flag' for gmap check" in joined
     assert "node_modules" not in joined
     assert ".vitepress" not in joined
 

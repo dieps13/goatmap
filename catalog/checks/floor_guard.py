@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 _CODE_SUFFIXES = frozenset({".py", ".ts", ".tsx", ".js", ".jsx", ".go", ".rs"})
-_SKIP_PREFIXES = ("tests/", "vibe/tools/checks/")
+_SKIP_PREFIXES = ("tests/", "goat/tools/checks/")
 _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("noqa-suppression", re.compile(r"#\s*noqa\b")),

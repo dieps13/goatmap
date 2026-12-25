@@ -1,4 +1,4 @@
-"""Unit tests for vibe.gates.tmp_guard whitelist and safe TTL pruning."""
+"""Unit tests for goatmap.gates.tmp_guard whitelist and safe TTL pruning."""
 
 import os
 import time
@@ -6,19 +6,19 @@ from pathlib import Path
 
 import pytest
 
-from vibe.core import (
+from goatmap.core import (
     BudgetsConfig,
     CommandsConfig,
     DagConfig,
+    GoatMapConfig,
     ProtectedConfig,
     TmpConfig,
-    VibeConfig,
 )
-from vibe.gates.tmp_guard import run_tmp_guard
+from goatmap.gates.tmp_guard import run_tmp_guard
 
 
-def _cfg(*, ttl_days: int = 7) -> VibeConfig:
-    return VibeConfig(
+def _cfg(*, ttl_days: int = 7) -> GoatMapConfig:
+    return GoatMapConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),
@@ -36,8 +36,8 @@ def _set_age_days(path: Path, days: float) -> None:
 def test_tmp_guard_passes_absent_and_whitelisted_entries(tmp_path: Path) -> None:
     assert run_tmp_guard(tmp_path, _cfg()).status == "pass"
 
-    logs = tmp_path / "vibe" / "tmp" / "logs"
-    cache = tmp_path / "vibe" / "tmp" / "cache"
+    logs = tmp_path / "goat" / "tmp" / "logs"
+    cache = tmp_path / "goat" / "tmp" / "cache"
     logs.mkdir(parents=True)
     cache.mkdir(parents=True)
     (logs / "run.log").write_text("ok\n", encoding="utf-8")
@@ -50,7 +50,7 @@ def test_tmp_guard_passes_absent_and_whitelisted_entries(tmp_path: Path) -> None
 
 
 def test_tmp_guard_flags_foreign_entries_and_never_deletes_them(tmp_path: Path) -> None:
-    tmp_dir = tmp_path / "vibe" / "tmp"
+    tmp_dir = tmp_path / "goat" / "tmp"
     logs = tmp_dir / "logs"
     cache = tmp_dir / "cache"
     logs.mkdir(parents=True)
@@ -102,10 +102,10 @@ def test_tmp_guard_flags_foreign_entries_and_never_deletes_them(tmp_path: Path) 
 
     flagged = {finding.path for finding in prune_res.findings}
     assert flagged == {
-        "vibe/tmp/notes.md",
-        "vibe/tmp/logs/draft.txt",
-        "vibe/tmp/personal",
-        "vibe/tmp/cache/sub",
+        "goat/tmp/notes.md",
+        "goat/tmp/logs/draft.txt",
+        "goat/tmp/personal",
+        "goat/tmp/cache/sub",
     }
     assert all(f.rule == "tmp-foreign-file" for f in prune_res.findings)
 
@@ -113,16 +113,16 @@ def test_tmp_guard_flags_foreign_entries_and_never_deletes_them(tmp_path: Path) 
 def test_tmp_guard_errors_on_non_dir_or_symlink(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    vibe_dir = tmp_path / "vibe"
-    vibe_dir.mkdir()
-    (vibe_dir / "tmp").write_text("not a dir\n", encoding="utf-8")
+    goat_dir = tmp_path / "goat"
+    goat_dir.mkdir()
+    (goat_dir / "tmp").write_text("not a dir\n", encoding="utf-8")
     res_file = run_tmp_guard(tmp_path, _cfg())
     assert res_file.status == "error"
     assert res_file.findings[0].rule == "tmp-guard-error"
 
     sym_root = tmp_path / "sym"
-    (sym_root / "vibe" / "tmp" / "logs").mkdir(parents=True)
-    (sym_root / "vibe" / "tmp" / "logs" / "a.log").write_text("ok\n", encoding="utf-8")
+    (sym_root / "goat" / "tmp" / "logs").mkdir(parents=True)
+    (sym_root / "goat" / "tmp" / "logs" / "a.log").write_text("ok\n", encoding="utf-8")
     real_is_symlink = Path.is_symlink
 
     def fake_is_symlink(self: Path) -> bool:

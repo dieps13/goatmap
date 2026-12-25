@@ -1,0 +1,21 @@
+# Feature Spec: Temp Guard (`tmp-guard`)
+
+- **ADR:** [v2 Markdown Context OS and Minimal 3-Command CLI](../../../adrs/2026-12-24-v2-markdown-context-os-and-minimal-cli.md)
+- **Standards:** [testing.md](../../../stds/testing.md)
+
+## Contract
+
+`goat/tmp/` is strictly CLI-owned and gitignored via `goat/.gitignore`.
+
+- **Whitelist:** Allow only `goat/tmp/logs/*.log` and `goat/tmp/cache/*.json` as regular single-link files inside those two subdirectories.
+- **Foreign entries:** Report any other file, directory, nested subdirectory, wrong extension, or multi-link file under `goat/tmp/` with rule `tmp-foreign-file` without deleting it.
+- **Safe TTL pruning:** During `gmap check` (`prune=True`), delete only whitelisted files older than `tmp.ttl_days` days (`tmp.ttl_days = 0` disables pruning). During `gmap status` (`prune=False`), never delete files.
+- **Absent directory:** Pass cleanly when `goat/tmp/` does not exist yet.
+- **Safety:** Refuse symlinks, reparse points, non-directory `goat/tmp/`, or OS inspection/unlink errors with error status (exit `2`).
+
+## Acceptance Criteria
+
+- Absent `goat/tmp/` or fresh whitelisted `logs/*.log` and `cache/*.json` entries pass with exit `0`.
+- Foreign files, unexpected subdirectories, wrong extensions, or hardlinked files fail with exit `1` and remain untouched on disk.
+- Expired whitelisted files are deleted by `gmap check` when `ttl_days > 0` and preserved by `gmap status`.
+- Non-directory `goat/tmp/` or symlink escape returns error status (exit `2`).

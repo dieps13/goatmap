@@ -15,4 +15,4 @@ Read when implementing new behavior, bug fixes, custom checks, or review hardeni
 
 ## Verification
 
-Execute the project test command configured in `vibe/config.toml` via `vibe check`.
+Execute the project test command configured in `goat/config.toml` via `gmap check`.

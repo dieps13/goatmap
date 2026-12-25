@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress'
 const base = process.env.VITEPRESS_BASE || '/'
 
 export default defineConfig({
-  title: 'Vibe',
+  title: 'GoatMap',
   description: 'Composable prod/lab profiles, cruise/guided/strict control modes, and minimal 3-command enforcer CLI with zero runtime dependencies.',
   base,
   cleanUrls: true,
@@ -17,7 +17,7 @@ export default defineConfig({
       provider: 'local',
     },
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/dieps13/vibe' },
+      { icon: 'github', link: 'https://github.com/dieps13/goat-map' },
     ],
   },
   locales: {
@@ -56,7 +56,7 @@ export default defineConfig({
         ],
         footer: {
           message: 'Python >= 3.11 stdlib-only core. Zero runtime dependencies.',
-          copyright: 'Vibe Harness',
+          copyright: 'GoatMap Harness',
         },
       },
     },
@@ -64,7 +64,7 @@ export default defineConfig({
       label: 'Tiếng Việt',
       lang: 'vi-VN',
       link: '/vi/',
-      title: 'Vibe',
+      title: 'GoatMap',
       description: 'Hồ sơ prod/lab linh hoạt, chế độ cruise/guided/strict và CLI kiểm tra 3 lệnh tối giản, zero runtime dependencies.',
       themeConfig: {
         nav: [
@@ -112,7 +112,7 @@ export default defineConfig({
         langMenuLabel: 'Ngôn ngữ',
         footer: {
           message: 'Core Python >= 3.11 thuần stdlib. Zero runtime dependencies.',
-          copyright: 'Vibe Harness',
+          copyright: 'GoatMap Harness',
         },
       },
     },

@@ -1,4 +1,4 @@
-"""Unit tests for vibe.gates.external_commands."""
+"""Unit tests for goatmap.gates.external_commands."""
 
 import os
 import subprocess
@@ -7,24 +7,24 @@ from pathlib import Path
 
 import pytest
 
-from vibe.core import (
+from goatmap.core import (
     BudgetsConfig,
     CommandsConfig,
     CommandSpec,
     DagConfig,
+    GoatMapConfig,
     ProtectedConfig,
     TmpConfig,
-    VibeConfig,
 )
-from vibe.gates import run_external_command, run_external_commands
+from goatmap.gates import run_external_command, run_external_commands
 
 
 def _make_config(
     *,
     fast: tuple[CommandSpec, ...] = (),
     full: tuple[CommandSpec, ...] = (),
-) -> VibeConfig:
-    return VibeConfig(
+) -> GoatMapConfig:
+    return GoatMapConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),
@@ -176,7 +176,7 @@ def test_run_external_command_fail_error_and_env_strip(tmp_path: Path) -> None:
 
     missing = run_external_command(
         tmp_path,
-        CommandSpec("missing", ("definitely_missing_vibe_tool_xyz_123",)),
+        CommandSpec("missing", ("definitely_missing_goat_tool_xyz_123",)),
     )
     assert missing.status == "error"
     assert missing.findings[0].rule == "missing-tool"

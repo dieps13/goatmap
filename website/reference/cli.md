@@ -1,6 +1,6 @@
 # CLI Reference
 
-Vibe (`0.3.1`) exposes exactly **3 commands**: `init`, `status`, and `check`.
+GoatMap (`0.3.1`) exposes exactly **3 commands**: `init`, `status`, and `check`.
 
 ## Global Flags
 
@@ -17,45 +17,45 @@ Accepted before or after the command name:
 
 | Exit Code | Meaning | Typical Examples |
 | :---: | :--- | :--- |
-| `0` | Pass | All checks passed, clean `vibe status`, dry-run preview completed |
-| `1` | Blocking violation | Broken link, DAG cycle, `dag-refs-pdf-link`, missing required section, budget overflow, secret, foreign `vibe/tmp/` file, protected file edit, command exit `1` |
-| `2` | Tool, config, safety, or usage error | Missing or malformed `vibe/config.toml`, invalid profile/mode/reviewer value, missing binary, timeout, symlink refusal, invalid flag |
+| `0` | Pass | All checks passed, clean `gmap status`, dry-run preview completed |
+| `1` | Blocking violation | Broken link, DAG cycle, `dag-refs-pdf-link`, missing required section, budget overflow, secret, foreign `goat/tmp/` file, protected file edit, command exit `1` |
+| `2` | Tool, config, safety, or usage error | Missing or malformed `goat/config.toml`, invalid profile/mode/reviewer value, missing binary, timeout, symlink refusal, invalid flag |
 
 Error states never silently downgrade from `2` to `0`.
 
-## `vibe init`
+## `gmap init`
 
-Scaffold `README.md`, managed `AGENTS.md` fence, profile-specific `vibe/` Context OS, composed `RULES.md`/`PROCESS.md`, `vibe/config.toml`, and `.githooks/pre-commit`.
+Scaffold `README.md`, managed `AGENTS.md` fence, profile-specific `goat/` Context OS, composed `RULES.md`/`PROCESS.md`, `goat/config.toml`, and `.githooks/pre-commit`.
 
 ```text
-vibe init [--profile {prod,lab}] [--mode {cruise,guided,strict}] [--reviewer {human,agent,both}] [--local] [--dry-run] [--force]
+gmap init [--profile {prod,lab}] [--mode {cruise,guided,strict}] [--reviewer {human,agent,both}] [--local] [--dry-run] [--force]
 ```
 
 - `--profile {prod,lab}`: Choose `prod` (default, software delivery) or `lab` (research/R&D with `docs/briefs/`, `refs/{surveys,papers,sources.bib,pdfs/}`, `works/{survey,lab,deliver}/`).
 - `--mode {cruise,guided,strict}`: Choose `cruise` (zero mid-flight gates, safety floor intact, human-approved commits), `guided` (default, 2-Gate Batch Autonomy), or `strict` (expanded protected files and explicit verification evidence).
 - `--reviewer {human,agent,both}`: Choose `human`, `agent`, or `both` (defaults to `both` for `guided`/`strict`, `agent` for `cruise`).
-- `--local`: Scaffold inside `vibe/` only, append `vibe/` to `.git/info/exclude`, and leave `README.md`, `AGENTS.md`, and git hooks untouched.
+- `--local`: Scaffold inside `goat/` only, append `goat/` to `.git/info/exclude`, and leave `README.md`, `AGENTS.md`, and git hooks untouched.
 - `--dry-run`: Preview every planned action without writing files or modifying git config.
 - `--force`: Overwrite existing files and update conflicting `git config core.hooksPath` or `hooks/pre-commit`.
 
-## `vibe status`
+## `gmap status`
 
-Read-only snapshot showing active `profile`, `mode`, and `reviewer`, repo health, derived `vibe/works/` states, git summary, and optional codebase symbol map. Never prunes `vibe/tmp/`.
+Read-only snapshot showing active `profile`, `mode`, and `reviewer`, repo health, derived `goat/works/` states, git summary, and optional codebase symbol map. Never prunes `goat/tmp/`.
 
 ```text
-vibe status [--all] [--map]
+gmap status [--all] [--map]
 ```
 
 - Default: Runs read-only health probes (`config`, `core-docs`, `hooks`, `tmp-guard`, `works`), displays active `profile`/`mode`/`reviewer`, reports current branch, dirty file count, and up to 3 recent commits, and lists active (non-`DONE`) work items.
-- `--all`: Include `DONE` items when listing `vibe/works/`.
-- `--map`: Append a compact, deterministic codebase symbol map wrapped in content-hash nonce fences (`<<<VIBE_MAP:<nonce>>>>` ... `<<<END_VIBE_MAP:<nonce>>>>`, default `2048`-byte UTF-8 budget).
+- `--all`: Include `DONE` items when listing `goat/works/`.
+- `--map`: Append a compact, deterministic codebase symbol map wrapped in content-hash nonce fences (`<<<GOATMAP_MAP:<nonce>>>>` ... `<<<END_GOATMAP_MAP:<nonce>>>>`, default `2048`-byte UTF-8 budget).
 
-## `vibe check`
+## `gmap check`
 
-Run the 5 core checks and configured `[commands]` from `vibe/config.toml`.
+Run the 5 core checks and configured `[commands]` from `goat/config.toml`.
 
 ```text
-vibe check [--fast] [--only <id>] [--allow-protected]
+gmap check [--fast] [--only <id>] [--allow-protected]
 ```
 
 - Default (full): Runs all 5 core checks (`markdown-dag`, `tmp-guard`, `safety`, `protected-files`, `tools-checks`) plus `[commands].fast` and `[commands].full`.
@@ -67,19 +67,19 @@ vibe check [--fast] [--only <id>] [--allow-protected]
 
 | Variable | Effect |
 | :--- | :--- |
-| `VIBE_ALLOW_PROTECTED=1` | Equivalent to passing `--allow-protected` to `vibe check` (also honored by `.githooks/pre-commit`). Require explicit human approval before setting. |
+| `GOATMAP_ALLOW_PROTECTED=1` | Equivalent to passing `--allow-protected` to `gmap check` (also honored by `.githooks/pre-commit`). Require explicit human approval before setting. |
 
 ## Output Formats
 
 Default text output uses ASCII tags (`[PASS]`, `[FAIL]`, `[ERR]`, `[SKIP]`):
 
 ```text
-[FAIL] markdown-dag vibe/docs/briefs/methodology.md:12 | dag-refs-pdf-link (Relative link into vibe/refs/pdfs/ forbidden) | fix: Cite the paper by backtick citekey matching vibe/refs/sources.bib
+[FAIL] markdown-dag goat/docs/briefs/methodology.md:12 | dag-refs-pdf-link (Relative link into goat/refs/pdfs/ forbidden) | fix: Cite the paper by backtick citekey matching goat/refs/sources.bib
 [PASS] tmp-guard (0 issues, 0.01s)
 SUMMARY: FAIL (1 passed, 1 failed, 0 errors)
 ```
 
-With `--json`, `vibe init` and `vibe check` emit a single ASCII JSON object (`schema_version: 2`):
+With `--json`, `gmap init` and `gmap check` emit a single ASCII JSON object (`schema_version: 2`):
 
 ```json
 {
@@ -98,7 +98,7 @@ With `--json`, `vibe init` and `vibe check` emit a single ASCII JSON object (`sc
 }
 ```
 
-With `--json`, `vibe status` emits `schema_version: 2`, `stage: "status"`, `profile`, `mode`, `reviewer`, `health`, `works`, `repo`, and optional `map` (when `--map` is passed).
+With `--json`, `gmap status` emits `schema_version: 2`, `stage: "status"`, `profile`, `mode`, `reviewer`, `health`, `works`, `repo`, and optional `map` (when `--map` is passed).
 
 ## See Also
 

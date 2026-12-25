@@ -1,6 +1,6 @@
 # Bắt đầu nhanh
 
-Gắn Vibe (`0.3.1`) vào bất kỳ Git repository nào chỉ trong vài phút mà không thêm runtime dependency vào dự án.
+Gắn GoatMap (`0.3.1`) vào bất kỳ Git repository nào chỉ trong vài phút mà không thêm runtime dependency vào dự án.
 
 ## Yêu cầu
 
@@ -8,17 +8,17 @@ Gắn Vibe (`0.3.1`) vào bất kỳ Git repository nào chỉ trong vài phút 
 - Git có sẵn trên `PATH`
 - Windows PowerShell 5.1, macOS hoặc Linux
 
-## 1. Cài đặt Vibe
+## 1. Cài đặt GoatMap
 
 Clone từ GitHub và cài dạng editable:
 
 ```powershell
-git clone https://github.com/dieps13/vibe.git
-python -m pip install -e ./vibe
-vibe --version
+git clone https://github.com/dieps13/goat-map.git
+python -m pip install -e ./goat-map
+gmap --version
 ```
 
-Tên package phân phối là `vibe-harness`, lệnh CLI là `vibe`. Runtime dependencies: `0` (chỉ dùng stdlib).
+Tên package phân phối là `goat-map`, lệnh CLI là `gmap`. Runtime dependencies: `0` (chỉ dùng stdlib).
 
 ## 2. Khởi tạo trong repository
 
@@ -26,36 +26,36 @@ Chọn hồ sơ miền (`prod` hoặc `lab`), chế độ kiểm soát (`cruise`
 
 ```powershell
 # Mặc định: hồ sơ prod, chế độ guided (2-Gate), reviewer both
-vibe init
+gmap init
 
 # Repository nghiên cứu hoặc R&D ứng dụng
-vibe init --profile lab --mode guided --reviewer both
+gmap init --profile lab --mode guided --reviewer both
 
 # Ưu tiên kết quả nhanh (giữ safety floor và duyệt commit tay)
-vibe init --mode cruise --reviewer agent
+gmap init --mode cruise --reviewer agent
 
 # Khóa quản trị nghiêm ngặt kèm mở rộng file được bảo vệ
-vibe init --mode strict --reviewer both
+gmap init --mode strict --reviewer both
 
-# Chỉ cục bộ: chỉ tạo trong vibe/ và thêm vibe/ vào .git/info/exclude
-vibe init --local
+# Chỉ cục bộ: chỉ tạo trong goat/ và thêm goat/ vào .git/info/exclude
+gmap init --local
 
 # Xem trước mọi thao tác dự kiến mà không ghi disk hay sửa git config
-vibe init --dry-run
+gmap init --dry-run
 
 # Ghi đè file sẵn có hoặc thay thế git core.hooksPath đang xung đột
-vibe init --force
+gmap init --force
 ```
 
-Ở chế độ mặc định, `vibe init` chỉ cập nhật khối `<!-- vibe:start -->` / `<!-- vibe:end -->` trong `AGENTS.md` và cấu hình `git config core.hooksPath .githooks` nếu chưa có hook xung đột. Dùng `--local` khi muốn giữ 0 thay đổi file tracked trong repo dùng chung.
+Ở chế độ mặc định, `gmap init` chỉ cập nhật khối `<!-- goatmap:start -->` / `<!-- goatmap:end -->` trong `AGENTS.md` và cấu hình `git config core.hooksPath .githooks` nếu chưa có hook xung đột. Dùng `--local` khi muốn giữ 0 thay đổi file tracked trong repo dùng chung.
 
 ## 3. Cấu trúc kết quả (`prod` vs `lab`)
 
-Cả hai hồ sơ dùng chung `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `vibe/{.gitignore,config.toml,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `vibe/tools/checks/` và `vibe/tmp/{logs,cache}/`.
+Cả hai hồ sơ dùng chung `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `goat/{.gitignore,config.toml,RULES.md,PROCESS.md,TERMS.md}`, `goat/docs/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `goat/tools/checks/` và `goat/tmp/{logs,cache}/`.
 
 ```text
 prod (mặc định):                    lab (nghiên cứu & R&D):
-vibe/                               vibe/
+goat/                               goat/
 |-- docs/                           |-- docs/
 |   |-- specs/                      |   |-- briefs/
 |   |   |-- releases/               |   `-- stds/ adrs/ rfcs/
@@ -70,9 +70,9 @@ vibe/                               vibe/
                                         `-- deliver/       # plan.md + runs/
 ```
 
-Với repo `lab` bên ngoài `vibe/`, Vibe khuyến nghị tách riêng `src/<pkg>/` (core có test), `scripts/` (script Python chạy trực tiếp), `notebooks/` (`.ipynb` khám phá/vẽ hình, cả hai một chiều vào `src/`), `configs/`, `data/{raw,processed}/` (`raw/` chỉ đọc kèm `data/manifest.json`), `artifacts/` (gitignore output) và tùy chọn `paper/`.
+Với repo `lab` bên ngoài `goat/`, GoatMap khuyến nghị tách riêng `src/<pkg>/` (core có test), `scripts/` (script Python chạy trực tiếp), `notebooks/` (`.ipynb` khám phá/vẽ hình, cả hai một chiều vào `src/`), `configs/`, `data/{raw,processed}/` (`raw/` chỉ đọc kèm `data/manifest.json`), `artifacts/` (gitignore output) và tùy chọn `paper/`.
 
-## 4. Cấu hình `vibe/config.toml`
+## 4. Cấu hình `goat/config.toml`
 
 Khai báo `profile`, `mode`, `reviewer`, `[works]` tùy chọn và công cụ gốc dưới `[commands]` (`timeout` mặc định `300` giây):
 
@@ -92,22 +92,22 @@ full = [
 ]
 ```
 
-Vibe chạy mọi lệnh với `shell=False` và ánh xạ exit `0` là pass, exit `1` là fail, timeout hoặc exit khác là error. Xem mẫu copy-paste cho Python, TypeScript, Go, Rust và `lab` tại [Ngôn ngữ & Custom Checks](../recipes/index.md).
+GoatMap chạy mọi lệnh với `shell=False` và ánh xạ exit `0` là pass, exit `1` là fail, timeout hoặc exit khác là error. Xem mẫu copy-paste cho Python, TypeScript, Go, Rust và `lab` tại [Ngôn ngữ & Custom Checks](../recipes/index.md).
 
 ## 5. Xem trạng thái và chạy kiểm tra
 
 ```powershell
 # Kiểm tra profile/mode/reviewer, core docs, hooks, tmp-guard, works và git
-vibe status
+gmap status
 
 # Kèm symbol map tất định gọn nhẹ (nonce-fenced, ngân sách mặc định 2048 byte)
-vibe status --map
+gmap status --map
 
 # Chạy check nhanh cho pre-commit (bỏ qua tools-checks và [commands].full)
-vibe check --fast
+gmap check --fast
 
 # Chạy đủ 5 core check cùng [commands].fast và [commands].full
-vibe check
+gmap check
 ```
 
 Thêm `--json` để xuất một đối tượng JSON ASCII duy nhất trong CI hoặc agent harness. Exit code luôn nghiêm ngặt: `0` pass, `1` vi phạm chặn, `2` lỗi.
@@ -116,4 +116,4 @@ Thêm `--json` để xuất một đối tượng JSON ASCII duy nhất trong CI
 
 - Tìm hiểu mô hình 2 trục, sơ đồ DAG và kết quả `lab` tại [Khái niệm cốt lõi](./concepts.md).
 - Tra cứu từng lệnh và cờ tại [Tham chiếu CLI](../reference/cli.md).
-- Đọc toàn bộ schema `vibe/config.toml` và 5 core check tại [Cấu hình & Checks](../reference/gates.md).
+- Đọc toàn bộ schema `goat/config.toml` và 5 core check tại [Cấu hình & Checks](../reference/gates.md).

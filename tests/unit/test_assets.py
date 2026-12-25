@@ -1,11 +1,11 @@
-"""Unit tests for vibe.assets packaged composable templates."""
+"""Unit tests for goatmap.assets packaged composable templates."""
 
 import itertools
 import tomllib
 
 import pytest
 
-from vibe.assets import (
+from goatmap.assets import (
     INIT_EMPTY_DIRS,
     INIT_TEMPLATES,
     LAB_INIT_EMPTY_DIRS,
@@ -38,12 +38,12 @@ def test_all_v2_templates_load_and_are_ascii_clean() -> None:
     assert len(LOCAL_INIT_TEMPLATES) == 10
     assert len(LAB_INIT_TEMPLATES) == 15
     assert len(LAB_LOCAL_INIT_TEMPLATES) == 12
-    assert "vibe/tmp/logs" in INIT_EMPTY_DIRS
-    assert "vibe/tmp/cache" in INIT_EMPTY_DIRS
-    assert "vibe/refs/pdfs" in LAB_INIT_EMPTY_DIRS
-    assert "vibe/works/survey" in LAB_INIT_EMPTY_DIRS
-    assert "vibe/works/lab" in LAB_INIT_EMPTY_DIRS
-    assert "vibe/works/deliver" in LAB_INIT_EMPTY_DIRS
+    assert "goat/tmp/logs" in INIT_EMPTY_DIRS
+    assert "goat/tmp/cache" in INIT_EMPTY_DIRS
+    assert "goat/refs/pdfs" in LAB_INIT_EMPTY_DIRS
+    assert "goat/works/survey" in LAB_INIT_EMPTY_DIRS
+    assert "goat/works/lab" in LAB_INIT_EMPTY_DIRS
+    assert "goat/works/deliver" in LAB_INIT_EMPTY_DIRS
 
     for spec in (*INIT_TEMPLATES, *LAB_INIT_TEMPLATES):
         text = load_template(spec.template_name)
@@ -85,13 +85,13 @@ def test_all_profile_mode_reviewer_combinations_render_validly(
         assert "{{" not in rendered and "}}" not in rendered
         rendered_by_path[spec.rel_path] = rendered
 
-    parsed_cfg = tomllib.loads(rendered_by_path["vibe/config.toml"])
+    parsed_cfg = tomllib.loads(rendered_by_path["goat/config.toml"])
     assert parsed_cfg["version"] == 2
     assert parsed_cfg["profile"] == profile
     assert parsed_cfg["mode"] == mode
     assert parsed_cfg["reviewer"] == reviewer
     assert parsed_cfg["dag"]["enforce"] is True
-    assert ("vibe/PROCESS.md" in parsed_cfg["protected"]["files"]) is (mode == "strict")
+    assert ("goat/PROCESS.md" in parsed_cfg["protected"]["files"]) is (mode == "strict")
     if profile == "lab":
         assert parsed_cfg["works"] == {
             "plan_tracks": ["lab", "deliver"],
@@ -101,13 +101,13 @@ def test_all_profile_mode_reviewer_combinations_render_validly(
 
     budgets = parsed_cfg["budgets"]
     assert len(rendered_by_path["AGENTS.md"].splitlines()) <= budgets["agents_max_lines"] - 2
-    assert len(rendered_by_path["vibe/RULES.md"].splitlines()) <= budgets["rules_max_lines"]
-    assert len(rendered_by_path["vibe/PROCESS.md"].splitlines()) <= budgets["process_max_lines"]
-    assert len(rendered_by_path["vibe/TERMS.md"].splitlines()) <= budgets["terms_max_lines"]
-    assert "](" not in rendered_by_path["vibe/TERMS.md"]
-    assert "](docs/stds/" not in rendered_by_path["vibe/RULES.md"]
-    assert "](docs/stds/" not in rendered_by_path["vibe/PROCESS.md"]
-    combined_policy = rendered_by_path["vibe/RULES.md"] + "\n" + rendered_by_path["vibe/PROCESS.md"]
+    assert len(rendered_by_path["goat/RULES.md"].splitlines()) <= budgets["rules_max_lines"]
+    assert len(rendered_by_path["goat/PROCESS.md"].splitlines()) <= budgets["process_max_lines"]
+    assert len(rendered_by_path["goat/TERMS.md"].splitlines()) <= budgets["terms_max_lines"]
+    assert "](" not in rendered_by_path["goat/TERMS.md"]
+    assert "](docs/stds/" not in rendered_by_path["goat/RULES.md"]
+    assert "](docs/stds/" not in rendered_by_path["goat/PROCESS.md"]
+    combined_policy = rendered_by_path["goat/RULES.md"] + "\n" + rendered_by_path["goat/PROCESS.md"]
     for phrase in (
         "Never cut",
         "Never infer approval",
@@ -120,24 +120,24 @@ def test_all_profile_mode_reviewer_combinations_render_validly(
         "push back",
         "Prove It Fails",
         "fix diff",
-        "vibe/tools/checks/",
+        "goat/tools/checks/",
     ):
         assert phrase in combined_policy, f"Missing invariant '{phrase}' ({profile}/{mode})"
-    assert len(rendered_by_path["vibe/RULES.md"].splitlines()) <= 80
-    assert len(rendered_by_path["vibe/PROCESS.md"].splitlines()) <= 100
+    assert len(rendered_by_path["goat/RULES.md"].splitlines()) <= 80
+    assert len(rendered_by_path["goat/PROCESS.md"].splitlines()) <= 100
     if profile == "lab":
         assert "Benchmark Vetting" in combined_policy
         assert "inconclusive" in combined_policy
         assert len(rendered_by_path["AGENTS.md"].splitlines()) <= 55
-        assert len(rendered_by_path["vibe/TERMS.md"].splitlines()) <= 75
+        assert len(rendered_by_path["goat/TERMS.md"].splitlines()) <= 75
 
 
 def test_render_template_default_reviewer_and_validation() -> None:
     cruise_cfg = tomllib.loads(
-        render_template("vibe_config.toml.tmpl", profile="prod", mode="cruise")
+        render_template("goat_config.toml.tmpl", profile="prod", mode="cruise")
     )
     guided_cfg = tomllib.loads(
-        render_template("vibe_config.toml.tmpl", profile="prod", mode="guided")
+        render_template("goat_config.toml.tmpl", profile="prod", mode="guided")
     )
     strict_cfg = tomllib.loads(
         render_template("lab_config.toml.tmpl", profile="lab", mode="strict")
@@ -149,11 +149,11 @@ def test_render_template_default_reviewer_and_validation() -> None:
     with pytest.raises(ValueError, match="Invalid profile"):
         get_init_plan("unknown")
     with pytest.raises(ValueError, match="Invalid profile"):
-        render_template("vibe_config.toml.tmpl", profile="unknown")
+        render_template("goat_config.toml.tmpl", profile="unknown")
     with pytest.raises(ValueError, match="Invalid mode"):
-        render_template("vibe_config.toml.tmpl", mode="unknown")
+        render_template("goat_config.toml.tmpl", mode="unknown")
     with pytest.raises(ValueError, match="Invalid reviewer"):
-        render_template("vibe_config.toml.tmpl", reviewer="unknown")
+        render_template("goat_config.toml.tmpl", reviewer="unknown")
 
 
 def test_load_template_rejects_traversal_and_invalid_names() -> None:

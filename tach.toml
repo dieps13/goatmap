@@ -4,36 +4,36 @@ forbid_circular_dependencies = true
 exclude = [
   "**/__pycache__",
   "tests/",
-  "/vibe/",
+  "/goat/",
   ".venv/",
 ]
 
 [[modules]]
-path = "vibe"
-depends_on = ["vibe.core"]
+path = "goatmap"
+depends_on = ["goatmap.core"]
 
 [[modules]]
-path = "vibe.core"
+path = "goatmap.core"
 depends_on = []
 
 [[modules]]
-path = "vibe.assets"
+path = "goatmap.assets"
 depends_on = []
 
 [[modules]]
-path = "vibe.gates"
-depends_on = ["vibe.core"]
+path = "goatmap.gates"
+depends_on = ["goatmap.core"]
 
 [[modules]]
-path = "vibe.cli"
+path = "goatmap.cli"
 depends_on = [
-  "vibe.assets",
-  "vibe.core",
-  "vibe.gates",
+  "goatmap.assets",
+  "goatmap.core",
+  "goatmap.gates",
 ]
 
 [[interfaces]]
-from = ["vibe.core"]
+from = ["goatmap.core"]
 expose = [
   "CLI_NAME",
   "CONFIG_REL_PATH",
@@ -48,7 +48,7 @@ expose = [
   "STATUS_TAGS",
   "TMP_DIR_REL_PATH",
   "TOOLS_CHECKS_REL_PATH",
-  "VIBE_DIR",
+  "GOAT_DIR",
   "WORKS_DIR_REL_PATH",
   "BudgetsConfig",
   "CheckStatus",
@@ -69,8 +69,8 @@ expose = [
   "ReviewerKind",
   "SafetyError",
   "TmpConfig",
-  "VibeConfig",
-  "VibeError",
+  "GoatMapConfig",
+  "GoatMapError",
   "WorkItemReport",
   "WorkStatus",
   "WorkTrack",
@@ -110,7 +110,7 @@ expose = [
 ]
 
 [[interfaces]]
-from = ["vibe.assets"]
+from = ["goatmap.assets"]
 expose = [
   "INIT_EMPTY_DIRS",
   "INIT_TEMPLATES",
@@ -122,7 +122,7 @@ expose = [
 ]
 
 [[interfaces]]
-from = ["vibe.gates"]
+from = ["goatmap.gates"]
 expose = [
   "run_checks",
   "run_custom_checks",

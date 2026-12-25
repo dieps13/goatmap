@@ -1,11 +1,11 @@
-"""Unit tests for vibe.core.git_utils git helpers."""
+"""Unit tests for goatmap.core.git_utils git helpers."""
 
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from vibe.core import (
+from goatmap.core import (
     GitError,
     commit_exists,
     get_current_branch,

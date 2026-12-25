@@ -14,4 +14,4 @@ Read when two or more agents or contributors edit the repository concurrently.
 
 ## Verification
 
-Inspect `git status`, `vibe status`, and run `vibe check` on the integrated tree.
+Inspect `git status`, `gmap status`, and run `gmap check` on the integrated tree.

@@ -1,27 +1,27 @@
 #!/usr/bin/env sh
 set -eu
 
-if [ "${VIBE_ALLOW_PROTECTED:-0}" = "1" ]; then
-  if [ -x ".venv/Scripts/vibe.exe" ]; then
-    exec ".venv/Scripts/vibe.exe" check --fast --allow-protected
+if [ "${GOATMAP_ALLOW_PROTECTED:-0}" = "1" ]; then
+  if [ -x ".venv/Scripts/gmap.exe" ]; then
+    exec ".venv/Scripts/gmap.exe" check --fast --allow-protected
   fi
-  if [ -x ".venv/bin/vibe" ]; then
-    exec ".venv/bin/vibe" check --fast --allow-protected
+  if [ -x ".venv/bin/gmap" ]; then
+    exec ".venv/bin/gmap" check --fast --allow-protected
   fi
-  if command -v vibe >/dev/null 2>&1; then
-    exec vibe check --fast --allow-protected
+  if command -v gmap >/dev/null 2>&1; then
+    exec gmap check --fast --allow-protected
   fi
 else
-  if [ -x ".venv/Scripts/vibe.exe" ]; then
-    exec ".venv/Scripts/vibe.exe" check --fast
+  if [ -x ".venv/Scripts/gmap.exe" ]; then
+    exec ".venv/Scripts/gmap.exe" check --fast
   fi
-  if [ -x ".venv/bin/vibe" ]; then
-    exec ".venv/bin/vibe" check --fast
+  if [ -x ".venv/bin/gmap" ]; then
+    exec ".venv/bin/gmap" check --fast
   fi
-  if command -v vibe >/dev/null 2>&1; then
-    exec vibe check --fast
+  if command -v gmap >/dev/null 2>&1; then
+    exec gmap check --fast
   fi
 fi
 
-echo "[ERR] vibe CLI not found on PATH or in .venv; install vibe-harness and retry." >&2
+echo "[ERR] gmap CLI not found on PATH or in .venv; install goat-map and retry." >&2
 exit 2

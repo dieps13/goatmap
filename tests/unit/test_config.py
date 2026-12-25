@@ -1,10 +1,10 @@
-"""Unit tests for vibe.core.config (vibe/config.toml version 2)."""
+"""Unit tests for goatmap.core.config (goat/config.toml version 2)."""
 
 from pathlib import Path
 
 import pytest
 
-from vibe.core import (
+from goatmap.core import (
     DEFAULT_COMMAND_TIMEOUT,
     DEFAULT_PROTECTED_FILES,
     DEFAULT_TMP_TTL_DAYS,
@@ -20,7 +20,7 @@ from vibe.core import (
 
 
 def _write_cfg(root: Path, text: str) -> Path:
-    path = root / "vibe" / "config.toml"
+    path = root / "goat" / "config.toml"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
@@ -65,7 +65,7 @@ max_bytes = 12000
 enforce = false
 
 [protected]
-files = ["vibe/config.toml"]
+files = ["goat/config.toml"]
 
 [tmp]
 ttl_days = 0
@@ -78,7 +78,7 @@ full = [{ id = "tests", cmd = ["pytest", "-q"], timeout = 600.5 }]
     custom = load_config(tmp_path)
     assert custom.budgets.agents_max_lines == 60
     assert custom.dag.enforce is False
-    assert custom.protected.files == ("vibe/config.toml",)
+    assert custom.protected.files == ("goat/config.toml",)
     assert custom.tmp.ttl_days == 0
     assert custom.commands.fast[0].timeout == 45.0
     assert custom.commands.full[0].timeout == 600.5
@@ -150,7 +150,7 @@ def test_load_config_profiles_modes_reviewers_and_works(tmp_path: Path) -> None:
     assert strict_cfg.mode == "strict"
     assert strict_cfg.reviewer == "human"
     assert strict_cfg.protected.files == default_protected_for_mode("strict")
-    assert "vibe/PROCESS.md" in strict_cfg.protected.files
+    assert "goat/PROCESS.md" in strict_cfg.protected.files
 
     _write_cfg(
         tmp_path,

@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: Vibe
+  name: GoatMap
   text: Context OS linh hoạt + CLI kiểm tra 3 lệnh
   tagline: Quản trị AI agent lập trình và nghiên cứu với hồ sơ prod/lab, chế độ cruise/guided/strict, reviewer tùy biến và kiểm tra tất định qua init, status, check. Zero runtime dependencies.
   image:
     src: /logo.svg
-    alt: Vibe Logo
+    alt: GoatMap Logo
   actions:
     - theme: brand
       text: Bắt đầu nhanh
@@ -17,7 +17,7 @@ hero:
       link: /vi/reference/cli
     - theme: alt
       text: Xem trên GitHub
-      link: https://github.com/dieps13/vibe
+      link: https://github.com/dieps13/goat-map
 
 features:
   - icon:
@@ -36,12 +36,12 @@ features:
       src: /icons/converge.svg
       alt: DAG Markdown theo hồ sơ
     title: DAG Markdown một chiều theo hồ sơ
-    details: Ép hướng liên kết hợp lệ, tài liệu lá, cách ly rfcs/open/, chặn link trỏ vào vibe/works/, kiểm tra DFS 0 vòng lặp và cấm link trực tiếp vào pdfs.
+    details: Ép hướng liên kết hợp lệ, tài liệu lá, cách ly rfcs/open/, chặn link trỏ vào goat/works/, kiểm tra DFS 0 vòng lặp và cấm link trực tiếp vào pdfs.
     link: /vi/guide/concepts
   - icon:
       src: /icons/memory.svg
-      alt: Whitelist vibe/tmp/
-    title: Whitelist vibe/tmp/ an toàn
+      alt: Whitelist goat/tmp/
+    title: Whitelist goat/tmp/ an toàn
     details: Giới hạn thư mục tạm do CLI sở hữu ở logs/*.log và cache/*.json, cảnh báo file lạ ngay lập tức và dọn dẹp theo TTL.
     link: /vi/reference/gates
   - icon:
@@ -58,22 +58,22 @@ features:
     link: /vi/recipes/
 ---
 
-<div class="vibe-showcase">
+<div class="gmap-showcase">
 
-<div class="vibe-metrics">
-  <div class="vibe-metric">
+<div class="gmap-metrics">
+  <div class="gmap-metric">
     <strong>2 x 3</strong>
     <span>Hồ sơ &amp; chế độ kiểm soát</span>
   </div>
-  <div class="vibe-metric">
+  <div class="gmap-metric">
     <strong>3</strong>
     <span>Lệnh CLI</span>
   </div>
-  <div class="vibe-metric">
+  <div class="gmap-metric">
     <strong>5</strong>
     <span>Core check</span>
   </div>
-  <div class="vibe-metric">
+  <div class="gmap-metric">
     <strong>0 / 1 / 2</strong>
     <span>Exit code</span>
   </div>
@@ -81,39 +81,39 @@ features:
 
 ## Gắn vào repo trong 60 giây
 
-<div class="vibe-grid">
-  <div class="vibe-card">
-    <span class="vibe-step-badge">BƯỚC 01</span>
+<div class="gmap-grid">
+  <div class="gmap-card">
+    <span class="gmap-step-badge">BƯỚC 01</span>
     <h3>Cài đặt từ GitHub</h3>
     <p>Cài dạng editable trên Python &gt;= 3.11 mà không kéo thêm runtime dependency.</p>
   </div>
-  <div class="vibe-card">
-    <span class="vibe-step-badge">BƯỚC 02</span>
+  <div class="gmap-card">
+    <span class="gmap-step-badge">BƯỚC 02</span>
     <h3>Chọn Profile &amp; Mode</h3>
-    <p>Chạy <code>vibe init</code> cho <code>prod</code>/<code>guided</code> hoặc <code>vibe init --profile lab --mode guided</code> cho nghiên cứu và R&amp;D.</p>
+    <p>Chạy <code>gmap init</code> cho <code>prod</code>/<code>guided</code> hoặc <code>gmap init --profile lab --mode guided</code> cho nghiên cứu và R&amp;D.</p>
   </div>
-  <div class="vibe-card">
-    <span class="vibe-step-badge">BƯỚC 03</span>
+  <div class="gmap-card">
+    <span class="gmap-step-badge">BƯỚC 03</span>
     <h3>Kiểm tra &amp; ép luật</h3>
-    <p>Khai báo tool gốc dưới <code>[commands]</code> trong <code>vibe/config.toml</code> và chạy <code>vibe check</code>.</p>
+    <p>Khai báo tool gốc dưới <code>[commands]</code> trong <code>goat/config.toml</code> và chạy <code>gmap check</code>.</p>
   </div>
 </div>
 
 ```powershell
 # 1. Clone và cài dạng editable
-git clone https://github.com/dieps13/vibe.git
-python -m pip install -e ./vibe
+git clone https://github.com/dieps13/goat-map.git
+python -m pip install -e ./goat-map
 
 # 2. Khởi tạo trong Git repository mục tiêu (mặc định prod, hoặc lab nghiên cứu)
 cd path/to/your-repo
-vibe init
-vibe init --profile lab --mode guided --reviewer both
+gmap init
+gmap init --profile lab --mode guided --reviewer both
 
 # 3. Kiểm tra trạng thái và chạy check
-vibe status
-vibe status --map
-vibe check --fast
-vibe check
+gmap status
+gmap status --map
+gmap check --fast
+gmap check
 ```
 
 ## Mô hình kết hợp 2 trục
@@ -129,20 +129,20 @@ Axis 2 - Control Policy (mức độ giám sát agent):
   reviewer : human | agent (verifier độc lập) | both (agent trước, người duyệt)
 ```
 
-## Khi không có Vibe vs Khi có Vibe
+## Khi không có GoatMap vs Khi có GoatMap
 
-| Hạng mục | Không có Vibe | Có Vibe |
+| Hạng mục | Không có GoatMap | Có GoatMap |
 | :--- | :--- | :--- |
-| Ngữ cảnh cho agent | File prompt khổng lồ, lỗi thời, tràn context | Khối quản lý `AGENTS.md` và Context OS ghép linh hoạt trong `vibe/` |
+| Ngữ cảnh cho agent | File prompt khổng lồ, lỗi thời, tràn context | Khối quản lý `AGENTS.md` và Context OS ghép linh hoạt trong `goat/` |
 | Loại hình dự án | Ép một layout giao phần mềm cho cả nghiên cứu | Phân tách rõ `prod` vs `lab` kèm `sources.bib` và PDF gitignore |
 | Độ linh hoạt giám sát | Một quy trình cố định phải viết tay lại cho từng repo | Cờ `mode` và `reviewer` trực giao ghép từ snippet tái sử dụng |
-| Tiến độ song song | Sửa tay file trạng thái gây xung đột merge | `vibe/works/` chỉ ghi nối kèm trạng thái suy diễn và kết quả `lab` |
+| Tiến độ song song | Sửa tay file trạng thái gây xung đột merge | `goat/works/` chỉ ghi nối kèm trạng thái suy diễn và kết quả `lab` |
 | Kiểm chứng | Script rời rạc hoặc bỏ qua check âm thầm | CLI 3 lệnh và 5 core check với exit code nghiêm ngặt `0` / `1` / `2` |
 
 ## Bước tiếp theo
 
-- Làm theo [Bắt đầu nhanh](./guide/quickstart.md) để cài Vibe và chọn profile cùng mode.
-- Đọc [Khái niệm cốt lõi](./guide/concepts.md) về mô hình 2 trục, DAG `prod`/`lab` và `vibe/works/` chỉ ghi nối.
+- Làm theo [Bắt đầu nhanh](./guide/quickstart.md) để cài GoatMap và chọn profile cùng mode.
+- Đọc [Khái niệm cốt lõi](./guide/concepts.md) về mô hình 2 trục, DAG `prod`/`lab` và `goat/works/` chỉ ghi nối.
 - Tra cứu [Tham chiếu CLI](./reference/cli.md), [Cấu hình & Checks](./reference/gates.md) và [Công thức Ngôn ngữ & Custom Checks](./recipes/index.md).
 
 </div>

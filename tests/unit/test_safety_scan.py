@@ -1,4 +1,4 @@
-"""Unit tests for vibe.gates.safety_scan."""
+"""Unit tests for goatmap.gates.safety_scan."""
 
 import json
 import subprocess
@@ -7,19 +7,19 @@ from typing import Any, BinaryIO, cast
 
 import pytest
 
-from vibe.core import (
+from goatmap.core import (
     BudgetsConfig,
     CommandsConfig,
     DagConfig,
+    GoatMapConfig,
     ProtectedConfig,
     TmpConfig,
-    VibeConfig,
 )
-from vibe.gates.safety_scan import run_safety_scan
+from goatmap.gates.safety_scan import run_safety_scan
 
 
-def _default_config() -> VibeConfig:
-    return VibeConfig(
+def _default_config() -> GoatMapConfig:
+    return GoatMapConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),
@@ -43,14 +43,14 @@ def test_safety_scan_passes_clean_files_example_ignored_binary_and_bom(
     tmp_path: Path,
 ) -> None:
     _init_git_repo(tmp_path)
-    (tmp_path / ".gitignore").write_text(".env\nvibe/tmp/\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text(".env\ngoat/tmp/\n", encoding="utf-8")
     (tmp_path / ".env").write_text("SECRET_TOKEN=ignored-value\n", encoding="utf-8")
     (tmp_path / ".env.example").write_text("API_KEY=replace-me\n", encoding="utf-8")
     (tmp_path / "app.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n", "utf-8")
     (tmp_path / "bom.txt").write_bytes(b"\xef\xbb\xbfhello\n")
     fake_aws = "AKIA" + "0123456789ABCDEF"
     (tmp_path / "data.bin").write_bytes(b"hdr\x00" + fake_aws.encode("ascii"))
-    tmp_logs = tmp_path / "vibe" / "tmp" / "logs"
+    tmp_logs = tmp_path / "goat" / "tmp" / "logs"
     tmp_logs.mkdir(parents=True)
     (tmp_logs / "run.log").write_text(fake_aws + "\n", encoding="utf-8")
 
@@ -60,18 +60,18 @@ def test_safety_scan_passes_clean_files_example_ignored_binary_and_bom(
     assert result.findings == ()
 
 
-def test_safety_scan_scans_local_excluded_vibe_files(tmp_path: Path) -> None:
+def test_safety_scan_scans_local_excluded_goat_files(tmp_path: Path) -> None:
     _init_git_repo(tmp_path)
     exclude = tmp_path / ".git" / "info" / "exclude"
-    exclude.write_text("vibe/\n", encoding="utf-8")
-    note = tmp_path / "vibe" / "works" / "build" / "2026-12-24-demo" / "plan.md"
+    exclude.write_text("goat/\n", encoding="utf-8")
+    note = tmp_path / "goat" / "works" / "build" / "2026-12-24-demo" / "plan.md"
     note.parent.mkdir(parents=True)
     secret = "AKIA" + "0123456789ABCDEF"
     note.write_text(f"# Plan\ntoken = '{secret}'\n", encoding="utf-8")
 
     result = run_safety_scan(tmp_path, _default_config())
     assert result.status == "fail"
-    assert result.findings[0].path == "vibe/works/build/2026-12-24-demo/plan.md"
+    assert result.findings[0].path == "goat/works/build/2026-12-24-demo/plan.md"
     assert result.findings[0].rule == "secret-aws-key"
     assert secret not in json.dumps(result.to_dict())
 
@@ -178,20 +178,20 @@ def test_safety_scan_skips_refs_pdfs_and_pdf_header_without_full_read(
     _init_git_repo(tmp_path)
     fake_aws = "AKIA" + "0123456789ABCDEF"
 
-    # vibe/refs/pdfs/ is skipped even if excluded or containing sensitive names/secrets.
-    refs_dir = tmp_path / "vibe" / "refs" / "pdfs"
+    # goat/refs/pdfs/ is skipped even if excluded or containing sensitive names/secrets.
+    refs_dir = tmp_path / "goat" / "refs" / "pdfs"
     refs_dir.mkdir(parents=True)
     (refs_dir / "paper.txt").write_text(fake_aws + "\n", encoding="utf-8")
     (refs_dir / ".env").write_text("SECRET=1\n", encoding="utf-8")
     subprocess.run(
-        ["git", "add", "vibe/refs/pdfs/paper.txt"],
+        ["git", "add", "goat/refs/pdfs/paper.txt"],
         cwd=tmp_path,
         shell=False,
         check=True,
         capture_output=True,
     )
 
-    # %PDF- file outside vibe/refs/pdfs/ stops reading after the 8192-byte probe.
+    # %PDF- file outside goat/refs/pdfs/ stops reading after the 8192-byte probe.
     pdf_path = tmp_path / "report.pdf"
     pdf_path.write_bytes(b"%PDF-1.7\n" + (b"A" * 16_384) + fake_aws.encode("ascii"))
 

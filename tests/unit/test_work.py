@@ -1,4 +1,4 @@
-"""Unit tests for vibe.core.work append-only vibe/works/{build,debug}/ inspection."""
+"""Unit tests for goatmap.core.work append-only goat/works/{build,debug}/ inspection."""
 
 import hashlib
 import subprocess
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from vibe.core import SafetyError, WorksConfig, inspect_works, run_git
+from goatmap.core import SafetyError, WorksConfig, inspect_works, run_git
 
 
 def _init_git_commit(repo_root: Path) -> str:
@@ -40,7 +40,7 @@ def _init_git_commit(repo_root: Path) -> str:
 
 
 def _write_build_plan(repo_root: Path, work_id: str, content: str) -> str:
-    path = repo_root / "vibe" / "works" / "build" / work_id / "plan.md"
+    path = repo_root / "goat" / "works" / "build" / work_id / "plan.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     raw = content.encode("utf-8")
     path.write_bytes(raw)
@@ -48,19 +48,19 @@ def _write_build_plan(repo_root: Path, work_id: str, content: str) -> str:
 
 
 def _write_run(repo_root: Path, work_id: str, filename: str, content: str) -> None:
-    path = repo_root / "vibe" / "works" / "build" / work_id / "runs" / filename
+    path = repo_root / "goat" / "works" / "build" / work_id / "runs" / filename
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
 
 def _write_debug_issue(repo_root: Path, work_id: str, content: str) -> None:
-    path = repo_root / "vibe" / "works" / "debug" / work_id / "issue.md"
+    path = repo_root / "goat" / "works" / "debug" / work_id / "issue.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
 
 def _write_debug_note(repo_root: Path, work_id: str, filename: str, content: str) -> None:
-    path = repo_root / "vibe" / "works" / "debug" / work_id / "notes" / filename
+    path = repo_root / "goat" / "works" / "debug" / work_id / "notes" / filename
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
@@ -136,7 +136,7 @@ def test_build_track_flags_status_line_missing_dep_and_cycle(tmp_path: Path) -> 
     _write_build_plan(tmp_path, "missing-dep", "Depends-On: ghost\n\n## Goal\nNo.\n")
     _write_build_plan(tmp_path, "cyc-a", "Depends-On: cyc-b\n\n## Goal\nA.\n")
     _write_build_plan(tmp_path, "cyc-b", "Depends-On: cyc-a\n\n## Goal\nB.\n")
-    (tmp_path / "vibe" / "works" / "build" / "no-plan").mkdir(parents=True)
+    (tmp_path / "goat" / "works" / "build" / "no-plan").mkdir(parents=True)
 
     by_id = {item.work_id: item for item in inspect_works(tmp_path)}
     assert by_id["bad-status"].status == "ERROR"
@@ -193,7 +193,7 @@ def test_debug_track_states_and_errors(tmp_path: Path) -> None:
     )
 
     _write_debug_issue(tmp_path, "07-status", "Status: OPEN\n# Bad\n")
-    (tmp_path / "vibe" / "works" / "debug" / "08-missing").mkdir(parents=True)
+    (tmp_path / "goat" / "works" / "debug" / "08-missing").mkdir(parents=True)
 
     by_id = {item.work_id: item for item in inspect_works(tmp_path)}
     assert by_id["01-open"].status == "OPEN"
@@ -207,15 +207,15 @@ def test_debug_track_states_and_errors(tmp_path: Path) -> None:
 
 
 def test_inspect_works_refuses_non_dir_works_root(tmp_path: Path) -> None:
-    vibe_dir = tmp_path / "vibe"
-    vibe_dir.mkdir()
-    (vibe_dir / "works").write_text("not a dir\n", encoding="utf-8")
+    goat_dir = tmp_path / "goat"
+    goat_dir.mkdir()
+    (goat_dir / "works").write_text("not a dir\n", encoding="utf-8")
     with pytest.raises(SafetyError, match="not a directory"):
         inspect_works(tmp_path)
 
 
 def _write_plan(repo_root: Path, track: str, work_id: str, content: str) -> str:
-    path = repo_root / "vibe" / "works" / track / work_id / "plan.md"
+    path = repo_root / "goat" / "works" / track / work_id / "plan.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     raw = content.encode("utf-8")
     path.write_bytes(raw)
@@ -225,13 +225,13 @@ def _write_plan(repo_root: Path, track: str, work_id: str, content: str) -> str:
 def _write_track_run(
     repo_root: Path, track: str, work_id: str, filename: str, content: str
 ) -> None:
-    path = repo_root / "vibe" / "works" / track / work_id / "runs" / filename
+    path = repo_root / "goat" / "works" / track / work_id / "runs" / filename
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
 
 def _write_topic(repo_root: Path, track: str, work_id: str, content: str) -> None:
-    path = repo_root / "vibe" / "works" / track / work_id / "topic.md"
+    path = repo_root / "goat" / "works" / track / work_id / "topic.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
@@ -239,7 +239,7 @@ def _write_topic(repo_root: Path, track: str, work_id: str, content: str) -> Non
 def _write_track_note(
     repo_root: Path, track: str, work_id: str, filename: str, content: str
 ) -> None:
-    path = repo_root / "vibe" / "works" / track / work_id / "notes" / filename
+    path = repo_root / "goat" / "works" / track / work_id / "notes" / filename
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
@@ -369,7 +369,7 @@ def test_lab_outcomes_survey_topics_and_cross_track_depends(tmp_path: Path) -> N
         "Actor: dev\nType: complete\nCommit: badsha1234\n",
     )
     _write_topic(tmp_path, "survey", "07-status", "Status: OPEN\n# Bad\n")
-    (tmp_path / "vibe" / "works" / "survey" / "08-empty").mkdir(parents=True)
+    (tmp_path / "goat" / "works" / "survey" / "08-empty").mkdir(parents=True)
 
     by_key = {(item.track, item.work_id): item for item in inspect_works(tmp_path, lab_cfg)}
     assert by_key[("lab", "01-confirmed")].status == "DONE"

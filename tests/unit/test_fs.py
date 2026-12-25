@@ -1,4 +1,4 @@
-"""Unit tests for vibe.core.fs safety, atomic write, encoding, and fence primitives."""
+"""Unit tests for goatmap.core.fs safety, atomic write, encoding, and fence primitives."""
 
 import errno
 import os
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from vibe.core import (
+from goatmap.core import (
     SafetyError,
     atomic_write_text,
     ensure_within_root,
@@ -131,25 +131,28 @@ def test_read_text_utf8_bom_and_utf16_rejection(tmp_path: Path) -> None:
 
 def test_update_fenced_block_preserves_user_edits_and_rejects_broken_markers() -> None:
     created = update_fenced_block(None, "managed line")
-    assert created == "<!-- vibe:start -->\nmanaged line\n<!-- vibe:end -->\n"
+    assert created == "<!-- goatmap:start -->\nmanaged line\n<!-- goatmap:end -->\n"
 
     existing_no_fence = "# User Title\n\nCustom rule\n"
     appended = update_fenced_block(existing_no_fence, "managed line")
     assert appended == (
-        "# User Title\n\nCustom rule\n\n<!-- vibe:start -->\nmanaged line\n<!-- vibe:end -->\n"
+        "# User Title\n\nCustom rule\n\n"
+        "<!-- goatmap:start -->\nmanaged line\n<!-- goatmap:end -->\n"
     )
 
     existing_with_fence = (
-        "# Header\n<!-- vibe:start -->\nold content\n<!-- vibe:end -->\n# Footer\n"
+        "# Header\n<!-- goatmap:start -->\nold content\n<!-- goatmap:end -->\n# Footer\n"
     )
     replaced = update_fenced_block(existing_with_fence, "new content")
-    assert replaced == "# Header\n<!-- vibe:start -->\nnew content\n<!-- vibe:end -->\n# Footer\n"
+    assert replaced == (
+        "# Header\n<!-- goatmap:start -->\nnew content\n<!-- goatmap:end -->\n# Footer\n"
+    )
 
     broken_cases = [
-        "<!-- vibe:start -->\norphan start\n",
-        "orphan end\n<!-- vibe:end -->\n",
-        "<!-- vibe:end -->\nreversed\n<!-- vibe:start -->\n",
-        "<!-- vibe:start -->\n<!-- vibe:start -->\n<!-- vibe:end -->\n",
+        "<!-- goatmap:start -->\norphan start\n",
+        "orphan end\n<!-- goatmap:end -->\n",
+        "<!-- goatmap:end -->\nreversed\n<!-- goatmap:start -->\n",
+        "<!-- goatmap:start -->\n<!-- goatmap:start -->\n<!-- goatmap:end -->\n",
     ]
     for broken in broken_cases:
         with pytest.raises(SafetyError, match="fenced block"):
@@ -182,9 +185,9 @@ def test_resolve_executable_prefers_active_env_and_ignores_cwd_decoy(
     cwd_dir = tmp_path / "cwd"
     cwd_dir.mkdir()
     ext = ".cmd" if os.name == "nt" else ""
-    env_tool = env_bin / f"vibetool{ext}"
-    path_tool = path_bin / f"vibetool{ext}"
-    cwd_decoy = cwd_dir / f"vibetool{ext}"
+    env_tool = env_bin / f"gmaptool{ext}"
+    path_tool = path_bin / f"gmaptool{ext}"
+    cwd_decoy = cwd_dir / f"gmaptool{ext}"
     for tool in (env_tool, path_tool, cwd_decoy):
         tool.write_text("echo ok\n", encoding="utf-8")
         if os.name != "nt":
@@ -194,7 +197,7 @@ def test_resolve_executable_prefers_active_env_and_ignores_cwd_decoy(
     monkeypatch.setenv("PATH", str(path_bin))
     monkeypatch.chdir(cwd_dir)
 
-    found = resolve_executable("vibetool")
+    found = resolve_executable("gmaptool")
     assert found is not None
     assert Path(found).resolve() == env_tool.resolve()
 
@@ -210,7 +213,7 @@ def test_resolve_executable_prefers_active_env_and_ignores_cwd_decoy(
 
     assert resolve_executable("") is None
     assert resolve_executable("   ") is None
-    assert resolve_executable("definitely_missing_vibe_exe_xyz_999") is None
+    assert resolve_executable("definitely_missing_goat_exe_xyz_999") is None
 
 
 def test_atomic_write_refuses_hardlinks(

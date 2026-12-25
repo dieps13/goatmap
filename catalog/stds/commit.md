@@ -14,4 +14,4 @@ Read this file only after a human explicitly authorizes `git commit` or `git pus
 
 ## Verification
 
-Run `vibe check --fast` (wired via `.githooks/pre-commit`) before committing.
+Run `gmap check --fast` (wired via `.githooks/pre-commit`) before committing.

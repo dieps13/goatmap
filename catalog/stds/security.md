@@ -14,4 +14,4 @@ Read when handling untrusted input, file I/O, subprocesses, credentials, or exte
 
 ## Verification
 
-Run `vibe check --only safety` and inspect new boundary tests covering invalid inputs.
+Run `gmap check --only safety` and inspect new boundary tests covering invalid inputs.

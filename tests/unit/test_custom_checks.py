@@ -1,22 +1,22 @@
-"""Unit tests for vibe.gates.custom_checks (vibe/tools/checks/*.py)."""
+"""Unit tests for goatmap.gates.custom_checks (goat/tools/checks/*.py)."""
 
 from pathlib import Path
 
 import pytest
 
-from vibe.core import (
+from goatmap.core import (
     BudgetsConfig,
     CommandsConfig,
     DagConfig,
+    GoatMapConfig,
     ProtectedConfig,
     TmpConfig,
-    VibeConfig,
 )
-from vibe.gates.custom_checks import run_custom_checks
+from goatmap.gates.custom_checks import run_custom_checks
 
 
-def _default_config() -> VibeConfig:
-    return VibeConfig(
+def _default_config() -> GoatMapConfig:
+    return GoatMapConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),
@@ -27,7 +27,7 @@ def _default_config() -> VibeConfig:
 
 
 def _write_check(repo_root: Path, filename: str, body: str) -> Path:
-    checks_dir = repo_root / "vibe" / "tools" / "checks"
+    checks_dir = repo_root / "goat" / "tools" / "checks"
     checks_dir.mkdir(parents=True, exist_ok=True)
     script = checks_dir / filename
     script.write_text(body, encoding="utf-8")
@@ -39,7 +39,7 @@ def test_custom_checks_passes_when_dir_absent_or_empty(tmp_path: Path) -> None:
     assert absent.id == "tools-checks"
     assert absent.status == "pass"
 
-    (tmp_path / "vibe" / "tools" / "checks").mkdir(parents=True)
+    (tmp_path / "goat" / "tools" / "checks").mkdir(parents=True)
     empty = run_custom_checks(tmp_path, _default_config())
     assert empty.status == "pass"
 
@@ -64,8 +64,8 @@ def test_custom_checks_runs_in_order_and_skips_non_files(tmp_path: Path) -> None
             "    f.write('01_first\\n')\n"
         ),
     )
-    (tmp_path / "vibe" / "tools" / "checks" / "ignore.txt").write_text("skip\n", encoding="utf-8")
-    (tmp_path / "vibe" / "tools" / "checks" / "subdir.py").mkdir()
+    (tmp_path / "goat" / "tools" / "checks" / "ignore.txt").write_text("skip\n", encoding="utf-8")
+    (tmp_path / "goat" / "tools" / "checks" / "subdir.py").mkdir()
 
     result = run_custom_checks(tmp_path, _default_config())
     assert result.status == "pass"
@@ -78,7 +78,7 @@ def test_custom_checks_reports_fail_error_timeout_and_symlink(
     _write_check(tmp_path, "01_fail.py", "import sys\nprint('bad check')\nsys.exit(1)\n")
     res_fail = run_custom_checks(tmp_path, _default_config())
     assert res_fail.status == "fail"
-    assert res_fail.findings[0].path == "vibe/tools/checks/01_fail.py"
+    assert res_fail.findings[0].path == "goat/tools/checks/01_fail.py"
     assert res_fail.findings[0].rule == "tools-check-failed"
     assert res_fail.findings[0].message == "bad check"
 
@@ -109,7 +109,7 @@ def test_custom_checks_reports_fail_error_timeout_and_symlink(
 
 
 def test_custom_checks_refuses_file_instead_of_dir(tmp_path: Path) -> None:
-    tools_dir = tmp_path / "vibe" / "tools"
+    tools_dir = tmp_path / "goat" / "tools"
     tools_dir.mkdir(parents=True)
     (tools_dir / "checks").write_text("not a dir\n", encoding="utf-8")
 

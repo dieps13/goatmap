@@ -16,4 +16,4 @@ Read before reviewing a diff or PR, running adversarial probes, or responding to
 
 ## Verification
 
-Confirm every `Critical` and `Required` finding is resolved or recorded with an explicit ruling, and `vibe check` passes fresh.
+Confirm every `Critical` and `Required` finding is resolved or recorded with an explicit ruling, and `gmap check` passes fresh.

@@ -14,4 +14,4 @@ Read when creating, editing, reviewing, or committing Jupyter notebooks (`.ipynb
 
 ## Verification
 
-Run `ipynb_clean.py` (under `vibe/tools/checks/`) and `vibe check --only safety` before committing.
+Run `ipynb_clean.py` (under `goat/tools/checks/`) and `gmap check --only safety` before committing.

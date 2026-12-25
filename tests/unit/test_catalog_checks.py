@@ -31,7 +31,7 @@ def _git(repo: Path, *args: str) -> None:
 
 
 def _install_check(repo: Path, script_name: str) -> Path:
-    dest = repo / "vibe" / "tools" / "checks" / script_name
+    dest = repo / "goat" / "tools" / "checks" / script_name
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(CATALOG_CHECKS / script_name, dest)
     return dest
@@ -91,13 +91,13 @@ def test_catalog_bib_citekey_parity_pass_and_fail(tmp_path: Path) -> None:
     script = _install_check(tmp_path, "bib_citekey_parity.py")
     assert _run_check(script).returncode == 0
 
-    papers = tmp_path / "vibe" / "refs" / "papers"
+    papers = tmp_path / "goat" / "refs" / "papers"
     papers.mkdir(parents=True)
     (papers / "_template.md").write_text("# Template\n", encoding="utf-8")
     (papers / "smith2025rag.md").write_text("# Smith 2025\n", encoding="utf-8")
     assert _run_check(script).returncode == 1
 
-    bib = tmp_path / "vibe" / "refs" / "sources.bib"
+    bib = tmp_path / "goat" / "refs" / "sources.bib"
     bib.write_text("@article{smith2025rag,\n  title={Demo},\n  year={2025}\n}\n", "utf-8")
     assert _run_check(script).returncode == 0
 

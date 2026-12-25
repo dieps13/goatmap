@@ -1,8 +1,8 @@
-# Vibe
+# GoatMap
 
 Markdown-first context governance and deterministic checks CLI (`0.3.1`).
 
-Vibe keeps agent instructions, specs or lab briefs, ADRs, RFCs, work tracking, and deterministic verification inside one self-contained `vibe/` directory managed by a 3-command CLI (`init`, `status`, `check`).
+GoatMap keeps agent instructions, specs or lab briefs, ADRs, RFCs, work tracking, and deterministic verification inside one self-contained `goat/` directory managed by a 3-command CLI (`init`, `status`, `check`).
 
 It combines two orthogonal axes: domain profile (`prod` or `lab`) and control policy (`mode`: `cruise`, `guided`, `strict`; `reviewer`: `human`, `agent`, `both`).
 
@@ -10,10 +10,10 @@ It combines two orthogonal axes: domain profile (`prod` or `lab`) and control po
 
 | Path | Purpose |
 | :--- | :--- |
-| `src/vibe/` | Python `>= 3.11` stdlib-only package (`core`, `assets`, `gates`, `cli`) |
+| `src/goatmap/` | Python `>= 3.11` stdlib-only package (`core`, `assets`, `gates`, `cli`) |
 | `catalog/` | Opt-in standards playbooks (`stds/`) and reusable Python check scripts (`checks/`) |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
-| `vibe/` | Repository governance Markdown DAG, `config.toml`, `works/`, and `tools/checks/` |
+| `goat/` | Repository governance Markdown DAG, `config.toml`, `works/`, and `tools/checks/` |
 | `website/` | VitePress documentation site |
 
 ## Setup
@@ -28,15 +28,15 @@ python -m venv .venv
 ## Quick Usage
 
 ```powershell
-vibe init
-vibe init --profile lab --mode guided
-vibe init --local
-vibe init --dry-run
-vibe status
-vibe status --all --map
-vibe check --fast
-vibe check
-vibe check --only markdown-dag
+gmap init
+gmap init --profile lab --mode guided
+gmap init --local
+gmap init --dry-run
+gmap status
+gmap status --all --map
+gmap check --fast
+gmap check
+gmap check --only markdown-dag
 ```
 
 Global flags: `-C <dir>`, `--json`, `--debug`, `--version`.
@@ -49,7 +49,7 @@ Verification suite:
 .venv\Scripts\pyright.exe
 .venv\Scripts\tach.exe check
 .venv\Scripts\pytest.exe -q
-.venv\Scripts\vibe.exe check
+.venv\Scripts\gmap.exe check
 ```
 
 ## For AI Agents

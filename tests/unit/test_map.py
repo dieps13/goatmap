@@ -1,4 +1,4 @@
-"""Unit tests for vibe.core.map symbol extraction, ranking, budgets, and safety."""
+"""Unit tests for goatmap.core.map symbol extraction, ranking, budgets, and safety."""
 
 import hashlib
 import json
@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from vibe.core.map import (
+from goatmap.core.map import (
     DEFAULT_MAP_BUDGET,
     CodebaseMapResult,
     build_codebase_map,
@@ -18,7 +18,7 @@ from vibe.core.map import (
     format_codebase_map_json,
     format_codebase_map_text,
 )
-from vibe.core.models import ConfigError, GitError, SafetyError
+from goatmap.core.models import ConfigError, GitError, SafetyError
 
 
 def _init_git_repo(repo_root: Path) -> None:
@@ -279,9 +279,9 @@ def test_nonce_fence_collision_retry_and_json_schema(
 
     fenced = format_codebase_map_text(result)
     assert fenced == (
-        f"<<<VIBE_MAP:{result.nonce}>>>\n"
+        f"<<<GOATMAP_MAP:{result.nonce}>>>\n"
         f"{result.body}\n"
-        f"<<<END_VIBE_MAP:{result.nonce}>>>"
+        f"<<<END_GOATMAP_MAP:{result.nonce}>>>"
     )
     assert format_codebase_map_text(result, fence=False) == result.body
 
@@ -299,8 +299,8 @@ def test_nonce_fence_collision_retry_and_json_schema(
         "entries": [{"path": "core/a.py", "symbols": ["alpha"]}],
     }
 
-    # Test deterministic collision retry when body contains VIBE_MAP:<first-nonce>.
-    colliding_body = "core/a.py: VIBE_MAP:deadbeef1234"
+    # Test deterministic collision retry when body contains GOATMAP_MAP:<first-nonce>.
+    colliding_body = "core/a.py: GOATMAP_MAP:deadbeef1234"
     seen_payloads: list[bytes] = []
     digests = iter(["deadbeef1234" + "0" * 52, "cafebabe5678" + "0" * 52])
 
@@ -332,17 +332,17 @@ def test_empty_repo_returns_empty_result(tmp_path: Path) -> None:
     assert result.entries == ()
     assert result.truncated is False
     assert format_codebase_map_text(result) == (
-        f"<<<VIBE_MAP:{result.nonce}>>>\n<<<END_VIBE_MAP:{result.nonce}>>>"
+        f"<<<GOATMAP_MAP:{result.nonce}>>>\n<<<END_GOATMAP_MAP:{result.nonce}>>>"
     )
     assert format_codebase_map_text(result, fence=False) == ""
 
 
-def test_skips_binary_non_utf8_vibe_gitignored_and_deleted(tmp_path: Path) -> None:
+def test_skips_binary_non_utf8_goat_gitignored_and_deleted(tmp_path: Path) -> None:
     _init_git_repo(tmp_path)
     _write(tmp_path, ".gitignore", "ignored.py\n")
     _write(tmp_path, "ignored.py", "def ignored_fn(): pass\n")
-    _write(tmp_path, ".vibe/internal.py", "def vibe_internal(): pass\n")
-    _write(tmp_path, "vibe/tmp/scratch.py", "def vibe_tmp_fn(): pass\n")
+    _write(tmp_path, ".goat/internal.py", "def goat_internal(): pass\n")
+    _write(tmp_path, "goat/tmp/scratch.py", "def goat_tmp_fn(): pass\n")
     _write(tmp_path, "src/tmp/real.py", "def src_tmp_fn(): pass\n")
     _write(tmp_path, "keep.py", "def kept(): pass\n")
     deleted = _write(tmp_path, "deleted.py", "def gone(): pass\n")
