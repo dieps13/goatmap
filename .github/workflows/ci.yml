@@ -45,8 +45,8 @@ jobs:
       - name: Run pytest
         run: pytest -q
 
-      - name: Run gmap status
-        run: gmap status
+      - name: Run baa status
+        run: baa status
 
-      - name: Run gmap check
-        run: gmap check
+      - name: Run baa check
+        run: baa check

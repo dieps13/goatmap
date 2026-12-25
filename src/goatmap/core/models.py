@@ -6,7 +6,7 @@ from enum import IntEnum
 from typing import Literal
 
 __version__ = "0.4.1"
-CLI_NAME = "gmap"
+CLI_NAME = "baa"
 GOAT_DIR = "goat"
 CONFIG_REL_PATH = f"{GOAT_DIR}/config.toml"
 CAMP_DIR_REL_PATH = f"{GOAT_DIR}/camp"

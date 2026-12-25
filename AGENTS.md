@@ -12,8 +12,8 @@
 
 - Package flow (`tach.toml`, one-way): `goatmap.cli` -> `{goatmap.assets, goatmap.core, goatmap.gates}` -> `goatmap.core` (`goatmap.core` and `goatmap.assets` depend on nothing internal; Python `>= 3.11` stdlib only).
 - Governance root: `goat/{config.toml,LAWS.md,TRAIL.md,LEGEND.md,craft/,map/,tracks/,gear/,camp/}` (`--local` keeps everything inside `goat/`).
-- Pre-commit hook: `.githooks/pre-commit` runs `gmap check --fast` (and honors `GOAT_ALLOW_PROTECTED=1`).
-- Never store active task state in `AGENTS.md`; inspect derived state from `goat/tracks/` and git with `gmap status`.
+- Pre-commit hook: `.githooks/pre-commit` runs `baa check --fast` (and honors `GOAT_ALLOW_PROTECTED=1`).
+- Never store active task state in `AGENTS.md`; inspect derived state from `goat/tracks/` and git with `baa status`.
 
 ## Verification Commands
 
@@ -23,9 +23,9 @@
 | Strict static types | `.venv\Scripts\pyright.exe` |
 | Package boundaries | `.venv\Scripts\tach.exe check` |
 | Unit and E2E tests | `.venv\Scripts\pytest.exe -q` |
-| Project status and tracks | `.venv\Scripts\gmap.exe status` |
-| Fast pre-commit checks | `.venv\Scripts\gmap.exe check --fast` |
-| Full self-hosted checks | `.venv\Scripts\gmap.exe check` |
+| Project status and tracks | `.venv\Scripts\baa.exe status` |
+| Fast pre-commit checks | `.venv\Scripts\baa.exe check --fast` |
+| Full self-hosted checks | `.venv\Scripts\baa.exe check` |
 
 ## Working Rules
 

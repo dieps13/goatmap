@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "goat-map",
-      "description": "Bootstrap goat/ context governance, opt-in craft playbooks, and gmap checks.",
+      "description": "Bootstrap goat/ context governance, opt-in craft playbooks, and baa checks.",
       "source": "./",
       "category": "productivity"
     }

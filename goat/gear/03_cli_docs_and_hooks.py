@@ -23,8 +23,8 @@ HOOK_PATH = ".githooks/pre-commit"
 _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 _CHAIN_SPLIT_RE = re.compile(r"&&|\|\||[|;>]")
-_GMAP_INVOCATION_RE = re.compile(r"(?:^|\s|[/\\])gmap(?:\.exe)?\s+([^\n]+)")
-_SHELL_INTERP_WORDS = frozenset({"command", "cli", "harness", "is", "not", "or", "gmap"})
+_BAA_INVOCATION_RE = re.compile(r"(?:^|\s|[/\\])baa(?:\.exe)?\s+([^\n]+)")
+_SHELL_INTERP_WORDS = frozenset({"command", "cli", "harness", "is", "not", "or", "baa"})
 
 
 def _load_cli_surface(
@@ -153,11 +153,11 @@ def _extract_code_snippets(text: str, *, is_shell_template: bool) -> list[tuple[
     return snippets
 
 
-def _is_gmap_prose_segment(segment: str) -> bool:
+def _is_baa_prose_segment(segment: str) -> bool:
     stripped = segment.strip()
     if stripped.startswith(("echo ", "print(")):
         return True
-    return "command -v gmap" in stripped
+    return "command -v baa" in stripped
 
 
 def _clean_token(token: str) -> str:
@@ -195,7 +195,7 @@ def _tokenize_invocation(raw_args: str) -> list[str]:
 
 
 def check_docs_cli_drift(root: Path) -> list[str]:
-    """Validate that documented gmap CLI subcommands and flags exist in argparse."""
+    """Validate that documented baa CLI subcommands and flags exist in argparse."""
     (
         root_flags,
         subcommands,
@@ -216,10 +216,10 @@ def check_docs_cli_drift(root: Path) -> list[str]:
         for line_no, snippet in snippets:
             for segment in _CHAIN_SPLIT_RE.split(snippet):
                 seg = segment.strip()
-                if not seg or _is_gmap_prose_segment(seg):
+                if not seg or _is_baa_prose_segment(seg):
                     continue
                 seg = seg.removeprefix("exec ").strip()
-                for match in _GMAP_INVOCATION_RE.finditer(seg):
+                for match in _BAA_INVOCATION_RE.finditer(seg):
                     raw_tokens = _tokenize_invocation(match.group(1))
                     if not raw_tokens:
                         continue
@@ -228,12 +228,12 @@ def check_docs_cli_drift(root: Path) -> list[str]:
                         root_value_flags,
                     )
                     if cmd_token is None or cmd_token.startswith("<"):
-                        scope = "gmap"
+                        scope = "baa"
                         flag_tokens = leading_flags
                         allowed = root_flags
                         active_value_flags = root_value_flags
                     elif cmd_token in subcommands:
-                        scope = f"gmap {cmd_token}"
+                        scope = f"baa {cmd_token}"
                         allowed = subcommands[cmd_token]
                         active_value_flags = subcommand_value_flags[cmd_token]
                         flag_tokens = [*leading_flags, *rest_tokens]
@@ -259,21 +259,21 @@ def check_docs_cli_drift(root: Path) -> list[str]:
                             if nested_token is None or nested_token.startswith(("<", "{")):
                                 pass
                             elif nested_token in nested_subcommands[cmd_token]:
-                                scope = f"gmap {cmd_token} {nested_token}"
+                                scope = f"baa {cmd_token} {nested_token}"
                                 allowed = nested_subcommands[cmd_token][nested_token]
                                 active_value_flags = nested_value_flags[cmd_token][nested_token]
                             elif nested_token in _SHELL_INTERP_WORDS:
                                 continue
                             else:
                                 errors.append(
-                                    f"{rel}:{line_no}: unknown gmap {cmd_token} subcommand "
+                                    f"{rel}:{line_no}: unknown baa {cmd_token} subcommand "
                                     f"'{nested_token}'"
                                 )
                                 continue
                     elif cmd_token in _SHELL_INTERP_WORDS:
                         continue
                     else:
-                        errors.append(f"{rel}:{line_no}: unknown gmap subcommand '{cmd_token}'")
+                        errors.append(f"{rel}:{line_no}: unknown baa subcommand '{cmd_token}'")
                         continue
 
                     idx = 0

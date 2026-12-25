@@ -10,7 +10,7 @@
 ## 2. How to Inspect Current State
 
 ```sh
-gmap status
+baa status
 git status --short
 git log -n 5 --oneline
 ```
@@ -20,12 +20,12 @@ Do not write active task state into `AGENTS.md`. State is derived from `goat/tra
 ## 3. Codebase Map
 
 - Describe key source directories and one-way module dependencies here.
-- Run `gmap status --map` for a compact deterministic symbol map.
+- Run `baa status --map` for a compact deterministic symbol map.
 
 ## 4. Verification Commands
 
 | Check | Command |
 | :--- | :--- |
-| Pre-commit fast check | `gmap check --fast` |
-| Full repo verification | `gmap check` |
-| Project status and tracks | `gmap status` |
+| Pre-commit fast check | `baa check --fast` |
+| Full repo verification | `baa check` |
+| Project status and tracks | `baa status` |

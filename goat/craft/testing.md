@@ -14,4 +14,4 @@ Apply whenever adding or modifying production code, CLI behavior, core checks, o
 
 ## Verification
 
-- Run `.venv\Scripts\pytest.exe -q` and `.venv\Scripts\gmap.exe check --only gear-checks` fresh and confirm exit `0`.
+- Run `.venv\Scripts\pytest.exe -q` and `.venv\Scripts\baa.exe check --only gear-checks` fresh and confirm exit `0`.

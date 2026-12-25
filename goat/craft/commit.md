@@ -17,4 +17,4 @@ Apply whenever preparing or authorizing git commits, branches, or pull requests.
 ## Verification
 
 - Confirm every commit message matches Conventional Commits syntax and matches the staged diff scope.
-- Confirm `.githooks/pre-commit` ran cleanly (`gmap check --fast` exit `0`) and git index mode remains `100755`.
+- Confirm `.githooks/pre-commit` ran cleanly (`baa check --fast` exit `0`) and git index mode remains `100755`.

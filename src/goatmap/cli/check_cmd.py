@@ -1,4 +1,4 @@
-"""Check execution orchestration for `gmap check`."""
+"""Check execution orchestration for `baa check`."""
 
 import os
 from pathlib import Path

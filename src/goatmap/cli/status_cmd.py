@@ -1,4 +1,4 @@
-"""Read-only repository health, derived works, and git snapshot for `gmap status`."""
+"""Read-only repository health, derived works, and git snapshot for `baa status`."""
 
 import time
 from pathlib import Path

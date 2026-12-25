@@ -41,7 +41,7 @@ A mountain goat crosses an 80-degree cliff face on ledges the size of a coin -- 
 
 Left unsupervised, AI coding and research agents do the opposite. They bloat `AGENTS.md` into a 900-line junk drawer, implement half-baked brainstorms, link docs in endless circles, write `Status: DONE` by hand and forget to update it, leak local paths or secrets, and dump raw PDFs right next to half-finished notes.
 
-**GoatMap** puts the mountain goat inside your repository. Everything lives in one self-contained `goat/` directory guarded by a deterministic 3-command CLI (`gmap init`, `gmap status`, `gmap check`). Every cliff edge is marked. Every core file stays budgeted. Every green check is earned, not guessed.
+**GoatMap** puts the mountain goat inside your repository. Everything lives in one self-contained `goat/` directory guarded by a deterministic 3-command CLI (`baa init`, `baa status`, `baa check`). Every cliff edge is marked. Every core file stays budgeted. Every green check is earned, not guessed.
 
 ## The Cliff vs. the Trail
 
@@ -60,7 +60,7 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
   </tr>
   <tr>
     <td valign="top"><strong>Stale checkboxes:</strong> Markdown files proudly say <code>Status: DONE</code> weeks after the code drifted or the plan changed.</td>
-    <td valign="top"><strong>Derived status:</strong> Hand-written <code>Status:</code> lines are forbidden. <code>gmap status</code> derives state from raw <code>Plan-SHA</code> hashes and real git commits.</td>
+    <td valign="top"><strong>Derived status:</strong> Hand-written <code>Status:</code> lines are forbidden. <code>baa status</code> derives state from raw <code>Plan-SHA</code> hashes and real git commits.</td>
   </tr>
   <tr>
     <td valign="top"><strong>Silent drift &amp; leaks:</strong> Sensitive configs get rewritten quietly, secrets sneak into commits, and doc links rot silently.</td>
@@ -74,7 +74,7 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
 
 ## 30-Second Climb
 
-Install `gmap` with Python `>= 3.11` (zero runtime dependencies):
+Install `baa` with Python `>= 3.11` (zero runtime dependencies):
 
 ```sh
 pip install git+https://github.com/dieps13/goat-map.git
@@ -83,17 +83,17 @@ pip install git+https://github.com/dieps13/goat-map.git
 Pick your trail and scaffold `goat/`:
 
 ```sh
-gmap init                                   # Software delivery (prod, guided, both)
-gmap init --profile lab --mode guided       # Research repo with root literature/
-gmap init --local                           # Zero-footprint trial inside goat/ only
-gmap init --dry-run                         # Preview every file before writing
+baa init                                   # Software delivery (prod, guided, both)
+baa init --profile lab --mode guided       # Research repo with root literature/
+baa init --local                           # Zero-footprint trial inside goat/ only
+baa init --dry-run                         # Preview every file before writing
 ```
 
 Check your footing:
 
 ```sh
-gmap status
-gmap check
+baa status
+baa check
 ```
 
 Example output from a clean climb:
@@ -186,15 +186,15 @@ GoatMap separates **what you are climbing** (`--profile`) from **how tightly you
 Common starting ropes:
 
 ```sh
-gmap init --profile prod --mode cruise --reviewer human    # Fast solo hacking with safety floor
-gmap init --profile prod --mode guided --reviewer both     # Default 2-Gate software workflow
-gmap init --profile prod --mode strict --reviewer both     # High-rigor repo locking TRAIL.md
-gmap init --profile lab --mode guided --reviewer both      # Research repo with literature/
+baa init --profile prod --mode cruise --reviewer human    # Fast solo hacking with safety floor
+baa init --profile prod --mode guided --reviewer both     # Default 2-Gate software workflow
+baa init --profile prod --mode strict --reviewer both     # High-rigor repo locking TRAIL.md
+baa init --profile lab --mode guided --reviewer both      # Research repo with literature/
 ```
 
 ## The Craft and Gear Catalog
 
-`gmap init` packs light on purpose: it scaffolds only `goat/craft/_template.md` so you never drown in rules you do not need. When a trail gets steep, copy only what fits from the opt-in catalog:
+`baa init` packs light on purpose: it scaffolds only `goat/craft/_template.md` so you never drown in rules you do not need. When a trail gets steep, copy only what fits from the opt-in catalog:
 
 - **Full index:** [catalog/README.md](catalog/README.md) (`20` pure-ASCII zero-link playbooks + `7` stdlib Python checks)
 - **`prod` starter pack:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (and `no_local_paths.py` when hardcoding paths is a risk)
@@ -204,7 +204,7 @@ Copy playbooks from `catalog/craft/<name>.md` into `goat/craft/`, and copy autom
 
 ## Bring the Goat into Your Agent
 
-One source of truth -- [skills/goat-map/SKILL.md](skills/goat-map/SKILL.md) -- shared across thin manifests for every supported client with zero duplicated prompt files. Install the `gmap` CLI separately with Python `>= 3.11`.
+One source of truth -- [skills/goat-map/SKILL.md](skills/goat-map/SKILL.md) -- shared across thin manifests for every supported client with zero duplicated prompt files. Install the `baa` CLI separately with Python `>= 3.11`.
 
 **Claude Code** (two prompts):
 
@@ -238,9 +238,9 @@ agy plugin install https://github.com/dieps13/goat-map
 
 | Command | Key Flags | Purpose |
 | :--- | :--- | :--- |
-| `gmap init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (plus root `literature/` for `lab`), composed rules, config, and `.githooks/pre-commit` |
-| `gmap status` | `--all`, `--map` | Read-only health report: active policy, derived `goat/tracks/` states, git summary, optional symbol map |
-| `gmap check` | `--fast`, `--only <id>`, `--allow-protected` | Run `markdown-dag`, `camp-guard`, `safety`, `protected-files`, `gear-checks`, plus `[commands]` |
+| `baa init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (plus root `literature/` for `lab`), composed rules, config, and `.githooks/pre-commit` |
+| `baa status` | `--all`, `--map` | Read-only health report: active policy, derived `goat/tracks/` states, git summary, optional symbol map |
+| `baa check` | `--fast`, `--only <id>`, `--allow-protected` | Run `markdown-dag`, `camp-guard`, `safety`, `protected-files`, `gear-checks`, plus `[commands]` |
 
 - **Global flags:** `-C <dir>` / `--directory <dir>`, `--json`, `--debug`, `--version`
 - **Exit codes:** `0` pass, `1` blocking violation, `2` config, tool, or safety error (never masked as `0`)
@@ -267,8 +267,8 @@ python -m venv .venv
 .venv\Scripts\pyright.exe
 .venv\Scripts\tach.exe check
 .venv\Scripts\pytest.exe -q
-.venv\Scripts\gmap.exe status
-.venv\Scripts\gmap.exe check
+.venv\Scripts\baa.exe status
+.venv\Scripts\baa.exe check
 ```
 
 </details>
@@ -278,17 +278,20 @@ python -m venv .venv
 **Why "GoatMap"?**
 Because a roadmap draws a straight line through imaginary flat ground. Real software and research repos are steep, rocky cliffs -- so a mountain goat picks the safe ledges and leaves a map behind.
 
+**Why is the CLI called `baa`?**
+It is the sound a mountain goat makes when it spots a loose rock. Three letters, impossible to confuse with Google Maps, and free of `PATH` collisions on developer machines (`baa init`, `baa status`, `baa check`).
+
 **Why only 3 commands and zero runtime dependencies?**
-Every extra command or third-party dependency is another loose rock on the ledge. `gmap init`, `gmap status`, and `gmap check` run on bare Python `>= 3.11` stdlib and fit inside any agent's head in ten seconds.
+Every extra command or third-party dependency is another loose rock on the ledge. `baa init`, `baa status`, and `baa check` run on bare Python `>= 3.11` stdlib and fit inside any agent's head in ten seconds.
 
 **Can I try it without touching my team's repo root?**
-Yes. Run `gmap init --local`. Everything stays inside `goat/` (even `goat/literature/` in `lab` mode), and `goat/` is added to local `.git/info/exclude`.
+Yes. Run `baa init --local`. Everything stays inside `goat/` (even `goat/literature/` in `lab` mode), and `goat/` is added to local `.git/info/exclude`.
 
-**Why does `gmap status` refuse hand-written `Status: DONE` lines?**
-Because stale checkboxes lie. `gmap status` hashes the raw bytes of `plan.md` (`Plan-SHA`) and checks whether the recorded commit exists in git -- if the plan moves underneath a run, the item immediately flips to `STALE`.
+**Why does `baa status` refuse hand-written `Status: DONE` lines?**
+Because stale checkboxes lie. `baa status` hashes the raw bytes of `plan.md` (`Plan-SHA`) and checks whether the recorded commit exists in git -- if the plan moves underneath a run, the item immediately flips to `STALE`.
 
 **Does GoatMap use GoatMap?**
-Yes. This repository governs itself with `goat/`, enforces its own `AGENTS.md` and `LAWS.md` budgets, runs `gear-checks` on its own docs, and validates every push with `gmap check` on both Linux and Windows.
+Yes. This repository governs itself with `goat/`, enforces its own `AGENTS.md` and `LAWS.md` budgets, runs `gear-checks` on its own docs, and validates every push with `baa check` on both Linux and Windows.
 
 ## For AI Agents
 

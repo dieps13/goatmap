@@ -1,11 +1,11 @@
-# Feature Spec: Init Scaffold (`gmap init`)
+# Feature Spec: Init Scaffold (`baa init`)
 
 - **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Minimal Init Standards, Operational Rules, and Opt-In Catalog](../../../adrs/2026-12-24-v0-3-minimal-init-stds-and-catalog.md)
 - **Standards:** [text-style.md](../../../../craft/text-style.md), [testing.md](../../../../craft/testing.md)
 
 ## Contract
 
-`gmap init` scaffolds a clean GoatMap `0.4.0` repository layout without external dependencies using two orthogonal axes:
+`baa init` scaffolds a clean GoatMap `0.4.0` repository layout without external dependencies using two orthogonal axes:
 
 - **Flags:** `--profile {prod,lab}` (default `prod`), `--mode {cruise,guided,strict}` (default `guided`), `--reviewer {human,agent,both}` (default `both` for `guided`/`strict`, `agent` for `cruise`), plus `--local`, `--dry-run`, and `--force`.
 - **Shared backbone (both profiles):** Root `README.md`, managed-fence `AGENTS.md`, and `.githooks/pre-commit` (`0755` on POSIX) outside `--local`, plus `goat/{config.toml,.gitignore,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/craft/_template.md`, `goat/map/{adrs,rfcs/{open,promoted,rejected}}/`, `goat/gear/`, and `goat/camp/{logs,cache}/`.
@@ -21,10 +21,10 @@
 
 ## Acceptance Criteria
 
-- Default `gmap init` on an empty git repo scaffolds the `prod`/`guided`/`both` layout, sets `core.hooksPath=.githooks`, and exits `0`.
-- `gmap init --profile lab` scaffolds `map/briefs/`, `literature/{surveys,findings,sources.bib,archive/}` (with `archive/` gitignored), and `tracks/{survey,lab,deliver}/`.
+- Default `baa init` on an empty git repo scaffolds the `prod`/`guided`/`both` layout, sets `core.hooksPath=.githooks`, and exits `0`.
+- `baa init --profile lab` scaffolds `map/briefs/`, `literature/{surveys,findings,sources.bib,archive/}` (with `archive/` gitignored), and `tracks/{survey,lab,deliver}/`.
 - `--mode` and `--reviewer` compose `mode_*` and `reviewer_*` snippets into `LAWS.md` and `TRAIL.md` within configured line/byte budgets; `cruise` defaults `reviewer` to `agent` and keeps human-approved commits.
-- `gmap init --local` leaves zero untracked files outside `goat/` and appends `goat/` to `info/exclude` idempotently.
-- `gmap init --dry-run` produces zero filesystem or git-config mutations.
+- `baa init --local` leaves zero untracked files outside `goat/` and appends `goat/` to `info/exclude` idempotently.
+- `baa init --dry-run` produces zero filesystem or git-config mutations.
 - Existing files and conflicting hooks are preserved unless `--force` is passed.
 - Initializing home/root directories, non-git dirs with `--local`, invalid enum options, or broken `AGENTS.md` fences returns exit `2`.

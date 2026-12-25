@@ -1,6 +1,6 @@
 # GoatMap Craft & Gear Catalog
 
-Pack only the gear the climb requires. `gmap init` scaffolds a minimal `goat/craft/_template.md` so repositories start light; copy individual playbooks and automated checks from here only when your workflow actually needs them.
+Pack only the gear the climb requires. `baa init` scaffolds a minimal `goat/craft/_template.md` so repositories start light; copy individual playbooks and automated checks from here only when your workflow actually needs them.
 
 ## How to Install Items
 
@@ -58,4 +58,4 @@ Every playbook under `catalog/craft/` is pure ASCII, concise, and contains zero 
 | [ipynb_clean.py](checks/ipynb_clean.py) | `lab` | `.ipynb` files retaining cell outputs or execution counts |
 | [one_way_src_boundary.py](checks/one_way_src_boundary.py) | `lab` | Python modules in `src/` importing from `scripts` or `notebooks` |
 
-After copying scripts into `goat/gear/`, run `gmap check` to execute them automatically under `gear-checks`.
+After copying scripts into `goat/gear/`, run `baa check` to execute them automatically under `gear-checks`.

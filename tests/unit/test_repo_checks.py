@@ -32,13 +32,13 @@ def test_docs_cli_drift_catches_unknown_subcommands_and_flags(tmp_path: Path) ->
                 "# Sample",
                 "",
                 "```sh",
-                "gmap doctor",
-                "gmap memory add",
-                "gmap bogus",
-                "gmap check --fast && gmap chained-bogus",
-                "gmap check --stage fast",
-                "gmap check --gate safety",
-                "gmap status --bad-flag",
+                "baa doctor",
+                "baa memory add",
+                "baa bogus",
+                "baa check --fast && baa chained-bogus",
+                "baa check --stage fast",
+                "baa check --gate safety",
+                "baa status --bad-flag",
                 "```",
                 "",
             ]
@@ -48,13 +48,13 @@ def test_docs_cli_drift_catches_unknown_subcommands_and_flags(tmp_path: Path) ->
 
     errors = module.check_docs_cli_drift(tmp_path)
     joined = "\n".join(errors)
-    assert "unknown gmap subcommand 'doctor'" in joined
-    assert "unknown gmap subcommand 'memory'" in joined
-    assert "unknown gmap subcommand 'bogus'" in joined
-    assert "unknown gmap subcommand 'chained-bogus'" in joined
-    assert "unknown flag '--stage' for gmap check" in joined
-    assert "unknown flag '--gate' for gmap check" in joined
-    assert "unknown flag '--bad-flag' for gmap status" in joined
+    assert "unknown baa subcommand 'doctor'" in joined
+    assert "unknown baa subcommand 'memory'" in joined
+    assert "unknown baa subcommand 'bogus'" in joined
+    assert "unknown baa subcommand 'chained-bogus'" in joined
+    assert "unknown flag '--stage' for baa check" in joined
+    assert "unknown flag '--gate' for baa check" in joined
+    assert "unknown flag '--bad-flag' for baa status" in joined
 
 
 def test_pre_commit_exec_mode_flags_non_git_and_100644(tmp_path: Path) -> None:

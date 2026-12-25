@@ -1,4 +1,4 @@
-"""Repository scaffolding for `gmap init` (default and --local modes)."""
+"""Repository scaffolding for `baa init` (default and --local modes)."""
 
 import os
 import time

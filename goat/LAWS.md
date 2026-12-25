@@ -38,8 +38,8 @@ Shared vocabulary: [LEGEND.md](LEGEND.md). Style: [text-style.md](craft/text-sty
 | Excuse | Required Action |
 | :--- | :--- |
 | "Change is tiny; skip tests." | Any branch, loop, parser, or trust boundary gets a test. |
-| "Only edited one file; skip checks." | Run `ruff`, `pyright`, `tach`, `pytest`, and `gmap check` fresh before claiming done. |
+| "Only edited one file; skip checks." | Run `ruff`, `pyright`, `tach`, `pytest`, and `baa check` fresh before claiming done. |
 | "Add `# noqa` or `# type: ignore`." | Fix the root cause unless the human approves a suppression. |
 | "Edit `tach.toml` to allow import." | Respect the boundary or propose an ADR for approval first. |
-| "Only edited Markdown." | Still run `gmap check --only markdown-dag` and verify budgets and anchors. |
+| "Only edited Markdown." | Still run `baa check --only markdown-dag` and verify budgets and anchors. |
 | "Stash notes in `goat/camp/`." | Use `goat/map/rfcs/open/` for ideas or `goat/tracks/` for task history. |

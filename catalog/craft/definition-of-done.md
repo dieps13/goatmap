@@ -14,4 +14,4 @@ Read before declaring a feature, bug fix, or release ready for final handoff.
 
 ## Verification
 
-Run `gmap check` fresh in the final turn and confirm zero errors or unexplained skips.
+Run `baa check` fresh in the final turn and confirm zero errors or unexplained skips.

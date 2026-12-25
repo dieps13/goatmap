@@ -9,9 +9,9 @@ GoatMap exposes exactly 3 top-level subcommands:
 
 | Command | Flags | Purpose |
 | :--- | :--- | :--- |
-| `gmap init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--local`, `--dry-run`, `--force` | Scaffold profile layout (`prod` or `lab`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and `.githooks/pre-commit`. |
-| `gmap status` | `--all`, `--map` | Read-only health report showing active `profile`/`mode`/`reviewer`, derived `goat/tracks/` states, git summary, and optional symbol map. |
-| `gmap check` | `--fast`, `--only <id>`, `--allow-protected` | Run the 5 core checks and configured `[commands]` (`fast` skips `gear-checks` and `[commands].full`). |
+| `baa init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--local`, `--dry-run`, `--force` | Scaffold profile layout (`prod` or `lab`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and `.githooks/pre-commit`. |
+| `baa status` | `--all`, `--map` | Read-only health report showing active `profile`/`mode`/`reviewer`, derived `goat/tracks/` states, git summary, and optional symbol map. |
+| `baa check` | `--fast`, `--only <id>`, `--allow-protected` | Run the 5 core checks and configured `[commands]` (`fast` skips `gear-checks` and `[commands].full`). |
 
 ## Global Flags
 

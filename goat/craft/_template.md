@@ -12,4 +12,4 @@ Describe the concrete task, change type, or failure mode where this standard app
 
 ## Verification
 
-- State the exact automated check (`gmap check`, `pytest`, etc.) or review criterion confirming compliance.
+- State the exact automated check (`baa check`, `pytest`, etc.) or review criterion confirming compliance.

@@ -21,7 +21,7 @@ GoatMap uses two human decision gates per batch instead of pausing after every t
 Rules for `goat/tracks/`:
 
 - Keep `plan.md`, `issue.md`, `runs/*.md`, and `notes/*.md` append-only.
-- Omit any hand-written `Status:` header from `plan.md` and `issue.md`; run `gmap status` to derive current states.
+- Omit any hand-written `Status:` header from `plan.md` and `issue.md`; run `baa status` to derive current states.
 - Record `Plan-SHA` (`sha256(plan.md)[:8]`), `Result` (`pass`/`fail`/`partial`), `Actor`, and `Commit` in each run summary (`<= 50` lines).
 - Use debug note types `repro`, `hypothesis`, `fix`, `verified`, or `wontfix`.
 
@@ -56,7 +56,7 @@ For parallel tasks with strictly disjoint ownership, follow [swarm.md](craft/swa
 
 ## 6. Closing a Batch
 
-1. Run `ruff`, `pyright`, `tach`, `pytest`, `gmap status`, and `gmap check` fresh on the merged tree.
+1. Run `ruff`, `pyright`, `tach`, `pytest`, `baa status`, and `baa check` fresh on the merged tree.
 2. Inspect `git status` and `git diff` to verify only intended files changed and no secrets or temporary files remain.
 3. Deliver the Gate 2 summary with exact commands, exit codes, what was skipped, and remaining risk.
 4. Keep commits atomic and Conventional Commits compliant once authorized ([commit.md](craft/commit.md)).

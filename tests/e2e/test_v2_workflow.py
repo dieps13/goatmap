@@ -29,16 +29,16 @@ def _init_git_repo(repo: Path) -> None:
     _git(repo, "config", "user.name", "Test User")
 
 
-def _run_gmap(capsys: pytest.CaptureFixture[str], argv: list[str]) -> tuple[int, str, str]:
+def _run_baa(capsys: pytest.CaptureFixture[str], argv: list[str]) -> tuple[int, str, str]:
     code = main(argv)
     captured = capsys.readouterr()
     return code, captured.out, captured.err
 
 
 def test_version_and_exact_three_command_surface(capsys: pytest.CaptureFixture[str]) -> None:
-    code, out, _err = _run_gmap(capsys, ["--version"])
+    code, out, _err = _run_baa(capsys, ["--version"])
     assert code == 0
-    assert out.strip() == "gmap 0.4.1"
+    assert out.strip() == "baa 0.4.1"
 
     help_text = build_parser().format_help()
     assert "{init,status,check}" in help_text
@@ -47,7 +47,7 @@ def test_version_and_exact_three_command_surface(capsys: pytest.CaptureFixture[s
         assert f",{removed}" not in help_text
 
     # Unknown subcommand exits 2
-    bad_code, _bad_out, bad_err = _run_gmap(capsys, ["doctor"])
+    bad_code, _bad_out, bad_err = _run_baa(capsys, ["doctor"])
     assert bad_code == 2
     assert "[ERR]" in bad_err
 
@@ -63,14 +63,14 @@ def test_v2_default_workflow_init_check_status_and_violations(
     (repo / "src" / "main.py").write_text("def start_app() -> None:\n    pass\n", encoding="utf-8")
 
     # Dry-run writes nothing
-    dry_code, dry_out, _ = _run_gmap(capsys, ["-C", str(repo), "init", "--dry-run"])
+    dry_code, dry_out, _ = _run_baa(capsys, ["-C", str(repo), "init", "--dry-run"])
     assert dry_code == 0
     assert not (repo / "goat").exists()
     assert not (repo / "AGENTS.md").exists()
     assert "SUMMARY: PASS" in dry_out
 
     # Full init scaffolds complete v2 Markdown layout and installs hooks
-    init_code, _init_out, _ = _run_gmap(capsys, ["-C", str(repo), "init"])
+    init_code, _init_out, _ = _run_baa(capsys, ["-C", str(repo), "init"])
     assert init_code == 0
     assert (repo / "README.md").is_file()
     assert (repo / "AGENTS.md").is_file()
@@ -87,11 +87,11 @@ def test_v2_default_workflow_init_check_status_and_violations(
     assert _git(repo, "config", "--get", "core.hooksPath").stdout.strip() == ".githooks"
 
     # Initial check (fast and full) and status pass
-    chk_fast, _, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--fast"])
+    chk_fast, _, _ = _run_baa(capsys, ["-C", str(repo), "check", "--fast"])
     assert chk_fast == 0
-    chk_full, _, _ = _run_gmap(capsys, ["-C", str(repo), "check"])
+    chk_full, _, _ = _run_baa(capsys, ["-C", str(repo), "check"])
     assert chk_full == 0
-    st_code, st_out, _ = _run_gmap(capsys, ["-C", str(repo), "status", "--map"])
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--map"])
     assert st_code == 0
     assert "HEALTH:" in st_out
     assert "REPO:" in st_out
@@ -100,7 +100,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
 
     # Commit scaffolded baseline (--no-verify because temp repo has no local .venv)
     _git(repo, "add", ".")
-    _git(repo, "commit", "--no-verify", "-m", "chore: init gmap v2")
+    _git(repo, "commit", "--no-verify", "-m", "chore: init baa v2")
     head_sha = _git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
 
     # Add build + debug works and inspect derived statuses
@@ -122,7 +122,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
     dbg_dir.mkdir(parents=True)
     (dbg_dir / "issue.md").write_text("# Bug\n\n## Symptom\nCrash.\n", encoding="utf-8")
 
-    j_code, j_out, _ = _run_gmap(capsys, ["-C", str(repo), "status", "--json"])
+    j_code, j_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
     assert j_code == 0
     payload = json.loads(j_out)
     assert payload["schema_version"] == 2
@@ -131,7 +131,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
         "2026-12-24-bug": "OPEN",
     }
 
-    j_all_code, j_all_out, _ = _run_gmap(capsys, ["-C", str(repo), "status", "--all", "--json"])
+    j_all_code, j_all_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--all", "--json"])
     assert j_all_code == 0
     all_payload = json.loads(j_all_out)
     assert {w["item_id"]: w["status"] for w in all_payload["tracks"]}["2026-12-24-done"] == "DONE"
@@ -139,7 +139,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
     # Foreign file in goat/camp/ fails camp-guard (exit 1) without deleting the file
     foreign = repo / "goat" / "camp" / "notes.md"
     foreign.write_text("keep me\n", encoding="utf-8")
-    tmp_code, tmp_out, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "camp-guard"])
+    tmp_code, tmp_out, _ = _run_baa(capsys, ["-C", str(repo), "check", "--only", "camp-guard"])
     assert tmp_code == 1
     assert "camp-foreign-file" in tmp_out
     assert foreign.exists()
@@ -149,7 +149,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
     terms_path = repo / "goat" / "LEGEND.md"
     orig_terms = terms_path.read_text(encoding="utf-8")
     terms_path.write_text(orig_terms + "\n[bad](LAWS.md)\n", encoding="utf-8")
-    dag_code, dag_out, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "markdown-dag"])
+    dag_code, dag_out, _ = _run_baa(capsys, ["-C", str(repo), "check", "--only", "markdown-dag"])
     assert dag_code == 1
     assert "dag-forbidden-link" in dag_out
     terms_path.write_text(orig_terms, encoding="utf-8")
@@ -158,9 +158,9 @@ def test_v2_default_workflow_init_check_status_and_violations(
     rules_path = repo / "goat" / "LAWS.md"
     orig_rules = rules_path.read_text(encoding="utf-8")
     rules_path.write_text(orig_rules + "\n# edit\n", encoding="utf-8")
-    prot_fail, _, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "protected-files"])
+    prot_fail, _, _ = _run_baa(capsys, ["-C", str(repo), "check", "--only", "protected-files"])
     assert prot_fail == 1
-    prot_ok, _, _ = _run_gmap(
+    prot_ok, _, _ = _run_baa(
         capsys, ["-C", str(repo), "check", "--only", "protected-files", "--allow-protected"]
     )
     assert prot_ok == 0
@@ -169,14 +169,14 @@ def test_v2_default_workflow_init_check_status_and_violations(
     # Secret leak fails safety check without echoing secret
     secret = "AKIA" + "0123456789ABCDEF"
     (repo / "src" / "leak.py").write_text(f"K = '{secret}'\n", encoding="utf-8")
-    sec_code, sec_out, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "safety"])
+    sec_code, sec_out, _ = _run_baa(capsys, ["-C", str(repo), "check", "--only", "safety"])
     assert sec_code == 1
     assert "secret-aws-key" in sec_out
     assert secret not in sec_out
     (repo / "src" / "leak.py").unlink()
 
     # Unknown --only check returns exit 2
-    unk_code, _, unk_err = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "nope"])
+    unk_code, _, unk_err = _run_baa(capsys, ["-C", str(repo), "check", "--only", "nope"])
     assert unk_code == 2
     assert "[ERR]" in unk_err
 
@@ -192,7 +192,7 @@ def test_v2_local_mode_keeps_git_status_clean(
     _git(repo, "add", "README.md")
     _git(repo, "commit", "-m", "init")
 
-    init_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "init", "--local"])
+    init_code, _, _ = _run_baa(capsys, ["-C", str(repo), "init", "--local"])
     assert init_code == 0
     assert not (repo / "AGENTS.md").exists()
     assert (repo / "goat" / "config.toml").is_file()
@@ -201,10 +201,10 @@ def test_v2_local_mode_keeps_git_status_clean(
     assert (repo / "goat" / "LEGEND.md").is_file()
     assert _git(repo, "status", "--porcelain").stdout.strip() == ""
 
-    chk_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "check"])
+    chk_code, _, _ = _run_baa(capsys, ["-C", str(repo), "check"])
     assert chk_code == 0
 
-    st_code, st_out, _ = _run_gmap(capsys, ["-C", str(repo), "status"])
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status"])
     assert st_code == 0
     assert "AGENTS.md absent (local mode)" in st_out
 
@@ -219,7 +219,7 @@ def test_v3_lab_profile_cruise_workflow(
     (repo / "src").mkdir()
     (repo / "src" / "model.py").write_text("def run_exp() -> None:\n    pass\n", encoding="utf-8")
 
-    init_code, _, _ = _run_gmap(
+    init_code, _, _ = _run_baa(
         capsys, ["-C", str(repo), "init", "--profile", "lab", "--mode", "cruise"]
     )
     assert init_code == 0
@@ -234,16 +234,16 @@ def test_v3_lab_profile_cruise_workflow(
     assert (repo / "goat" / "tracks" / "lab").is_dir()
     assert (repo / "goat" / "tracks" / "deliver").is_dir()
 
-    chk_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "check"])
+    chk_code, _, _ = _run_baa(capsys, ["-C", str(repo), "check"])
     assert chk_code == 0
 
-    st_code, st_out, _ = _run_gmap(capsys, ["-C", str(repo), "status"])
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status"])
     assert st_code == 0
     assert "profile=lab mode=cruise reviewer=agent" in st_out
 
     # Commit scaffolded baseline before testing gitignored PDFs and lab works
     _git(repo, "add", ".")
-    _git(repo, "commit", "--no-verify", "-m", "chore: init gmap lab")
+    _git(repo, "commit", "--no-verify", "-m", "chore: init baa lab")
     head_sha = _git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
 
     # Ignored PDF under literature/archive/ is skipped by git, safety, and markdown-dag
@@ -251,9 +251,9 @@ def test_v3_lab_profile_cruise_workflow(
     fake_secret = "AKIA" + "0123456789ABCDEF"
     sample_pdf.write_bytes(f"%PDF-1.4\n{fake_secret}\n[bad](missing.md)\n".encode("ascii"))
     assert _git(repo, "status", "--porcelain").stdout.strip() == ""
-    sec_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "safety"])
+    sec_code, _, _ = _run_baa(capsys, ["-C", str(repo), "check", "--only", "safety"])
     assert sec_code == 0
-    dag_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "markdown-dag"])
+    dag_code, _, _ = _run_baa(capsys, ["-C", str(repo), "check", "--only", "markdown-dag"])
     assert dag_code == 0
 
     # Add lab works with confirmed / disproved / inconclusive outcomes + survey work
@@ -279,7 +279,7 @@ def test_v3_lab_profile_cruise_workflow(
         "Type: search\nActor: dev\n", encoding="utf-8"
     )
 
-    j_code, j_out, _ = _run_gmap(capsys, ["-C", str(repo), "status", "--all", "--json"])
+    j_code, j_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--all", "--json"])
     assert j_code == 0
     payload = json.loads(j_out)
     assert payload["repo"]["profile"] == "lab"
@@ -304,23 +304,23 @@ def test_v3_strict_mode_protects_process_md(
     repo.mkdir()
     _init_git_repo(repo)
 
-    init_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "init", "--mode", "strict"])
+    init_code, _, _ = _run_baa(capsys, ["-C", str(repo), "init", "--mode", "strict"])
     assert init_code == 0
-    st_code, st_out, _ = _run_gmap(capsys, ["-C", str(repo), "status"])
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status"])
     assert st_code == 0
     assert "profile=prod mode=strict reviewer=both" in st_out
 
     _git(repo, "add", ".")
-    _git(repo, "commit", "--no-verify", "-m", "chore: init gmap strict")
+    _git(repo, "commit", "--no-verify", "-m", "chore: init baa strict")
 
     process_path = repo / "goat" / "TRAIL.md"
     process_path.write_text(
         process_path.read_text(encoding="utf-8") + "\n# unauthorized edit\n",
         encoding="utf-8",
     )
-    prot_fail, _, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "protected-files"])
+    prot_fail, _, _ = _run_baa(capsys, ["-C", str(repo), "check", "--only", "protected-files"])
     assert prot_fail == 1
-    prot_ok, _, _ = _run_gmap(
+    prot_ok, _, _ = _run_baa(
         capsys, ["-C", str(repo), "check", "--only", "protected-files", "--allow-protected"]
     )
     assert prot_ok == 0
@@ -335,7 +335,7 @@ def test_init_keeps_tracks_build_tracked_when_root_ignores_build(
     _init_git_repo(repo)
     (repo / ".gitignore").write_text("build/\n", encoding="utf-8")
 
-    init_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "init"])
+    init_code, _, _ = _run_baa(capsys, ["-C", str(repo), "init"])
     assert init_code == 0
 
     plan_rel = "goat/tracks/build/2026-12-25-demo/plan.md"
@@ -363,7 +363,7 @@ def test_status_reports_both_track_error_and_track_stale(
     repo.mkdir()
     _init_git_repo(repo)
 
-    init_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "init"])
+    init_code, _, _ = _run_baa(capsys, ["-C", str(repo), "init"])
     assert init_code == 0
 
     err_dir = repo / "goat" / "tracks" / "build" / "2026-12-25-missing-plan"
@@ -377,7 +377,7 @@ def test_status_reports_both_track_error_and_track_stale(
         encoding="utf-8",
     )
 
-    code, out, _ = _run_gmap(capsys, ["-C", str(repo), "status", "--json"])
+    code, out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
     assert code == 2
     payload = json.loads(out)
     tracks_health = next(item for item in payload["health"] if item["id"] == "tracks")

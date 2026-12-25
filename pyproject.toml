@@ -39,7 +39,7 @@ Repository = "https://github.com/dieps13/goat-map"
 Issues = "https://github.com/dieps13/goat-map/issues"
 
 [project.scripts]
-gmap = "goatmap.cli:main"
+baa = "goatmap.cli:main"
 
 [project.optional-dependencies]
 dev = [

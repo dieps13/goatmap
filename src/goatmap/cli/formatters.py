@@ -111,7 +111,7 @@ def format_status_text(
     *,
     codebase_map: CodebaseMapResult | None = None,
 ) -> str:
-    """Format `gmap status` output with health, derived tracks, git summary, and optional map."""
+    """Format `baa status` output with health, derived tracks, git summary, and optional map."""
     lines: list[str] = ["HEALTH:"]
     lines.append(format_check_text(health, exit_code))
 
@@ -156,7 +156,7 @@ def format_status_json(
     *,
     codebase_map: CodebaseMapResult | None = None,
 ) -> str:
-    """Serialize `gmap status` output into a single ASCII-only JSON object."""
+    """Serialize `baa status` output into a single ASCII-only JSON object."""
     status_label = {
         ExitCode.PASS: "pass",
         ExitCode.FAIL: "fail",

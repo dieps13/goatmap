@@ -194,9 +194,9 @@ def test_resolve_executable_prefers_active_env_and_ignores_cwd_decoy(
     cwd_dir = tmp_path / "cwd"
     cwd_dir.mkdir()
     ext = ".cmd" if os.name == "nt" else ""
-    env_tool = env_bin / f"gmaptool{ext}"
-    path_tool = path_bin / f"gmaptool{ext}"
-    cwd_decoy = cwd_dir / f"gmaptool{ext}"
+    env_tool = env_bin / f"baatool{ext}"
+    path_tool = path_bin / f"baatool{ext}"
+    cwd_decoy = cwd_dir / f"baatool{ext}"
     for tool in (env_tool, path_tool, cwd_decoy):
         tool.write_text("echo ok\n", encoding="utf-8")
         if os.name != "nt":
@@ -206,7 +206,7 @@ def test_resolve_executable_prefers_active_env_and_ignores_cwd_decoy(
     monkeypatch.setenv("PATH", str(path_bin))
     monkeypatch.chdir(cwd_dir)
 
-    found = resolve_executable("gmaptool")
+    found = resolve_executable("baatool")
     assert found is not None
     assert Path(found).resolve() == env_tool.resolve()
 

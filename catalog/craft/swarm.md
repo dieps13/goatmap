@@ -15,4 +15,4 @@ Read when two or more agents or contributors edit the repository concurrently.
 
 ## Verification
 
-Confirm zero overlapping `Owns:` paths in the wave, inspect `git status` and `gmap status`, and run `gmap check` fresh on the merged tree.
+Confirm zero overlapping `Owns:` paths in the wave, inspect `git status` and `baa status`, and run `baa check` fresh on the merged tree.

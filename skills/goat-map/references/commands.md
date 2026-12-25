@@ -1,4 +1,4 @@
-# GoatMap CLI Reference (`gmap 0.4.1`)
+# GoatMap CLI Reference (`baa 0.4.1`)
 
 ## Install
 
@@ -12,7 +12,7 @@ pip install -e .
 Verify availability:
 
 ```sh
-gmap --version
+baa --version
 ```
 
 ## Global Flags
@@ -26,9 +26,9 @@ gmap --version
 
 | Command | Flags | Purpose |
 | :--- | :--- | :--- |
-| `gmap init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (and root `literature/` for `lab`, or `goat/literature/` with `--local`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and `.githooks/pre-commit`. |
-| `gmap status` | `--all`, `--map` | Read-only health check showing active `profile`/`mode`/`reviewer`, derived `goat/tracks/` states, git summary, and optional symbol map. |
-| `gmap check` | `--fast`, `--only <id>`, `--allow-protected` | Run the 5 core checks (`markdown-dag`, `camp-guard`, `safety`, `protected-files`, `gear-checks`) plus `[commands]` (`--fast` skips `gear-checks` and `[commands].full`). |
+| `baa init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (and root `literature/` for `lab`, or `goat/literature/` with `--local`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and `.githooks/pre-commit`. |
+| `baa status` | `--all`, `--map` | Read-only health check showing active `profile`/`mode`/`reviewer`, derived `goat/tracks/` states, git summary, and optional symbol map. |
+| `baa check` | `--fast`, `--only <id>`, `--allow-protected` | Run the 5 core checks (`markdown-dag`, `camp-guard`, `safety`, `protected-files`, `gear-checks`) plus `[commands]` (`--fast` skips `gear-checks` and `[commands].full`). |
 
 ## Exit Codes and Overrides
 

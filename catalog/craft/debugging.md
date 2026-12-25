@@ -15,4 +15,4 @@ Read when investigating bugs, failing tests, regressions, or unexpected runtime 
 
 ## Verification
 
-Run the new regression test and the full configured check suite via `gmap check` and confirm exit `0`.
+Run the new regression test and the full configured check suite via `baa check` and confirm exit `0`.

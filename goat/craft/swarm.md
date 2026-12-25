@@ -12,7 +12,7 @@ Apply when executing a multi-file batch across two or more parallel workers unde
 - Give workers concrete positive instructions covering exact files owned, required behavior, and validation commands; ask workers to note pre-existing base issues in one line instead of refactoring unrelated files.
 - Give fresh-context reviewers only the contract and diff (no author claims) and require checking callers outside the diff.
 - When running checks inside a separate git worktree on Windows with a shared `.venv`, invoke `<main-repo>\.venv\Scripts\` binaries and set `PYTHONPATH=<worktree>\src` for `pytest`.
-- Integrate all worker outputs, remove temporary worktrees safely, and execute full verification (`ruff`, `pyright`, `tach`, `pytest`, `gmap status`, `gmap check`) on the merged tree before Gate 2.
+- Integrate all worker outputs, remove temporary worktrees safely, and execute full verification (`ruff`, `pyright`, `tach`, `pytest`, `baa status`, `baa check`) on the merged tree before Gate 2.
 
 ## Verification
 

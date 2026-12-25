@@ -14,4 +14,4 @@ Read when authoring or trimming agent rules, specs, ADRs, playbooks, or technica
 
 ## Verification
 
-Run `gmap check --only markdown-dag` and confirm every retained rule addresses a concrete failure mode not already enforced by code or checks.
+Run `baa check --only markdown-dag` and confirm every retained rule addresses a concrete failure mode not already enforced by code or checks.

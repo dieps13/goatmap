@@ -14,5 +14,5 @@ Apply to all source code, tests, templates, CLI output, commit messages, and Eng
 
 ## Verification
 
-- Run `.venv\Scripts\gmap.exe check --only gear-checks` (executes `01_ascii_text_style.py` across `src/` and `tests/`).
+- Run `.venv\Scripts\baa.exe check --only gear-checks` (executes `01_ascii_text_style.py` across `src/` and `tests/`).
 - Confirm zero non-ASCII bytes in English governance docs and LF endings in `.githooks/pre-commit`.

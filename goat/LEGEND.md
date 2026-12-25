@@ -14,7 +14,7 @@ Shared vocabulary for humans and agents working in this repository. Pair with `A
 | **ADR** | `goat/map/adrs/YYYY-MM-DD-<slug>.md` | Append-only | Architectural decision record containing `## Decision`. Supersede with a new dated ADR. |
 | **Release Spec** | `goat/map/specs/releases/vX-Y.md` | Progress | Release scope, feature-spec links, and acceptance summary. |
 | **Feature Spec** | `goat/map/specs/features/<area>/<name>.md` | Contract | Normative contract containing `## Acceptance Criteria`. |
-| **Custom Check** | `goat/gear/*.py` | Yes | Repo-specific Python check executed by `gear-checks` during full `gmap check`. |
+| **Custom Check** | `goat/gear/*.py` | Yes | Repo-specific Python check executed by `gear-checks` during full `baa check`. |
 | **Work Item** | `goat/tracks/{build,debug}/<id>/` | Append-only | Immutable `plan.md`/`issue.md` plus appended `runs/` or `notes/`. State is derived, never hand-written. |
 | **Temp Dir** | `goat/camp/{logs,cache}/` | CLI-only | Ephemeral gitignored runtime storage restricted strictly to `logs/*.log` and `cache/*.json`. |
 
@@ -42,7 +42,7 @@ Exit codes: `0` pass, `1` blocking violation, `2` config, tool, safety, or invoc
 
 ## 4. Derived Work States
 
-`gmap status` computes work state from files and git:
+`baa status` computes work state from files and git:
 
 - Build: `READY`, `BLOCKED`, `IN_PROGRESS`, `STALE`, `DONE`, `ERROR`.
 - Debug: `OPEN`, `INVESTIGATING`, `DONE`, `ERROR`.

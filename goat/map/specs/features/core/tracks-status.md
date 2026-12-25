@@ -1,4 +1,4 @@
-# Feature Spec: Works and Status (`gmap status`)
+# Feature Spec: Works and Status (`baa status`)
 
 - **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md)
 - **Standards:** [testing.md](../../../../craft/testing.md)
@@ -23,14 +23,14 @@ Derived states:
 - Plan-driven (`build`, `deliver`, `lab`): `READY`, `BLOCKED` (waiting on `Depends-On`), `IN_PROGRESS`, `STALE` (`Plan-SHA` mismatch), `DONE` (`Result: pass` with existing git commit, or lab `Outcome: confirmed`/`disproved` with valid or omitted commit), `ERROR` (missing `plan.md`, `Status:` line, cycle, unknown `Depends-On`, or invalid `Outcome` or `Result`).
 - Log-driven (`debug`, `survey`): `OPEN`, `INVESTIGATING`, `DONE` (`wontfix`, `verified`, or `complete` with valid/omitted commit), `ERROR` (missing `issue.md`/`topic.md`, `Status:` line, or invalid `Type`).
 
-`gmap status` is strictly read-only: it reports active `profile`, `mode`, and `reviewer`, checks `config`, `core-docs`, `hooks`, `camp-guard` (`prune=False`), `tracks`, and git summary (branch, dirty count, recent commits). By default it hides `DONE` items (`--all` shows all). `--map` attaches a compact deterministic codebase symbol map.
+`baa status` is strictly read-only: it reports active `profile`, `mode`, and `reviewer`, checks `config`, `core-docs`, `hooks`, `camp-guard` (`prune=False`), `tracks`, and git summary (branch, dirty count, recent commits). By default it hides `DONE` items (`--all` shows all). `--map` attaches a compact deterministic codebase symbol map.
 
 ## Acceptance Criteria
 
 - Valid `build`, `debug`, `survey`, `lab`, and `deliver` items derive exact expected states; `DONE` items are hidden unless `--all` is passed.
 - `lab` runs accept `confirmed`, `disproved`, and `inconclusive`, closing `confirmed` and `disproved` as `DONE` with valid commit/evidence while keeping `inconclusive` active.
 - `survey` items accept `topic.md` and `search`, `screen`, `extract`, `complete` note types.
-- `gmap status` displays active `profile`, `mode`, and `reviewer` in both text and `--json` output.
+- `baa status` displays active `profile`, `mode`, and `reviewer` in both text and `--json` output.
 - `STALE` items fail with exit `1`; `ERROR` items return exit `2`.
-- `gmap status` never mutates files, deletes expired `goat/camp/` entries, or writes git state.
+- `baa status` never mutates files, deletes expired `goat/camp/` entries, or writes git state.
 - `--map` emits deterministic symbol summaries; `--json` emits valid ASCII JSON matching the exit code.

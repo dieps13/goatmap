@@ -9,7 +9,7 @@
 
 - **Whitelist:** Allow only `goat/camp/logs/*.log` and `goat/camp/cache/*.json` as regular single-link files inside those two subdirectories.
 - **Foreign entries:** Report any other file, directory, nested subdirectory, wrong extension, or multi-link file under `goat/camp/` with rule `camp-foreign-file` without deleting it.
-- **Safe TTL pruning:** During `gmap check` (`prune=True`), delete only whitelisted files older than `camp.ttl_days` days (`camp.ttl_days = 0` disables pruning). During `gmap status` (`prune=False`), never delete files.
+- **Safe TTL pruning:** During `baa check` (`prune=True`), delete only whitelisted files older than `camp.ttl_days` days (`camp.ttl_days = 0` disables pruning). During `baa status` (`prune=False`), never delete files.
 - **Absent directory:** Pass cleanly when `goat/camp/` does not exist yet.
 - **Safety:** Refuse symlinks, reparse points, non-directory `goat/camp/`, or OS inspection/unlink errors with error status (exit `2`).
 
@@ -17,5 +17,5 @@
 
 - Absent `goat/camp/` or fresh whitelisted `logs/*.log` and `cache/*.json` entries pass with exit `0`.
 - Foreign files, unexpected subdirectories, wrong extensions, or hardlinked files fail with exit `1` and remain untouched on disk.
-- Expired whitelisted files are deleted by `gmap check` when `ttl_days > 0` and preserved by `gmap status`.
+- Expired whitelisted files are deleted by `baa check` when `ttl_days > 0` and preserved by `baa status`.
 - Non-directory `goat/camp/` or symlink escape returns error status (exit `2`).

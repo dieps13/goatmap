@@ -14,4 +14,4 @@ Read when adding environment variables, config files, endpoints, paths, or runti
 
 ## Verification
 
-Run `gmap check --only safety` (or enable `no_local_paths.py`) and test startup behavior with a missing required variable to confirm a clean failure.
+Run `baa check --only safety` (or enable `no_local_paths.py`) and test startup behavior with a missing required variable to confirm a clean failure.
