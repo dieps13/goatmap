@@ -13,20 +13,20 @@ from goatmap.core import (
     GateResult,
     GitError,
     SafetyError,
-    WorkItemReport,
+    TrackItemReport,
     build_codebase_map,
     ensure_within_root,
     get_current_branch,
     get_dirty_count,
     get_hooks_path,
     get_recent_commits,
-    inspect_works,
+    inspect_tracks,
     is_git_repo,
     load_config,
 )
-from goatmap.gates import run_tmp_guard
+from goatmap.gates import run_camp_guard
 
-_LOCAL_CORE_DOCS = ("goat/RULES.md", "goat/PROCESS.md", "goat/TERMS.md")
+_CORE_DOCS = ("goat/LAWS.md", "goat/TRAIL.md", "goat/LEGEND.md")
 
 
 def _elapsed_ms(started_at: float) -> int:
@@ -35,13 +35,13 @@ def _elapsed_ms(started_at: float) -> int:
 
 def _check_core_docs(safe_root: Path) -> GateResult:
     started = time.perf_counter()
-    missing_goat = [
+    missing_docs = [
         rel
-        for rel in _LOCAL_CORE_DOCS
+        for rel in _CORE_DOCS
         if not ensure_within_root(safe_root, Path(rel)).is_file()
     ]
     has_agents = ensure_within_root(safe_root, Path("AGENTS.md")).is_file()
-    if missing_goat:
+    if missing_docs:
         findings = tuple(
             Finding(
                 path=rel,
@@ -50,7 +50,7 @@ def _check_core_docs(safe_root: Path) -> GateResult:
                 message=f"Missing core document: {rel}",
                 fix=f"Run '{CLI_NAME} init' to scaffold missing files",
             )
-            for rel in missing_goat
+            for rel in missing_docs
         )
         return GateResult("core-docs", "fail", _elapsed_ms(started), findings)
     if not has_agents:
@@ -132,11 +132,11 @@ def run_status(
 ) -> tuple[
     ExitCode,
     list[GateResult],
-    list[WorkItemReport],
+    list[TrackItemReport],
     dict[str, object],
     CodebaseMapResult | None,
 ]:
-    """Read-only status report covering config, core docs, hooks, tmp-guard, works, and git."""
+    """Read-only status report covering config, core docs, hooks, camp-guard, tracks, and git."""
     safe_root = ensure_within_root(repo_root, repo_root)
     if not safe_root.exists() or not safe_root.is_dir():
         raise ConfigError(
@@ -195,51 +195,51 @@ def run_status(
     results.append(_check_hooks(safe_root, has_git=has_git))
 
     if config is not None:
-        results.append(run_tmp_guard(safe_root, config, prune=False))
+        results.append(run_camp_guard(safe_root, config, prune=False))
 
-    works_started = time.perf_counter()
-    all_works: list[WorkItemReport] = []
+    tracks_started = time.perf_counter()
+    all_tracks: list[TrackItemReport] = []
     try:
-        all_works = inspect_works(safe_root, config.works if config is not None else None)
-        error_items = [item for item in all_works if item.status == "ERROR"]
-        stale_items = [item for item in all_works if item.status == "STALE"]
+        all_tracks = inspect_tracks(safe_root, config.tracks if config is not None else None)
+        error_items = [item for item in all_tracks if item.status == "ERROR"]
+        stale_items = [item for item in all_tracks if item.status == "STALE"]
         if error_items:
             findings = tuple(
                 Finding(
-                    path=f"goat/works/{item.track}/{item.work_id}",
+                    path=f"goat/tracks/{item.track}/{item.item_id}",
                     line=None,
-                    rule="work-error",
-                    message=item.detail or "Invalid work item",
-                    fix="Fix the reported work item structure under goat/works/",
+                    rule="track-error",
+                    message=item.detail or "Invalid track item",
+                    fix="Fix the reported track item structure under goat/tracks/",
                 )
                 for item in error_items
             )
-            results.append(GateResult("works", "error", _elapsed_ms(works_started), findings))
+            results.append(GateResult("tracks", "error", _elapsed_ms(tracks_started), findings))
         elif stale_items:
             findings = tuple(
                 Finding(
-                    path=f"goat/works/{item.track}/{item.work_id}",
+                    path=f"goat/tracks/{item.track}/{item.item_id}",
                     line=None,
-                    rule="work-stale",
+                    rule="track-stale",
                     message=item.detail or "Plan-SHA mismatch",
                     fix="Record a fresh run summary matching the current plan.md SHA",
                 )
                 for item in stale_items
             )
-            results.append(GateResult("works", "fail", _elapsed_ms(works_started), findings))
+            results.append(GateResult("tracks", "fail", _elapsed_ms(tracks_started), findings))
         else:
-            results.append(GateResult("works", "pass", _elapsed_ms(works_started)))
+            results.append(GateResult("tracks", "pass", _elapsed_ms(tracks_started)))
     except (SafetyError, GitError, ConfigError) as exc:
         results.append(
             GateResult(
-                "works",
+                "tracks",
                 "error",
-                _elapsed_ms(works_started),
+                _elapsed_ms(tracks_started),
                 (
                     Finding(
-                        path="goat/works",
+                        path="goat/tracks",
                         line=None,
-                        rule="works-error",
+                        rule="tracks-error",
                         message=exc.message,
                         fix=exc.fix,
                     ),
@@ -247,7 +247,9 @@ def run_status(
             )
         )
 
-    visible_works = all_works if show_all else [item for item in all_works if item.status != "DONE"]
+    visible_tracks = (
+        all_tracks if show_all else [item for item in all_tracks if item.status != "DONE"]
+    )
     codebase_map: CodebaseMapResult | None = (
         build_codebase_map(safe_root) if include_map else None
     )
@@ -258,4 +260,4 @@ def run_status(
         exit_code = ExitCode.FAIL
     else:
         exit_code = ExitCode.PASS
-    return exit_code, results, visible_works, repo_info, codebase_map
+    return exit_code, results, visible_tracks, repo_info, codebase_map

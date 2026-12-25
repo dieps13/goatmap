@@ -5,11 +5,11 @@ from pathlib import Path
 
 from goatmap.core import (
     BudgetsConfig,
+    CampConfig,
     CommandsConfig,
     DagConfig,
     GoatMapConfig,
     ProtectedConfig,
-    TmpConfig,
 )
 from goatmap.gates.protected_files import run_protected_files
 
@@ -20,7 +20,7 @@ def _cfg() -> GoatMapConfig:
         budgets=BudgetsConfig(),
         dag=DagConfig(),
         protected=ProtectedConfig(),
-        tmp=TmpConfig(),
+        camp=CampConfig(),
         commands=CommandsConfig(),
     )
 
@@ -44,7 +44,7 @@ def _init_committed_repo(repo_root: Path) -> None:
     (repo_root / "goat").mkdir(parents=True, exist_ok=True)
     (repo_root / ".githooks").mkdir(parents=True, exist_ok=True)
     (repo_root / "goat" / "config.toml").write_text("version = 2\n", encoding="utf-8")
-    (repo_root / "goat" / "RULES.md").write_text("# Rules\n", encoding="utf-8")
+    (repo_root / "goat" / "LAWS.md").write_text("# Rules\n", encoding="utf-8")
     (repo_root / ".githooks" / "pre-commit").write_text("#!/usr/bin/env sh\n", encoding="utf-8")
     (repo_root / "app.py").write_text("x = 1\n", encoding="utf-8")
     subprocess.run(["git", "add", "."], cwd=repo_root, shell=False, check=True, capture_output=True)
@@ -70,12 +70,12 @@ def test_protected_files_pass_fail_allow_and_error(tmp_path: Path) -> None:
     (repo / "app.py").write_text("x = 2\n", encoding="utf-8")
     assert run_protected_files(repo, _cfg()).status == "pass"
 
-    (repo / "goat" / "RULES.md").write_text("# Changed\n", encoding="utf-8")
+    (repo / "goat" / "LAWS.md").write_text("# Changed\n", encoding="utf-8")
     (repo / ".githooks" / "pre-commit").unlink()
     failed = run_protected_files(repo, _cfg())
     assert failed.id == "protected-files"
     assert failed.status == "fail"
-    assert {f.path for f in failed.findings} == {"goat/RULES.md", ".githooks/pre-commit"}
+    assert {f.path for f in failed.findings} == {"goat/LAWS.md", ".githooks/pre-commit"}
     assert all(f.rule == "protected-file-changed" for f in failed.findings)
 
     allowed = run_protected_files(repo, _cfg(), allow_protected=True)

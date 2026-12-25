@@ -4,7 +4,7 @@ layout: home
 hero:
   name: GoatMap
   text: Composable Context OS + 3-Command Enforcer
-  tagline: Govern AI coding and research agents with prod/lab profiles, cruise/guided/strict modes, pluggable reviewers, and deterministic checks via init, status, and check. Zero runtime dependencies.
+  tagline: Mountain goats cross steep cliffs without slipping and leave a trail behind. GoatMap does the same for AI coding and research agents with prod/lab profiles, cruise/guided/strict modes, and init/status/check. Zero runtime dependencies.
   image:
     src: /logo.svg
     alt: GoatMap Logo
@@ -36,19 +36,19 @@ features:
       src: /icons/converge.svg
       alt: Profile-Driven Markdown DAG
     title: Profile-Driven One-Way Markdown DAG
-    details: Enforce allowed links, leaf docs, quarantined rfcs/open/, zero inbound links into goat/works/, DFS cycle detection, and lab PDF link bans.
+    details: Enforce allowed links, leaf docs, quarantined rfcs/open/, zero inbound links into goat/tracks/, DFS cycle detection, and lab PDF link bans.
     link: /guide/concepts
   - icon:
       src: /icons/memory.svg
-      alt: Whitelisted goat/tmp/
-    title: Whitelisted goat/tmp/
+      alt: Whitelisted goat/camp/
+    title: Whitelisted goat/camp/
     details: Restrict CLI-owned ephemeral space to logs/*.log and cache/*.json, flag foreign files immediately, and prune expired entries by TTL.
     link: /reference/gates
   - icon:
       src: /icons/gates.svg
       alt: 3-Command CLI and 5 Core Checks
     title: 3-Command CLI & 5 Core Checks
-    details: Enforce markdown-dag, tmp-guard, safety, protected-files, and tools-checks alongside your own [commands] via strict 0, 1, and 2 exit codes.
+    details: Enforce markdown-dag, camp-guard, safety, protected-files, and gear-checks alongside your own [commands] via strict 0, 1, and 2 exit codes.
     link: /reference/cli
   - icon:
       src: /icons/zero-deps.svg
@@ -121,7 +121,7 @@ gmap check
 ```text
 Axis 1 - Domain Profile (what layout & DAG you use):
   prod (default) : specs/{releases,features}, works/{build,debug}
-  lab            : docs/{briefs,stds,adrs,rfcs}/, refs/{surveys,papers,sources.bib,pdfs/},
+  lab            : docs/{briefs,stds,adrs,rfcs}/, literature/{surveys,findings,sources.bib,archive/},
                    works/{survey,lab,deliver}
 
 Axis 2 - Control Policy (how tightly agents are overseen):
@@ -136,13 +136,13 @@ Axis 2 - Control Policy (how tightly agents are overseen):
 | Agent context | Giant stale prompt files that drift and overflow | Budgeted `AGENTS.md` fence and composable `goat/` Markdown Context OS |
 | Project archetypes | Same delivery layout forced onto research and R&D | Crisp `prod` vs `lab` profiles with `sources.bib` and gitignored PDFs |
 | Oversight flexibility | One fixed workflow rewritten manually per repo | Orthogonal `mode` and `reviewer` flags rendered from reusable snippets |
-| Parallel progress | Hand-edited status files causing merge conflicts | Append-only `goat/works/` with derived state and `lab` outcomes |
+| Parallel progress | Hand-edited status files causing merge conflicts | Append-only `goat/tracks/` with derived state and `lab` outcomes |
 | Verification | Ad-hoc scripts or silently skipped checks | 3-command CLI and 5 core checks with strict `0` / `1` / `2` exit codes |
 
 ## Next Steps
 
 - Follow the [Quickstart](./guide/quickstart.md) to install GoatMap and pick your profile and mode.
-- Read [Core Concepts](./guide/concepts.md) for the 2-axis model, `prod`/`lab` DAG maps, and append-only `goat/works/`.
+- Read [Core Concepts](./guide/concepts.md) for the 2-axis model, `prod`/`lab` DAG maps, and append-only `goat/tracks/`.
 - Check the [CLI Reference](./reference/cli.md), [Config & Checks](./reference/gates.md), and [Language & Custom Check Recipes](./recipes/index.md).
 
 </div>

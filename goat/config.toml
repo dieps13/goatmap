@@ -5,18 +5,18 @@ reviewer = "both"
 
 [budgets]
 agents_max_lines = 80
-rules_max_lines = 100
-process_max_lines = 120
-terms_max_lines = 100
+laws_max_lines = 100
+trail_max_lines = 120
+legend_max_lines = 100
 max_bytes = 20000
 
 [dag]
 enforce = true
 
 [protected]
-files = ["goat/config.toml", "goat/RULES.md", ".githooks/*", "tach.toml", "pyproject.toml"]
+files = ["goat/config.toml", "goat/LAWS.md", ".githooks/*", "tach.toml", "pyproject.toml"]
 
-[tmp]
+[camp]
 ttl_days = 7
 
 [commands]

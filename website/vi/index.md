@@ -4,7 +4,7 @@ layout: home
 hero:
   name: GoatMap
   text: Context OS linh hoạt + CLI kiểm tra 3 lệnh
-  tagline: Quản trị AI agent lập trình và nghiên cứu với hồ sơ prod/lab, chế độ cruise/guided/strict, reviewer tùy biến và kiểm tra tất định qua init, status, check. Zero runtime dependencies.
+  tagline: Như chú dê núi băng qua vách đá hiểm trở và để lại đường mòn rõ ràng, GoatMap quản trị AI agent với hồ sơ prod/lab, chế độ cruise/guided/strict và CLI 3 lệnh init/status/check. Zero runtime dependencies.
   image:
     src: /logo.svg
     alt: GoatMap Logo
@@ -36,19 +36,19 @@ features:
       src: /icons/converge.svg
       alt: DAG Markdown theo hồ sơ
     title: DAG Markdown một chiều theo hồ sơ
-    details: Ép hướng liên kết hợp lệ, tài liệu lá, cách ly rfcs/open/, chặn link trỏ vào goat/works/, kiểm tra DFS 0 vòng lặp và cấm link trực tiếp vào pdfs.
+    details: Ép hướng liên kết hợp lệ, tài liệu lá, cách ly rfcs/open/, chặn link trỏ vào goat/tracks/, kiểm tra DFS 0 vòng lặp và cấm link trực tiếp vào pdfs.
     link: /vi/guide/concepts
   - icon:
       src: /icons/memory.svg
-      alt: Whitelist goat/tmp/
-    title: Whitelist goat/tmp/ an toàn
+      alt: Whitelist goat/camp/
+    title: Whitelist goat/camp/ an toàn
     details: Giới hạn thư mục tạm do CLI sở hữu ở logs/*.log và cache/*.json, cảnh báo file lạ ngay lập tức và dọn dẹp theo TTL.
     link: /vi/reference/gates
   - icon:
       src: /icons/gates.svg
       alt: CLI 3 lệnh và 5 core check
     title: CLI 3 lệnh & 5 core check
-    details: Chạy markdown-dag, tmp-guard, safety, protected-files và tools-checks cùng [commands] của dự án với exit code nghiêm ngặt 0, 1, 2.
+    details: Chạy markdown-dag, camp-guard, safety, protected-files và gear-checks cùng [commands] của dự án với exit code nghiêm ngặt 0, 1, 2.
     link: /vi/reference/cli
   - icon:
       src: /icons/zero-deps.svg
@@ -121,7 +121,7 @@ gmap check
 ```text
 Axis 1 - Domain Profile (cấu trúc & DAG):
   prod (mặc định) : specs/{releases,features}, works/{build,debug}
-  lab             : docs/{briefs,stds,adrs,rfcs}/, refs/{surveys,papers,sources.bib,pdfs/},
+  lab             : docs/{briefs,stds,adrs,rfcs}/, literature/{surveys,findings,sources.bib,archive/},
                     works/{survey,lab,deliver}
 
 Axis 2 - Control Policy (mức độ giám sát agent):
@@ -136,13 +136,13 @@ Axis 2 - Control Policy (mức độ giám sát agent):
 | Ngữ cảnh cho agent | File prompt khổng lồ, lỗi thời, tràn context | Khối quản lý `AGENTS.md` và Context OS ghép linh hoạt trong `goat/` |
 | Loại hình dự án | Ép một layout giao phần mềm cho cả nghiên cứu | Phân tách rõ `prod` vs `lab` kèm `sources.bib` và PDF gitignore |
 | Độ linh hoạt giám sát | Một quy trình cố định phải viết tay lại cho từng repo | Cờ `mode` và `reviewer` trực giao ghép từ snippet tái sử dụng |
-| Tiến độ song song | Sửa tay file trạng thái gây xung đột merge | `goat/works/` chỉ ghi nối kèm trạng thái suy diễn và kết quả `lab` |
+| Tiến độ song song | Sửa tay file trạng thái gây xung đột merge | `goat/tracks/` chỉ ghi nối kèm trạng thái suy diễn và kết quả `lab` |
 | Kiểm chứng | Script rời rạc hoặc bỏ qua check âm thầm | CLI 3 lệnh và 5 core check với exit code nghiêm ngặt `0` / `1` / `2` |
 
 ## Bước tiếp theo
 
 - Làm theo [Bắt đầu nhanh](./guide/quickstart.md) để cài GoatMap và chọn profile cùng mode.
-- Đọc [Khái niệm cốt lõi](./guide/concepts.md) về mô hình 2 trục, DAG `prod`/`lab` và `goat/works/` chỉ ghi nối.
+- Đọc [Khái niệm cốt lõi](./guide/concepts.md) về mô hình 2 trục, DAG `prod`/`lab` và `goat/tracks/` chỉ ghi nối.
 - Tra cứu [Tham chiếu CLI](./reference/cli.md), [Cấu hình & Checks](./reference/gates.md) và [Công thức Ngôn ngữ & Custom Checks](./recipes/index.md).
 
 </div>

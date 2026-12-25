@@ -18,10 +18,10 @@ from goatmap.core.models import (
 
 CORE_CHECK_IDS: tuple[str, ...] = (
     "markdown-dag",
-    "tmp-guard",
+    "camp-guard",
     "safety",
     "protected-files",
-    "tools-checks",
+    "gear-checks",
 )
 ProfileName = Literal["prod", "lab"]
 ControlMode = Literal["cruise", "guided", "strict"]
@@ -34,31 +34,31 @@ _TRACK_NAME_RE = re.compile(r"^[a-z0-9_-]+$")
 
 DEFAULT_PROTECTED_FILES: tuple[str, ...] = (
     CONFIG_REL_PATH,
-    "goat/RULES.md",
+    "goat/LAWS.md",
     ".githooks/*",
 )
 DEFAULT_COMMAND_TIMEOUT: float = 300.0
-DEFAULT_TMP_TTL_DAYS: int = 7
+DEFAULT_CAMP_TTL_DAYS: int = 7
 
 
 @dataclass(frozen=True, slots=True)
-class WorksConfig:
-    """Configured plan-driven, log-driven, and lab work tracks."""
+class TracksConfig:
+    """Configured plan-driven, log-driven, and lab tracks."""
 
     plan_tracks: tuple[str, ...] = ("build",)
     log_tracks: tuple[str, ...] = ("debug",)
     lab_tracks: tuple[str, ...] = ()
 
 
-def default_works_for_profile(profile: ProfileName) -> WorksConfig:
-    """Return default goat/works/ track layout for the given profile."""
+def default_tracks_for_profile(profile: ProfileName) -> TracksConfig:
+    """Return default goat/tracks/ layout for the given profile."""
     if profile == "lab":
-        return WorksConfig(
+        return TracksConfig(
             plan_tracks=("lab", "deliver"),
             log_tracks=("survey",),
             lab_tracks=("lab",),
         )
-    return WorksConfig(plan_tracks=("build",), log_tracks=("debug",), lab_tracks=())
+    return TracksConfig(plan_tracks=("build",), log_tracks=("debug",), lab_tracks=())
 
 
 def default_protected_for_mode(mode: ControlMode) -> tuple[str, ...]:
@@ -66,7 +66,7 @@ def default_protected_for_mode(mode: ControlMode) -> tuple[str, ...]:
     if mode == "cruise":
         return (CONFIG_REL_PATH, ".githooks/*")
     if mode == "strict":
-        return (CONFIG_REL_PATH, "goat/RULES.md", "goat/PROCESS.md", ".githooks/*")
+        return (CONFIG_REL_PATH, "goat/LAWS.md", "goat/TRAIL.md", ".githooks/*")
     return DEFAULT_PROTECTED_FILES
 
 
@@ -82,9 +82,9 @@ class BudgetsConfig:
     """Line and byte budgets for core Markdown router/governance files."""
 
     agents_max_lines: int = 80
-    rules_max_lines: int = 100
-    process_max_lines: int = 120
-    terms_max_lines: int = 100
+    laws_max_lines: int = 100
+    trail_max_lines: int = 120
+    legend_max_lines: int = 100
     max_bytes: int = 20_000
 
 
@@ -103,10 +103,10 @@ class ProtectedConfig:
 
 
 @dataclass(frozen=True, slots=True)
-class TmpConfig:
-    """Whitelist and retention settings for CLI-owned goat/tmp/."""
+class CampConfig:
+    """Whitelist and retention settings for CLI-owned goat/camp/."""
 
-    ttl_days: int = DEFAULT_TMP_TTL_DAYS
+    ttl_days: int = DEFAULT_CAMP_TTL_DAYS
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,13 +134,13 @@ class GoatMapConfig:
     budgets: BudgetsConfig
     dag: DagConfig
     protected: ProtectedConfig
-    tmp: TmpConfig
+    camp: CampConfig
     commands: CommandsConfig
     source_path: str = CONFIG_REL_PATH
     profile: ProfileName = "prod"
     mode: ControlMode = "guided"
     reviewer: ReviewerKind = "both"
-    works: WorksConfig = field(default_factory=WorksConfig)
+    tracks: TracksConfig = field(default_factory=TracksConfig)
 
 
 def _is_strict_int(value: object) -> TypeGuard[int]:
@@ -198,14 +198,14 @@ def _parse_budgets_section(raw: object, *, fix: str) -> BudgetsConfig:
         agents_max_lines=_parse_positive_int(
             table, "agents_max_lines", 80, section="budgets", fix=fix
         ),
-        rules_max_lines=_parse_positive_int(
-            table, "rules_max_lines", 100, section="budgets", fix=fix
+        laws_max_lines=_parse_positive_int(
+            table, "laws_max_lines", 100, section="budgets", fix=fix
         ),
-        process_max_lines=_parse_positive_int(
-            table, "process_max_lines", 120, section="budgets", fix=fix
+        trail_max_lines=_parse_positive_int(
+            table, "trail_max_lines", 120, section="budgets", fix=fix
         ),
-        terms_max_lines=_parse_positive_int(
-            table, "terms_max_lines", 100, section="budgets", fix=fix
+        legend_max_lines=_parse_positive_int(
+            table, "legend_max_lines", 100, section="budgets", fix=fix
         ),
         max_bytes=_parse_positive_int(
             table, "max_bytes", 20_000, section="budgets", fix=fix
@@ -257,25 +257,25 @@ def _parse_track_list(
     return tracks
 
 
-def _parse_works_section(
+def _parse_tracks_section(
     raw: object, *, profile: ProfileName, fix: str
-) -> WorksConfig:
-    defaults = default_works_for_profile(profile)
+) -> TracksConfig:
+    defaults = default_tracks_for_profile(profile)
     if raw is None:
         return defaults
-    table = _expect_str_dict(raw, context="[works]", fix=fix)
+    table = _expect_str_dict(raw, context="[tracks]", fix=fix)
     plan_tracks = (
-        _parse_track_list(table["plan_tracks"], context="works.plan_tracks", fix=fix)
+        _parse_track_list(table["plan_tracks"], context="tracks.plan_tracks", fix=fix)
         if "plan_tracks" in table
         else defaults.plan_tracks
     )
     log_tracks = (
-        _parse_track_list(table["log_tracks"], context="works.log_tracks", fix=fix)
+        _parse_track_list(table["log_tracks"], context="tracks.log_tracks", fix=fix)
         if "log_tracks" in table
         else defaults.log_tracks
     )
     lab_tracks = (
-        _parse_track_list(table["lab_tracks"], context="works.lab_tracks", fix=fix)
+        _parse_track_list(table["lab_tracks"], context="tracks.lab_tracks", fix=fix)
         if "lab_tracks" in table
         else tuple(name for name in defaults.lab_tracks if name in plan_tracks)
     )
@@ -291,7 +291,7 @@ def _parse_works_section(
             f"lab_tracks must be a subset of plan_tracks: {', '.join(invalid_lab)}.",
             fix=fix,
         )
-    return WorksConfig(
+    return TracksConfig(
         plan_tracks=plan_tracks,
         log_tracks=log_tracks,
         lab_tracks=lab_tracks,
@@ -317,17 +317,17 @@ def _parse_enum(
     return value
 
 
-def _parse_tmp_section(raw: object, *, fix: str) -> TmpConfig:
+def _parse_camp_section(raw: object, *, fix: str) -> CampConfig:
     if raw is None:
-        return TmpConfig()
-    table = _expect_str_dict(raw, context="[tmp]", fix=fix)
-    ttl_days = table.get("ttl_days", DEFAULT_TMP_TTL_DAYS)
+        return CampConfig()
+    table = _expect_str_dict(raw, context="[camp]", fix=fix)
+    ttl_days = table.get("ttl_days", DEFAULT_CAMP_TTL_DAYS)
     if not _is_strict_int(ttl_days) or ttl_days < 0:
         raise ConfigError(
-            "Invalid 'tmp.ttl_days': expected non-negative integer.",
+            "Invalid 'camp.ttl_days': expected non-negative integer.",
             fix=fix,
         )
-    return TmpConfig(ttl_days=ttl_days)
+    return CampConfig(ttl_days=ttl_days)
 
 
 def _parse_timeout(value: object, *, context: str, fix: str) -> float:
@@ -489,11 +489,11 @@ def load_config(repo_root: Path) -> GoatMapConfig:
             default_files=protected_defaults,
             fix=fix_config,
         ),
-        tmp=_parse_tmp_section(root_table.get("tmp"), fix=fix_config),
+        camp=_parse_camp_section(root_table.get("camp"), fix=fix_config),
         commands=_parse_commands_section(root_table.get("commands"), fix=fix_config),
         source_path=CONFIG_REL_PATH,
         profile=profile,
         mode=mode,
         reviewer=reviewer,
-        works=_parse_works_section(root_table.get("works"), profile=profile, fix=fix_config),
+        tracks=_parse_tracks_section(root_table.get("tracks"), profile=profile, fix=fix_config),
     )

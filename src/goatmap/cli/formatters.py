@@ -13,7 +13,7 @@ from goatmap.core import (
     CodebaseMapResult,
     ExitCode,
     GateResult,
-    WorkItemReport,
+    TrackItemReport,
     format_codebase_map_text,
 )
 
@@ -105,13 +105,13 @@ def format_json_report(
 
 def format_status_text(
     health: Sequence[GateResult],
-    works: Sequence[WorkItemReport],
+    tracks: Sequence[TrackItemReport],
     repo_info: dict[str, object],
     exit_code: ExitCode,
     *,
     codebase_map: CodebaseMapResult | None = None,
 ) -> str:
-    """Format `gmap status` output with health, derived works, git summary, and optional map."""
+    """Format `gmap status` output with health, derived tracks, git summary, and optional map."""
     lines: list[str] = ["HEALTH:"]
     lines.append(format_check_text(health, exit_code))
 
@@ -132,14 +132,14 @@ def format_status_text(
     else:
         lines.append("  not a git repository")
 
-    lines.append("WORKS:")
-    if not works:
+    lines.append("TRACKS:")
+    if not tracks:
         lines.append("  (none)")
     else:
-        for item in works:
+        for item in tracks:
             detail_part = f" ({_sanitize_line(item.detail)})" if item.detail else ""
             lines.append(
-                f"  [{item.status}] {item.track}/{_sanitize_line(item.work_id)}{detail_part}"
+                f"  [{item.status}] {item.track}/{_sanitize_line(item.item_id)}{detail_part}"
             )
 
     if codebase_map is not None:
@@ -150,7 +150,7 @@ def format_status_text(
 
 def format_status_json(
     health: Sequence[GateResult],
-    works: Sequence[WorkItemReport],
+    tracks: Sequence[TrackItemReport],
     repo_info: dict[str, object],
     exit_code: ExitCode,
     *,
@@ -168,7 +168,7 @@ def format_status_json(
         "exit_code": int(exit_code),
         "stage": "status",
         "health": [result.to_dict() for result in health],
-        "works": [item.to_dict() for item in works],
+        "tracks": [item.to_dict() for item in tracks],
         "repo": repo_info,
     }
     if codebase_map is not None:

@@ -1,4 +1,4 @@
-"""Unit tests for self-hosted checks under goat/tools/checks/."""
+"""Unit tests for self-hosted checks under goat/gear/."""
 
 import importlib.util
 import subprocess
@@ -6,7 +6,7 @@ from pathlib import Path
 from types import ModuleType
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CHECK_SCRIPT = REPO_ROOT / "goat" / "tools" / "checks" / "03_cli_docs_and_hooks.py"
+CHECK_SCRIPT = REPO_ROOT / "goat" / "gear" / "03_cli_docs_and_hooks.py"
 
 
 def _load_check_module() -> ModuleType:

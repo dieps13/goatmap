@@ -9,9 +9,9 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
 from goatmap.core import (
+    CAMP_DIR_REL_PATH,
     GOAT_DIR,
-    REFS_PDFS_REL_PATH,
-    TMP_DIR_REL_PATH,
+    LITERATURE_ARCHIVE_REL_PATHS,
     ConfigError,
     Finding,
     GateResult,
@@ -41,10 +41,10 @@ _ADR_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
 
 _ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "README": frozenset({"AGENTS", "OTHER"}),
-    "AGENTS": frozenset({"PROCESS", "RULES", "TERMS"}),
-    "PROCESS": frozenset({"RULES", "TERMS", "STDS"}),
-    "RULES": frozenset({"TERMS", "STDS"}),
-    "TERMS": frozenset(),
+    "AGENTS": frozenset({"TRAIL", "LAWS", "LEGEND"}),
+    "TRAIL": frozenset({"LAWS", "LEGEND", "STDS"}),
+    "LAWS": frozenset({"LEGEND", "STDS"}),
+    "LEGEND": frozenset(),
     "STDS": frozenset(),
     "SPEC_RELEASE": frozenset({"SPEC_FEATURE", "ADR"}),
     "SPEC_FEATURE": frozenset({"SPEC_FEATURE", "ADR", "STDS"}),
@@ -52,36 +52,38 @@ _ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "RFC_PROMOTED": frozenset(),
     "RFC_REJECTED": frozenset(),
     "RFC_OPEN": frozenset(),
-    "WORKS": frozenset({"SPEC_RELEASE", "SPEC_FEATURE", "ADR", "STDS"}),
+    "TRACKS": frozenset({"SPEC_RELEASE", "SPEC_FEATURE", "ADR", "STDS"}),
     "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
 }
-_LEAF_CATEGORIES = frozenset({"TERMS", "STDS", "RFC_PROMOTED", "RFC_REJECTED"})
+_LEAF_CATEGORIES = frozenset({"LEGEND", "STDS", "RFC_PROMOTED", "RFC_REJECTED"})
 _LAB_ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "README": frozenset({"AGENTS", "OTHER"}),
-    "AGENTS": frozenset({"PROCESS", "RULES", "TERMS"}),
-    "PROCESS": frozenset({"RULES", "TERMS", "STDS"}),
-    "RULES": frozenset({"TERMS", "STDS"}),
-    "TERMS": frozenset(),
+    "AGENTS": frozenset({"TRAIL", "LAWS", "LEGEND"}),
+    "TRAIL": frozenset({"LAWS", "LEGEND", "STDS"}),
+    "LAWS": frozenset({"LEGEND", "STDS"}),
+    "LEGEND": frozenset(),
     "STDS": frozenset(),
-    "BRIEF": frozenset({"BRIEF", "ADR", "REF_SURVEY", "REF_PAPER", "STDS"}),
-    "ADR": frozenset({"ADR", "REF_SURVEY", "REF_PAPER", "RFC_PROMOTED"}),
-    "REF_SURVEY": frozenset({"REF_SURVEY", "REF_PAPER"}),
-    "REF_PAPER": frozenset(),
+    "BRIEF": frozenset({"BRIEF", "ADR", "LIT_SURVEY", "LIT_FINDING", "STDS"}),
+    "ADR": frozenset({"ADR", "LIT_SURVEY", "LIT_FINDING", "RFC_PROMOTED"}),
+    "LIT_SURVEY": frozenset({"LIT_SURVEY", "LIT_FINDING"}),
+    "LIT_FINDING": frozenset(),
     "RFC_PROMOTED": frozenset(),
     "RFC_REJECTED": frozenset(),
     "RFC_OPEN": frozenset(),
-    "WORKS": frozenset({"BRIEF", "ADR", "REF_SURVEY", "REF_PAPER", "STDS"}),
+    "TRACKS": frozenset({"BRIEF", "ADR", "LIT_SURVEY", "LIT_FINDING", "STDS"}),
     "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
 }
-_LAB_LEAF_CATEGORIES = _LEAF_CATEGORIES | frozenset({"REF_PAPER"})
+_LAB_LEAF_CATEGORIES = _LEAF_CATEGORIES | frozenset({"LIT_FINDING"})
 
 
 def _is_skipped_path(rel: str) -> bool:
     return (
-        rel == TMP_DIR_REL_PATH
-        or rel.startswith(f"{TMP_DIR_REL_PATH}/")
-        or rel == REFS_PDFS_REL_PATH
-        or rel.startswith(f"{REFS_PDFS_REL_PATH}/")
+        rel == CAMP_DIR_REL_PATH
+        or rel.startswith(f"{CAMP_DIR_REL_PATH}/")
+        or any(
+            rel == prefix or rel.startswith(f"{prefix}/")
+            for prefix in LITERATURE_ARCHIVE_REL_PATHS
+        )
     )
 
 
@@ -329,7 +331,7 @@ def _is_lexically_within(root: Path, candidate: Path) -> bool:
 
 
 def _walk_goat_markdown(safe_root: Path) -> list[str]:
-    """Walk goat/ safely (excluding tmp/ and refs/pdfs/) for --local excluded docs."""
+    """Walk goat/ safely (excluding camp/ and literature/archive/) for --local docs."""
     goat_dir = ensure_within_root(safe_root, safe_root / GOAT_DIR)
     if not goat_dir.exists() or not goat_dir.is_dir():
         return []
@@ -358,41 +360,45 @@ def _categorize_path(rel: str, profile: ProfileName = "prod") -> str:
         return "README"
     if lower == "agents.md":
         return "AGENTS"
-    if norm == "goat/PROCESS.md":
-        return "PROCESS"
-    if norm == "goat/RULES.md":
-        return "RULES"
-    if norm == "goat/TERMS.md":
-        return "TERMS"
-    if norm == "goat/docs/stds" or norm.startswith("goat/docs/stds/"):
+    if norm == "goat/TRAIL.md":
+        return "TRAIL"
+    if norm == "goat/LAWS.md":
+        return "LAWS"
+    if norm == "goat/LEGEND.md":
+        return "LEGEND"
+    if norm == "goat/map/stds" or norm.startswith("goat/map/stds/"):
         return "STDS"
     if profile == "lab":
-        if norm == "goat/docs/briefs" or norm.startswith("goat/docs/briefs/"):
+        if norm == "goat/map/briefs" or norm.startswith("goat/map/briefs/"):
             return "BRIEF"
-        if norm == "goat/refs/surveys" or norm.startswith("goat/refs/surveys/"):
-            return "REF_SURVEY"
-        if norm == "goat/refs/papers" or norm.startswith("goat/refs/papers/"):
-            return "REF_PAPER"
-    if norm == "goat/docs/specs/releases" or norm.startswith("goat/docs/specs/releases/"):
+        if norm in {"literature/surveys", "goat/literature/surveys"} or norm.startswith(
+            ("literature/surveys/", "goat/literature/surveys/")
+        ):
+            return "LIT_SURVEY"
+        if norm in {"literature/findings", "goat/literature/findings"} or norm.startswith(
+            ("literature/findings/", "goat/literature/findings/")
+        ):
+            return "LIT_FINDING"
+    if norm == "goat/map/specs/releases" or norm.startswith("goat/map/specs/releases/"):
         return "SPEC_RELEASE"
-    if norm == "goat/docs/specs" or norm.startswith("goat/docs/specs/"):
+    if norm == "goat/map/specs" or norm.startswith("goat/map/specs/"):
         return "SPEC_FEATURE"
-    if norm == "goat/docs/adrs" or norm.startswith("goat/docs/adrs/"):
+    if norm == "goat/map/adrs" or norm.startswith("goat/map/adrs/"):
         return "ADR"
-    if norm == "goat/docs/rfcs/open" or norm.startswith("goat/docs/rfcs/open/"):
+    if norm == "goat/map/rfcs/open" or norm.startswith("goat/map/rfcs/open/"):
         return "RFC_OPEN"
-    if norm == "goat/docs/rfcs/promoted" or norm.startswith("goat/docs/rfcs/promoted/"):
+    if norm == "goat/map/rfcs/promoted" or norm.startswith("goat/map/rfcs/promoted/"):
         return "RFC_PROMOTED"
-    if norm == "goat/docs/rfcs/rejected" or norm.startswith("goat/docs/rfcs/rejected/"):
+    if norm == "goat/map/rfcs/rejected" or norm.startswith("goat/map/rfcs/rejected/"):
         return "RFC_REJECTED"
-    if norm == "goat/works" or norm.startswith("goat/works/"):
-        return "WORKS"
+    if norm == "goat/tracks" or norm.startswith("goat/tracks/"):
+        return "TRACKS"
     return "OTHER"
 
 
-def _work_item_root(rel: str) -> str | None:
+def _track_item_root(rel: str) -> str | None:
     parts = PurePosixPath(rel).parts
-    if len(parts) >= 4 and parts[0] == "goat" and parts[1] == "works":
+    if len(parts) >= 4 and parts[0] == "goat" and parts[1] == "tracks":
         return "/".join(parts[:4])
     return None
 
@@ -400,7 +406,12 @@ def _work_item_root(rel: str) -> str | None:
 def _is_dag_governed_target(target_rel: str, is_dir: bool) -> bool:
     if target_rel.lower().endswith(".md"):
         return True
-    return is_dir and (target_rel == GOAT_DIR or target_rel.startswith(f"{GOAT_DIR}/"))
+    return is_dir and (
+        target_rel == GOAT_DIR
+        or target_rel.startswith(f"{GOAT_DIR}/")
+        or target_rel == "literature"
+        or target_rel.startswith("literature/")
+    )
 
 
 def _check_dag_edge(
@@ -415,14 +426,17 @@ def _check_dag_edge(
     findings: list[Finding],
 ) -> None:
     """Validate one local Markdown link against the active one-way DAG."""
-    if target_rel == REFS_PDFS_REL_PATH or target_rel.startswith(f"{REFS_PDFS_REL_PATH}/"):
+    if any(
+        target_rel == prefix or target_rel.startswith(f"{prefix}/")
+        for prefix in LITERATURE_ARCHIVE_REL_PATHS
+    ):
         findings.append(
             Finding(
                 path=src_rel,
                 line=line_no,
-                rule="dag-refs-pdf-link",
-                message=f"Link into {REFS_PDFS_REL_PATH}/ is forbidden: {raw_target}",
-                fix="Link to a summary under goat/refs/papers/ or use backticks",
+                rule="dag-lit-archive-link",
+                message=f"Link into literature archive directory is forbidden: {raw_target}",
+                fix="Link to a note under literature/findings/ or use backticks",
             )
         )
         return
@@ -456,16 +470,16 @@ def _check_dag_edge(
         )
         return
 
-    if target_cat == "WORKS" and src_cat != "WORKS":
+    if target_cat == "TRACKS" and src_cat != "TRACKS":
         findings.append(
             Finding(
                 path=src_rel,
                 line=line_no,
-                rule="dag-works-inbound-link",
+                rule="dag-tracks-inbound-link",
                 message=(
-                    f"Link from outside goat/works/ into goat/works/ is forbidden: {raw_target}"
+                    f"Link from outside goat/tracks/ into goat/tracks/ is forbidden: {raw_target}"
                 ),
-                fix="Use backticks when mentioning goat/works/ instead of a Markdown link",
+                fix="Use backticks when mentioning goat/tracks/ instead of a Markdown link",
             )
         )
         return
@@ -473,9 +487,9 @@ def _check_dag_edge(
     if not _is_dag_governed_target(target_rel, target_is_dir):
         return
 
-    if src_cat == "WORKS" and target_cat == "WORKS":
-        src_root = _work_item_root(src_rel)
-        tgt_root = _work_item_root(target_rel)
+    if src_cat == "TRACKS" and target_cat == "TRACKS":
+        src_root = _track_item_root(src_rel)
+        tgt_root = _track_item_root(target_rel)
         if src_root is not None and src_root == tgt_root:
             return
         findings.append(
@@ -483,8 +497,8 @@ def _check_dag_edge(
                 path=src_rel,
                 line=line_no,
                 rule="dag-forbidden-link",
-                message=f"Cross-work-item link is forbidden: {raw_target}",
-                fix="Reference another work item by ID in Depends-On instead of linking",
+                message=f"Cross-track-item link is forbidden: {raw_target}",
+                fix="Reference another track item by ID in Depends-On instead of linking",
             )
         )
         return
@@ -584,9 +598,9 @@ def _check_core_budgets(
     max_bytes = config.budgets.max_bytes
     targets = (
         ("AGENTS.md", config.budgets.agents_max_lines),
-        ("goat/RULES.md", config.budgets.rules_max_lines),
-        ("goat/PROCESS.md", config.budgets.process_max_lines),
-        ("goat/TERMS.md", config.budgets.terms_max_lines),
+        ("goat/LAWS.md", config.budgets.laws_max_lines),
+        ("goat/TRAIL.md", config.budgets.trail_max_lines),
+        ("goat/LEGEND.md", config.budgets.legend_max_lines),
     )
     for rel, max_lines in targets:
         if rel not in docs:
@@ -599,7 +613,7 @@ def _check_core_budgets(
                     line=None,
                     rule="doc-budget-lines",
                     message=f"Core doc exceeds line budget ({line_count} > {max_lines})",
-                    fix="Trim this file and move topic details to goat/docs/stds/",
+                    fix="Trim this file and move topic details to goat/map/stds/",
                 )
             )
         byte_count = ensure_within_root(safe_root, Path(rel)).stat().st_size
@@ -610,7 +624,7 @@ def _check_core_budgets(
                     line=None,
                     rule="doc-budget-bytes",
                     message=f"Core doc exceeds byte budget ({byte_count} > {max_bytes})",
-                    fix="Trim this file and move topic details to goat/docs/stds/",
+                    fix="Trim this file and move topic details to goat/map/stds/",
                 )
             )
 
@@ -622,7 +636,7 @@ def _check_doc_hygiene(
     findings: list[Finding],
 ) -> None:
     h2_titles = _extract_h2_titles(non_fenced_lines)
-    if rel.startswith("goat/docs/rfcs/"):
+    if rel.startswith("goat/map/rfcs/"):
         for line_no, line in enumerate(non_fenced_lines, start=1):
             if _RFC_STATUS_RE.match(line) is not None:
                 findings.append(
@@ -634,7 +648,7 @@ def _check_doc_hygiene(
                         fix="Remove '- **Status:**'; folder location is the sole status",
                     )
                 )
-    if rel.startswith("goat/docs/adrs/"):
+    if rel.startswith("goat/map/adrs/"):
         if "Decision" not in h2_titles:
             findings.append(
                 Finding(
@@ -645,7 +659,7 @@ def _check_doc_hygiene(
                     fix="Add a '## Decision' heading to the ADR file",
                 )
             )
-    if rel.startswith("goat/docs/specs/features/"):
+    if rel.startswith("goat/map/specs/features/"):
         if "Acceptance Criteria" not in h2_titles:
             findings.append(
                 Finding(
@@ -657,27 +671,27 @@ def _check_doc_hygiene(
                 )
             )
     if profile == "lab":
-        if rel.startswith("goat/refs/papers/"):
+        if rel.startswith(("literature/findings/", "goat/literature/findings/")):
             if "Key Numbers & Claims" not in h2_titles:
                 findings.append(
                     Finding(
                         path=rel,
                         line=None,
-                        rule="ref-missing-section",
+                        rule="finding-missing-section",
                         message=(
-                            "Paper summary is missing required section: ## Key Numbers & Claims"
+                            "Finding note is missing required section: ## Key Numbers & Claims"
                         ),
-                        fix="Add a '## Key Numbers & Claims' heading to the paper summary",
+                        fix="Add a '## Key Numbers & Claims' heading to the finding note",
                     )
                 )
 
 
 def _brief_group_key(rel: str) -> str:
-    """Return the brief group directory key for a file under goat/docs/briefs/."""
+    """Return the brief group directory key for a file under goat/map/briefs/."""
     parts = PurePosixPath(rel).parts
     if len(parts) == 4:
-        return "goat/docs/briefs"
-    return f"goat/docs/briefs/{parts[3]}"
+        return "goat/map/briefs"
+    return f"goat/map/briefs/{parts[3]}"
 
 
 def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
@@ -841,7 +855,7 @@ def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
 
             graph[rel] = edges
             _check_doc_hygiene(rel, non_fenced, config.profile, findings)
-            if config.profile == "lab" and rel.startswith("goat/docs/briefs/"):
+            if config.profile == "lab" and rel.startswith("goat/map/briefs/"):
                 group_key = _brief_group_key(rel)
                 has_required = "Hypotheses & Kill Criteria" in _extract_h2_titles(non_fenced)
                 brief_groups[group_key] = brief_groups.get(group_key, False) or has_required

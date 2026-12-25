@@ -5,9 +5,9 @@ import time
 from pathlib import Path
 
 from goatmap.core import (
+    CAMP_DIR_REL_PATH,
     GOAT_DIR,
-    REFS_PDFS_REL_PATH,
-    TMP_DIR_REL_PATH,
+    LITERATURE_ARCHIVE_REL_PATHS,
     ConfigError,
     Finding,
     GateResult,
@@ -67,15 +67,17 @@ def _elapsed_ms(started: float) -> int:
 
 def _is_skipped_path(rel: str) -> bool:
     return (
-        rel == TMP_DIR_REL_PATH
-        or rel.startswith(f"{TMP_DIR_REL_PATH}/")
-        or rel == REFS_PDFS_REL_PATH
-        or rel.startswith(f"{REFS_PDFS_REL_PATH}/")
+        rel == CAMP_DIR_REL_PATH
+        or rel.startswith(f"{CAMP_DIR_REL_PATH}/")
+        or any(
+            rel == prefix or rel.startswith(f"{prefix}/")
+            for prefix in LITERATURE_ARCHIVE_REL_PATHS
+        )
     )
 
 
 def _walk_goat_files(safe_root: Path) -> list[str]:
-    """Walk goat/ safely (excluding tmp/ and refs/pdfs/) for --local excluded files."""
+    """Walk goat/ safely (excluding camp/ and literature/archive/) for --local excluded files."""
     goat_dir = ensure_within_root(safe_root, safe_root / GOAT_DIR)
     if not goat_dir.exists() or not goat_dir.is_dir():
         return []
@@ -125,7 +127,7 @@ def _scan_text_lines(rel: str, text: str) -> list[Finding]:
 
 
 def run_safety_scan(repo_root: Path, config: GoatMapConfig) -> GateResult:
-    """Scan tracked, non-ignored, and goat/ files (excluding tmp/, refs/pdfs/)."""
+    """Scan tracked, non-ignored, and goat/ files (excluding camp/, literature/archive/)."""
     started = time.perf_counter()
     del config
     findings: list[Finding] = []

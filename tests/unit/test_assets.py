@@ -10,6 +10,7 @@ from goatmap.assets import (
     INIT_TEMPLATES,
     LAB_INIT_EMPTY_DIRS,
     LAB_INIT_TEMPLATES,
+    LAB_LOCAL_INIT_EMPTY_DIRS,
     LAB_LOCAL_INIT_TEMPLATES,
     LOCAL_INIT_TEMPLATES,
     get_init_plan,
@@ -36,14 +37,15 @@ _SNIPPET_NAMES = (
 def test_all_v2_templates_load_and_are_ascii_clean() -> None:
     assert len(INIT_TEMPLATES) == 13
     assert len(LOCAL_INIT_TEMPLATES) == 10
-    assert len(LAB_INIT_TEMPLATES) == 15
-    assert len(LAB_LOCAL_INIT_TEMPLATES) == 12
-    assert "goat/tmp/logs" in INIT_EMPTY_DIRS
-    assert "goat/tmp/cache" in INIT_EMPTY_DIRS
-    assert "goat/refs/pdfs" in LAB_INIT_EMPTY_DIRS
-    assert "goat/works/survey" in LAB_INIT_EMPTY_DIRS
-    assert "goat/works/lab" in LAB_INIT_EMPTY_DIRS
-    assert "goat/works/deliver" in LAB_INIT_EMPTY_DIRS
+    assert len(LAB_INIT_TEMPLATES) == 16
+    assert len(LAB_LOCAL_INIT_TEMPLATES) == 13
+    assert "goat/camp/logs" in INIT_EMPTY_DIRS
+    assert "goat/camp/cache" in INIT_EMPTY_DIRS
+    assert "literature/archive" in LAB_INIT_EMPTY_DIRS
+    assert "goat/literature/archive" in LAB_LOCAL_INIT_EMPTY_DIRS
+    assert "goat/tracks/survey" in LAB_INIT_EMPTY_DIRS
+    assert "goat/tracks/lab" in LAB_INIT_EMPTY_DIRS
+    assert "goat/tracks/deliver" in LAB_INIT_EMPTY_DIRS
 
     for spec in (*INIT_TEMPLATES, *LAB_INIT_TEMPLATES):
         text = load_template(spec.template_name)
@@ -91,23 +93,28 @@ def test_all_profile_mode_reviewer_combinations_render_validly(
     assert parsed_cfg["mode"] == mode
     assert parsed_cfg["reviewer"] == reviewer
     assert parsed_cfg["dag"]["enforce"] is True
-    assert ("goat/PROCESS.md" in parsed_cfg["protected"]["files"]) is (mode == "strict")
+    assert ("goat/TRAIL.md" in parsed_cfg["protected"]["files"]) is (mode == "strict")
+    assert ("goat/LAWS.md" in parsed_cfg["protected"]["files"]) is (mode in ("guided", "strict"))
     if profile == "lab":
-        assert parsed_cfg["works"] == {
+        assert parsed_cfg["tracks"] == {
             "plan_tracks": ["lab", "deliver"],
             "log_tracks": ["survey"],
             "lab_tracks": ["lab"],
         }
+        assert "literature/sources.bib" in rendered_by_path
+        assert "literature/findings/_template.md" in rendered_by_path
+        assert "goat/literature/sources.bib" in {s.rel_path for s in local_templates}
+        assert "literature/sources.bib" not in {s.rel_path for s in local_templates}
 
     budgets = parsed_cfg["budgets"]
     assert len(rendered_by_path["AGENTS.md"].splitlines()) <= budgets["agents_max_lines"] - 2
-    assert len(rendered_by_path["goat/RULES.md"].splitlines()) <= budgets["rules_max_lines"]
-    assert len(rendered_by_path["goat/PROCESS.md"].splitlines()) <= budgets["process_max_lines"]
-    assert len(rendered_by_path["goat/TERMS.md"].splitlines()) <= budgets["terms_max_lines"]
-    assert "](" not in rendered_by_path["goat/TERMS.md"]
-    assert "](docs/stds/" not in rendered_by_path["goat/RULES.md"]
-    assert "](docs/stds/" not in rendered_by_path["goat/PROCESS.md"]
-    combined_policy = rendered_by_path["goat/RULES.md"] + "\n" + rendered_by_path["goat/PROCESS.md"]
+    assert len(rendered_by_path["goat/LAWS.md"].splitlines()) <= budgets["laws_max_lines"]
+    assert len(rendered_by_path["goat/TRAIL.md"].splitlines()) <= budgets["trail_max_lines"]
+    assert len(rendered_by_path["goat/LEGEND.md"].splitlines()) <= budgets["legend_max_lines"]
+    assert "](" not in rendered_by_path["goat/LEGEND.md"]
+    assert "](map/stds/" not in rendered_by_path["goat/LAWS.md"]
+    assert "](map/stds/" not in rendered_by_path["goat/TRAIL.md"]
+    combined_policy = rendered_by_path["goat/LAWS.md"] + "\n" + rendered_by_path["goat/TRAIL.md"]
     for phrase in (
         "Never cut",
         "Never infer approval",
@@ -120,16 +127,16 @@ def test_all_profile_mode_reviewer_combinations_render_validly(
         "push back",
         "Prove It Fails",
         "fix diff",
-        "goat/tools/checks/",
+        "goat/gear/",
     ):
         assert phrase in combined_policy, f"Missing invariant '{phrase}' ({profile}/{mode})"
-    assert len(rendered_by_path["goat/RULES.md"].splitlines()) <= 80
-    assert len(rendered_by_path["goat/PROCESS.md"].splitlines()) <= 100
+    assert len(rendered_by_path["goat/LAWS.md"].splitlines()) <= 80
+    assert len(rendered_by_path["goat/TRAIL.md"].splitlines()) <= 100
     if profile == "lab":
         assert "Benchmark Vetting" in combined_policy
         assert "inconclusive" in combined_policy
         assert len(rendered_by_path["AGENTS.md"].splitlines()) <= 55
-        assert len(rendered_by_path["goat/TERMS.md"].splitlines()) <= 75
+        assert len(rendered_by_path["goat/LEGEND.md"].splitlines()) <= 75
 
 
 def test_render_template_default_reviewer_and_validation() -> None:
@@ -157,6 +164,6 @@ def test_render_template_default_reviewer_and_validation() -> None:
 
 
 def test_load_template_rejects_traversal_and_invalid_names() -> None:
-    for bad in ("", "../RULES.md.tmpl", "sub/a.tmpl", "a\\b.tmpl", "README.md"):
+    for bad in ("", "../LAWS.md.tmpl", "sub/a.tmpl", "a\\b.tmpl", "README.md"):
         with pytest.raises(ValueError, match="Invalid template name"):
             load_template(bad)

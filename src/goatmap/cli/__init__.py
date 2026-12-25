@@ -136,12 +136,12 @@ def build_parser() -> argparse.ArgumentParser:
     status_parser = subparsers.add_parser(
         "status",
         parents=[shared_parent],
-        help="Inspect repo health, derived goat/works/ states, and git summary (read-only).",
+        help="Inspect repo health, derived goat/tracks/ states, and git summary (read-only).",
     )
     status_parser.add_argument(
         "--all",
         action="store_true",
-        help="Include DONE items when listing goat/works/.",
+        help="Include DONE items when listing goat/tracks/.",
     )
     status_parser.add_argument(
         "--map",
@@ -157,7 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
     check_parser.add_argument(
         "--fast",
         action="store_true",
-        help="Run fast pre-commit checks (skip tools-checks and [commands].full).",
+        help="Run fast pre-commit checks (skip gear-checks and [commands].full).",
     )
     check_parser.add_argument(
         "--only",

@@ -5,16 +5,16 @@ from pathlib import Path
 import pytest
 
 from goatmap.core import (
+    DEFAULT_CAMP_TTL_DAYS,
     DEFAULT_COMMAND_TIMEOUT,
     DEFAULT_PROTECTED_FILES,
-    DEFAULT_TMP_TTL_DAYS,
     ConfigError,
     ConfigNotFoundError,
     ExitCode,
-    WorksConfig,
+    TracksConfig,
     default_protected_for_mode,
     default_reviewer_for_mode,
-    default_works_for_profile,
+    default_tracks_for_profile,
     load_config,
 )
 
@@ -31,19 +31,19 @@ def test_load_config_defaults_and_custom_values(tmp_path: Path) -> None:
     cfg = load_config(tmp_path)
     assert cfg.version == 2
     assert cfg.budgets.agents_max_lines == 80
-    assert cfg.budgets.rules_max_lines == 100
-    assert cfg.budgets.process_max_lines == 120
-    assert cfg.budgets.terms_max_lines == 100
+    assert cfg.budgets.laws_max_lines == 100
+    assert cfg.budgets.trail_max_lines == 120
+    assert cfg.budgets.legend_max_lines == 100
     assert cfg.budgets.max_bytes == 20_000
     assert cfg.dag.enforce is True
     assert cfg.protected.files == DEFAULT_PROTECTED_FILES
-    assert cfg.tmp.ttl_days == DEFAULT_TMP_TTL_DAYS
+    assert cfg.camp.ttl_days == DEFAULT_CAMP_TTL_DAYS
     assert cfg.commands.fast == ()
     assert cfg.commands.full == ()
     assert cfg.profile == "prod"
     assert cfg.mode == "guided"
     assert cfg.reviewer == "both"
-    assert cfg.works == WorksConfig(
+    assert cfg.tracks == TracksConfig(
         plan_tracks=("build",),
         log_tracks=("debug",),
         lab_tracks=(),
@@ -56,9 +56,9 @@ version = 2
 
 [budgets]
 agents_max_lines = 60
-rules_max_lines = 90
-process_max_lines = 110
-terms_max_lines = 95
+laws_max_lines = 90
+trail_max_lines = 110
+legend_max_lines = 95
 max_bytes = 12000
 
 [dag]
@@ -67,7 +67,7 @@ enforce = false
 [protected]
 files = ["goat/config.toml"]
 
-[tmp]
+[camp]
 ttl_days = 0
 
 [commands]
@@ -79,7 +79,7 @@ full = [{ id = "tests", cmd = ["pytest", "-q"], timeout = 600.5 }]
     assert custom.budgets.agents_max_lines == 60
     assert custom.dag.enforce is False
     assert custom.protected.files == ("goat/config.toml",)
-    assert custom.tmp.ttl_days == 0
+    assert custom.camp.ttl_days == 0
     assert custom.commands.fast[0].timeout == 45.0
     assert custom.commands.full[0].timeout == 600.5
 
@@ -102,8 +102,8 @@ def test_load_config_missing_and_invalid_cases(tmp_path: Path) -> None:
         "version = 2\n[budgets]\nagents_max_lines = 0\n",
         "version = 2\n[budgets]\nagents_max_lines = true\n",
         "version = 2\n[dag]\nenforce = 'yes'\n",
-        "version = 2\n[tmp]\nttl_days = -1\n",
-        "version = 2\n[tmp]\nttl_days = false\n",
+        "version = 2\n[camp]\nttl_days = -1\n",
+        "version = 2\n[camp]\nttl_days = false\n",
         'version = 2\n[protected]\nfiles = [""]\n',
         'version = 2\n[commands]\nfast = [{ id = "markdown-dag", cmd = ["echo"] }]\n',
         (
@@ -119,13 +119,13 @@ def test_load_config_missing_and_invalid_cases(tmp_path: Path) -> None:
         'version = 2\nprofile = "research"\n',
         'version = 2\nmode = "turbo"\n',
         'version = 2\nreviewer = "bot"\n',
-        'version = 2\n[works]\nplan_tracks = ["Build"]\n',
-        'version = 2\n[works]\nlog_tracks = ["bad track"]\n',
-        'version = 2\n[works]\nplan_tracks = ["a", "a"]\n',
-        'version = 2\n[works]\nlog_tracks = ["a", "a"]\n',
-        'version = 2\n[works]\nlab_tracks = ["a", "a"]\nplan_tracks = ["a"]\n',
-        'version = 2\n[works]\nplan_tracks = ["shared"]\nlog_tracks = ["shared"]\n',
-        'version = 2\n[works]\nplan_tracks = ["build"]\nlab_tracks = ["lab"]\n',
+        'version = 2\n[tracks]\nplan_tracks = ["Build"]\n',
+        'version = 2\n[tracks]\nlog_tracks = ["bad track"]\n',
+        'version = 2\n[tracks]\nplan_tracks = ["a", "a"]\n',
+        'version = 2\n[tracks]\nlog_tracks = ["a", "a"]\n',
+        'version = 2\n[tracks]\nlab_tracks = ["a", "a"]\nplan_tracks = ["a"]\n',
+        'version = 2\n[tracks]\nplan_tracks = ["shared"]\nlog_tracks = ["shared"]\n',
+        'version = 2\n[tracks]\nplan_tracks = ["build"]\nlab_tracks = ["lab"]\n',
     ]
     for raw in bad_configs:
         _write_cfg(tmp_path, raw)
@@ -140,17 +140,18 @@ def test_load_config_profiles_modes_reviewers_and_works(tmp_path: Path) -> None:
     assert lab_cruise.mode == "cruise"
     assert lab_cruise.reviewer == default_reviewer_for_mode("cruise") == "agent"
     assert lab_cruise.protected.files == default_protected_for_mode("cruise")
-    assert lab_cruise.works == default_works_for_profile("lab")
-    assert lab_cruise.works.plan_tracks == ("lab", "deliver")
-    assert lab_cruise.works.log_tracks == ("survey",)
-    assert lab_cruise.works.lab_tracks == ("lab",)
+    assert lab_cruise.tracks == default_tracks_for_profile("lab")
+    assert lab_cruise.tracks.plan_tracks == ("lab", "deliver")
+    assert lab_cruise.tracks.log_tracks == ("survey",)
+    assert lab_cruise.tracks.lab_tracks == ("lab",)
 
     _write_cfg(tmp_path, 'version = 2\nmode = "strict"\nreviewer = "human"\n')
     strict_cfg = load_config(tmp_path)
     assert strict_cfg.mode == "strict"
     assert strict_cfg.reviewer == "human"
     assert strict_cfg.protected.files == default_protected_for_mode("strict")
-    assert "goat/PROCESS.md" in strict_cfg.protected.files
+    assert "goat/TRAIL.md" in strict_cfg.protected.files
+    assert "goat/LAWS.md" in strict_cfg.protected.files
 
     _write_cfg(
         tmp_path,
@@ -163,7 +164,7 @@ reviewer = "agent"
 [protected]
 files = ["custom.toml"]
 
-[works]
+[tracks]
 plan_tracks = ["exp_1", "ship-2"]
 log_tracks = ["lit"]
 lab_tracks = ["exp_1"]
@@ -172,7 +173,7 @@ lab_tracks = ["exp_1"]
     custom = load_config(tmp_path)
     assert custom.protected.files == ("custom.toml",)
     assert custom.reviewer == "agent"
-    assert custom.works == WorksConfig(
+    assert custom.tracks == TracksConfig(
         plan_tracks=("exp_1", "ship-2"),
         log_tracks=("lit",),
         lab_tracks=("exp_1",),
@@ -180,9 +181,9 @@ lab_tracks = ["exp_1"]
 
     _write_cfg(
         tmp_path,
-        'version = 2\nprofile = "lab"\n[works]\nplan_tracks = ["build"]\n',
+        'version = 2\nprofile = "lab"\n[tracks]\nplan_tracks = ["build"]\n',
     )
     overridden = load_config(tmp_path)
-    assert overridden.works.plan_tracks == ("build",)
-    assert overridden.works.lab_tracks == ()
-    assert overridden.works.log_tracks == ("survey",)
+    assert overridden.tracks.plan_tracks == ("build",)
+    assert overridden.tracks.lab_tracks == ()
+    assert overridden.tracks.log_tracks == ("survey",)

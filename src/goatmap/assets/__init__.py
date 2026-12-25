@@ -1,4 +1,4 @@
-"""Packaged starter templates and directory layout for GoatMap v2 initialization."""
+"""Packaged starter templates and directory layout for GoatMap initialization."""
 
 import json
 from dataclasses import dataclass
@@ -10,8 +10,8 @@ _VALID_REVIEWERS = frozenset({"human", "agent", "both"})
 
 _PROTECTED_BY_MODE: dict[str, tuple[str, ...]] = {
     "cruise": ("goat/config.toml", ".githooks/*"),
-    "guided": ("goat/config.toml", "goat/RULES.md", ".githooks/*"),
-    "strict": ("goat/config.toml", "goat/RULES.md", "goat/PROCESS.md", ".githooks/*"),
+    "guided": ("goat/config.toml", "goat/LAWS.md", ".githooks/*"),
+    "strict": ("goat/config.toml", "goat/LAWS.md", "goat/TRAIL.md", ".githooks/*"),
 }
 
 
@@ -27,14 +27,14 @@ class TemplateSpec:
 LOCAL_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("goat/.gitignore", "goat_gitignore.tmpl"),
     TemplateSpec("goat/config.toml", "goat_config.toml.tmpl"),
-    TemplateSpec("goat/RULES.md", "RULES.md.tmpl"),
-    TemplateSpec("goat/PROCESS.md", "PROCESS.md.tmpl"),
-    TemplateSpec("goat/TERMS.md", "TERMS.md.tmpl"),
-    TemplateSpec("goat/docs/stds/_template.md", "stds_template.md.tmpl"),
-    TemplateSpec("goat/docs/specs/releases/_template.md", "specs_release_template.md.tmpl"),
-    TemplateSpec("goat/docs/specs/features/_template.md", "specs_feature_template.md.tmpl"),
-    TemplateSpec("goat/docs/adrs/_template.md", "adrs_template.md.tmpl"),
-    TemplateSpec("goat/docs/rfcs/_template.md", "rfcs_template.md.tmpl"),
+    TemplateSpec("goat/LAWS.md", "LAWS.md.tmpl"),
+    TemplateSpec("goat/TRAIL.md", "TRAIL.md.tmpl"),
+    TemplateSpec("goat/LEGEND.md", "LEGEND.md.tmpl"),
+    TemplateSpec("goat/map/stds/_template.md", "stds_template.md.tmpl"),
+    TemplateSpec("goat/map/specs/releases/_template.md", "specs_release_template.md.tmpl"),
+    TemplateSpec("goat/map/specs/features/_template.md", "specs_feature_template.md.tmpl"),
+    TemplateSpec("goat/map/adrs/_template.md", "adrs_template.md.tmpl"),
+    TemplateSpec("goat/map/rfcs/_template.md", "rfcs_template.md.tmpl"),
 )
 
 INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
@@ -45,49 +45,67 @@ INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
 )
 
 INIT_EMPTY_DIRS: tuple[str, ...] = (
-    "goat/docs/rfcs/open",
-    "goat/docs/rfcs/promoted",
-    "goat/docs/rfcs/rejected",
-    "goat/works/build",
-    "goat/works/debug",
-    "goat/tools/checks",
-    "goat/tmp/logs",
-    "goat/tmp/cache",
+    "goat/map/rfcs/open",
+    "goat/map/rfcs/promoted",
+    "goat/map/rfcs/rejected",
+    "goat/tracks/build",
+    "goat/tracks/debug",
+    "goat/gear",
+    "goat/camp/logs",
+    "goat/camp/cache",
+)
+
+_LAB_CORE_TEMPLATES: tuple[TemplateSpec, ...] = (
+    TemplateSpec("goat/.gitignore", "lab_gitignore.tmpl"),
+    TemplateSpec("goat/config.toml", "lab_config.toml.tmpl"),
+    TemplateSpec("goat/LAWS.md", "lab_LAWS.md.tmpl"),
+    TemplateSpec("goat/TRAIL.md", "lab_TRAIL.md.tmpl"),
+    TemplateSpec("goat/LEGEND.md", "lab_LEGEND.md.tmpl"),
+    TemplateSpec("goat/map/stds/_template.md", "stds_template.md.tmpl"),
+    TemplateSpec("goat/map/briefs/_template.md", "brief_template.md.tmpl"),
+    TemplateSpec("goat/map/adrs/_template.md", "adrs_template.md.tmpl"),
+    TemplateSpec("goat/map/rfcs/_template.md", "rfcs_template.md.tmpl"),
 )
 
 LAB_LOCAL_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
-    TemplateSpec("goat/.gitignore", "lab_gitignore.tmpl"),
-    TemplateSpec("goat/config.toml", "lab_config.toml.tmpl"),
-    TemplateSpec("goat/RULES.md", "lab_RULES.md.tmpl"),
-    TemplateSpec("goat/PROCESS.md", "lab_PROCESS.md.tmpl"),
-    TemplateSpec("goat/TERMS.md", "lab_TERMS.md.tmpl"),
-    TemplateSpec("goat/refs/sources.bib", "lab_sources.bib.tmpl"),
-    TemplateSpec("goat/docs/stds/_template.md", "stds_template.md.tmpl"),
-    TemplateSpec("goat/docs/briefs/_template.md", "brief_template.md.tmpl"),
-    TemplateSpec("goat/refs/papers/_template.md", "ref_paper_template.md.tmpl"),
-    TemplateSpec("goat/refs/surveys/_template.md", "ref_survey_template.md.tmpl"),
-    TemplateSpec("goat/docs/adrs/_template.md", "adrs_template.md.tmpl"),
-    TemplateSpec("goat/docs/rfcs/_template.md", "rfcs_template.md.tmpl"),
+    *_LAB_CORE_TEMPLATES,
+    TemplateSpec("goat/literature/.gitignore", "lit_gitignore.tmpl"),
+    TemplateSpec("goat/literature/sources.bib", "lab_sources.bib.tmpl"),
+    TemplateSpec("goat/literature/findings/_template.md", "lit_finding_template.md.tmpl"),
+    TemplateSpec("goat/literature/surveys/_template.md", "lit_survey_template.md.tmpl"),
 )
 
 LAB_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("README.md", "lab_README.md.tmpl"),
     TemplateSpec("AGENTS.md", "lab_AGENTS.md.tmpl", managed_fence=True),
-    *LAB_LOCAL_INIT_TEMPLATES,
+    *_LAB_CORE_TEMPLATES,
+    TemplateSpec("literature/.gitignore", "lit_gitignore.tmpl"),
+    TemplateSpec("literature/sources.bib", "lab_sources.bib.tmpl"),
+    TemplateSpec("literature/findings/_template.md", "lit_finding_template.md.tmpl"),
+    TemplateSpec("literature/surveys/_template.md", "lit_survey_template.md.tmpl"),
     TemplateSpec(".githooks/pre-commit", "githooks_pre-commit.tmpl"),
 )
 
+_LAB_SHARED_EMPTY_DIRS: tuple[str, ...] = (
+    "goat/map/rfcs/open",
+    "goat/map/rfcs/promoted",
+    "goat/map/rfcs/rejected",
+    "goat/tracks/survey",
+    "goat/tracks/lab",
+    "goat/tracks/deliver",
+    "goat/gear",
+    "goat/camp/logs",
+    "goat/camp/cache",
+)
+
 LAB_INIT_EMPTY_DIRS: tuple[str, ...] = (
-    "goat/refs/pdfs",
-    "goat/docs/rfcs/open",
-    "goat/docs/rfcs/promoted",
-    "goat/docs/rfcs/rejected",
-    "goat/works/survey",
-    "goat/works/lab",
-    "goat/works/deliver",
-    "goat/tools/checks",
-    "goat/tmp/logs",
-    "goat/tmp/cache",
+    "literature/archive",
+    *_LAB_SHARED_EMPTY_DIRS,
+)
+
+LAB_LOCAL_INIT_EMPTY_DIRS: tuple[str, ...] = (
+    "goat/literature/archive",
+    *_LAB_SHARED_EMPTY_DIRS,
 )
 
 
@@ -120,8 +138,9 @@ def get_init_plan(
     if profile not in _VALID_PROFILES:
         raise ValueError(f"Invalid profile '{profile}': expected one of 'prod', 'lab'.")
     if profile == "lab":
-        templates = LAB_LOCAL_INIT_TEMPLATES if local else LAB_INIT_TEMPLATES
-        return templates, LAB_INIT_EMPTY_DIRS
+        if local:
+            return LAB_LOCAL_INIT_TEMPLATES, LAB_LOCAL_INIT_EMPTY_DIRS
+        return LAB_INIT_TEMPLATES, LAB_INIT_EMPTY_DIRS
     templates = LOCAL_INIT_TEMPLATES if local else INIT_TEMPLATES
     return templates, INIT_EMPTY_DIRS
 
@@ -172,6 +191,7 @@ __all__ = [
     "INIT_TEMPLATES",
     "LAB_INIT_EMPTY_DIRS",
     "LAB_INIT_TEMPLATES",
+    "LAB_LOCAL_INIT_EMPTY_DIRS",
     "LAB_LOCAL_INIT_TEMPLATES",
     "LOCAL_INIT_TEMPLATES",
     "TemplateSpec",

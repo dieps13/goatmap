@@ -2,10 +2,10 @@
 
 ## 1. Reading Order
 
-1. Always read at session start: `AGENTS.md` and [goat/RULES.md](goat/RULES.md).
-2. Read by task phase: [goat/PROCESS.md](goat/PROCESS.md) (survey, brief, lab, deliver), [goat/TERMS.md](goat/TERMS.md) (shared vocabulary), and `README.md` (layout and setup).
-3. Open on demand: relevant files under `goat/docs/briefs/`, `goat/refs/{papers,surveys}/`, `goat/docs/adrs/`, and `goat/docs/stds/`.
-4. Do not preload `goat/docs/rfcs/`, `goat/works/`, `goat/refs/pdfs/`, or `goat/tmp/` unless requested.
+1. Always read at session start: `AGENTS.md` and [goat/LAWS.md](goat/LAWS.md).
+2. Read by task phase: [goat/TRAIL.md](goat/TRAIL.md) (survey, brief, lab, deliver), [goat/LEGEND.md](goat/LEGEND.md) (shared vocabulary), and `README.md` (layout and setup).
+3. Open on demand: relevant files under `goat/map/briefs/`, `literature/{findings,surveys}/`, `goat/map/adrs/`, and `goat/map/stds/`.
+4. Do not preload `goat/map/rfcs/`, `goat/tracks/`, `literature/archive/`, or `goat/camp/` unless requested.
 
 ## 2. How to Inspect Current State
 
@@ -15,12 +15,12 @@ git status --short
 git log -n 5 --oneline
 ```
 
-Do not write active task state into `AGENTS.md`. State is derived from `goat/works/` and git.
+Do not write active task state into `AGENTS.md`. State is derived from `goat/tracks/` and git.
 
 ## 3. Repository Boundaries
 
 - Keep reusable code in `src/<pkg>/`; runnable `scripts/` and `notebooks/` import one-way into `src/`.
-- Keep `data/raw/` immutable; never commit heavy data, artifacts, or PDFs under `goat/refs/pdfs/`.
+- Keep `data/raw/` immutable; never commit heavy data, artifacts, or PDFs under `literature/archive/`.
 - Run `gmap status --map` for a compact deterministic symbol map.
 
 ## 4. Verification Commands
@@ -29,4 +29,4 @@ Do not write active task state into `AGENTS.md`. State is derived from `goat/wor
 | :--- | :--- |
 | Pre-commit fast check | `gmap check --fast` |
 | Full repo verification | `gmap check` |
-| Project status and works | `gmap status` |
+| Project status and tracks | `gmap status` |

@@ -8,12 +8,15 @@ __version__ = "0.3.1"
 CLI_NAME = "gmap"
 GOAT_DIR = "goat"
 CONFIG_REL_PATH = f"{GOAT_DIR}/config.toml"
-TMP_DIR_REL_PATH = f"{GOAT_DIR}/tmp"
-WORKS_DIR_REL_PATH = f"{GOAT_DIR}/works"
-REFS_PDFS_REL_PATH = f"{GOAT_DIR}/refs/pdfs"
-TOOLS_CHECKS_REL_PATH = f"{GOAT_DIR}/tools/checks"
-FENCE_START = "<!-- goatmap:start -->"
-FENCE_END = "<!-- goatmap:end -->"
+CAMP_DIR_REL_PATH = f"{GOAT_DIR}/camp"
+TRACKS_DIR_REL_PATH = f"{GOAT_DIR}/tracks"
+GEAR_DIR_REL_PATH = f"{GOAT_DIR}/gear"
+LITERATURE_ARCHIVE_REL_PATHS: tuple[str, ...] = (
+    "literature/archive",
+    f"{GOAT_DIR}/literature/archive",
+)
+FENCE_START = "<!-- goat:start -->"
+FENCE_END = "<!-- goat:end -->"
 
 
 class ExitCode(IntEnum):

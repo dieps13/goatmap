@@ -11,8 +11,8 @@ from pathlib import Path, PurePosixPath
 from goatmap.core.fs import ensure_within_root
 from goatmap.core.git_utils import is_git_repo
 from goatmap.core.models import (
-    REFS_PDFS_REL_PATH,
-    TMP_DIR_REL_PATH,
+    CAMP_DIR_REL_PATH,
+    LITERATURE_ARCHIVE_REL_PATHS,
     ConfigError,
     GitError,
     SafetyError,
@@ -203,9 +203,12 @@ def _list_candidate_paths(safe_root: Path) -> list[str]:
         if _CONTROL_CHAR_RE.search(rel) is not None:
             continue
         posix_path = PurePosixPath(rel)
-        if rel == TMP_DIR_REL_PATH or rel.startswith(f"{TMP_DIR_REL_PATH}/"):
+        if rel == CAMP_DIR_REL_PATH or rel.startswith(f"{CAMP_DIR_REL_PATH}/"):
             continue
-        if rel == REFS_PDFS_REL_PATH or rel.startswith(f"{REFS_PDFS_REL_PATH}/"):
+        if any(
+            rel == prefix or rel.startswith(f"{prefix}/")
+            for prefix in LITERATURE_ARCHIVE_REL_PATHS
+        ):
             continue
         if any(part.lower() in _EXCLUDED_SEGMENTS for part in posix_path.parts):
             continue
@@ -346,7 +349,7 @@ def compute_map_nonce(body: str) -> str:
     body_bytes = body.encode("utf-8")
     nonce = hashlib.sha256(body_bytes).hexdigest()[:12]
     attempt = 1
-    while f"GOATMAP_MAP:{nonce}" in body or f"END_GOATMAP_MAP:{nonce}" in body:
+    while f"GOAT_MAP:{nonce}" in body or f"END_GOAT_MAP:{nonce}" in body:
         nonce = hashlib.sha256(body_bytes + f":{attempt}".encode("ascii")).hexdigest()[:12]
         attempt += 1
     return nonce
@@ -392,8 +395,8 @@ def format_codebase_map_text(result: CodebaseMapResult, *, fence: bool = True) -
     """Format a codebase map result as plain text, optionally wrapped in nonce fence markers."""
     if not fence:
         return result.body
-    start = f"<<<GOATMAP_MAP:{result.nonce}>>>"
-    end = f"<<<END_GOATMAP_MAP:{result.nonce}>>>"
+    start = f"<<<GOAT_MAP:{result.nonce}>>>"
+    end = f"<<<END_GOAT_MAP:{result.nonce}>>>"
     if not result.body:
         return f"{start}\n{end}"
     return f"{start}\n{result.body}\n{end}"

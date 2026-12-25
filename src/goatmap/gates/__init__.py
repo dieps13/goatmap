@@ -3,12 +3,12 @@
 from pathlib import Path
 
 from goatmap.core import CORE_CHECK_IDS, ConfigError, GateResult, GoatMapConfig
-from goatmap.gates.custom_checks import run_custom_checks
+from goatmap.gates.camp_guard import run_camp_guard
 from goatmap.gates.external_commands import run_external_command, run_external_commands
+from goatmap.gates.gear_checks import run_gear_checks
 from goatmap.gates.markdown_dag import run_markdown_dag
 from goatmap.gates.protected_files import run_protected_files
 from goatmap.gates.safety_scan import run_safety_scan
-from goatmap.gates.tmp_guard import run_tmp_guard
 
 
 def _dispatch_core_check(
@@ -20,14 +20,14 @@ def _dispatch_core_check(
 ) -> GateResult:
     if check_id == "markdown-dag":
         return run_markdown_dag(repo_root, config)
-    if check_id == "tmp-guard":
-        return run_tmp_guard(repo_root, config, prune=True)
+    if check_id == "camp-guard":
+        return run_camp_guard(repo_root, config, prune=True)
     if check_id == "safety":
         return run_safety_scan(repo_root, config)
     if check_id == "protected-files":
         return run_protected_files(repo_root, config, allow_protected=allow_protected)
-    if check_id == "tools-checks":
-        return run_custom_checks(repo_root, config)
+    if check_id == "gear-checks":
+        return run_gear_checks(repo_root, config)
     raise ConfigError(
         f"Unknown check '{check_id}'.",
         fix=f"Use a valid check ID ({', '.join(CORE_CHECK_IDS)}).",
@@ -64,7 +64,7 @@ def run_checks(
         )
 
     core_ids = (
-        ("markdown-dag", "tmp-guard", "safety", "protected-files")
+        ("markdown-dag", "camp-guard", "safety", "protected-files")
         if fast
         else CORE_CHECK_IDS
     )
@@ -82,12 +82,12 @@ def run_checks(
 
 
 __all__ = [
+    "run_camp_guard",
     "run_checks",
-    "run_custom_checks",
     "run_external_command",
     "run_external_commands",
+    "run_gear_checks",
     "run_markdown_dag",
     "run_protected_files",
     "run_safety_scan",
-    "run_tmp_guard",
 ]

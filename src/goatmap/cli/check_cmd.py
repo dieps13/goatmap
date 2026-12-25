@@ -23,7 +23,7 @@ def run_check(
         )
 
     config = load_config(safe_root)
-    effective_allow_protected = allow_protected or os.environ.get("GOATMAP_ALLOW_PROTECTED") == "1"
+    effective_allow_protected = allow_protected or os.environ.get("GOAT_ALLOW_PROTECTED") == "1"
     results = run_checks(
         safe_root,
         config,

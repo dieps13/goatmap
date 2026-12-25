@@ -5,13 +5,13 @@ from pathlib import Path
 
 from goatmap.core import (
     BudgetsConfig,
+    CampConfig,
     CommandsConfig,
     DagConfig,
     GoatMapConfig,
     ProfileName,
     ProtectedConfig,
-    TmpConfig,
-    default_works_for_profile,
+    default_tracks_for_profile,
 )
 from goatmap.gates.markdown_dag import run_markdown_dag
 
@@ -27,10 +27,10 @@ def _cfg(
         budgets=budgets or BudgetsConfig(),
         dag=DagConfig(enforce=enforce),
         protected=ProtectedConfig(),
-        tmp=TmpConfig(),
+        camp=CampConfig(),
         commands=CommandsConfig(),
         profile=profile,
-        works=default_works_for_profile(profile),
+        tracks=default_tracks_for_profile(profile),
     )
 
 
@@ -52,54 +52,54 @@ def _seed_valid_tree(root: Path) -> None:
         root,
         "AGENTS.md",
         "# Agents\n"
-        "[rules](goat/RULES.md) [proc](goat/PROCESS.md) [terms](goat/TERMS.md)\n",
+        "[rules](goat/LAWS.md) [proc](goat/TRAIL.md) [terms](goat/LEGEND.md)\n",
     )
-    _write(root, "goat/RULES.md", "# Rules\n[terms](TERMS.md) [std](docs/stds/testing.md)\n")
+    _write(root, "goat/LAWS.md", "# Rules\n[terms](LEGEND.md) [std](map/stds/testing.md)\n")
     _write(
         root,
-        "goat/PROCESS.md",
-        "# Process\n[rules](RULES.md) [terms](TERMS.md) [std](docs/stds/commit.md)\n",
+        "goat/TRAIL.md",
+        "# Process\n[rules](LAWS.md) [terms](LEGEND.md) [std](map/stds/commit.md)\n",
     )
-    _write(root, "goat/TERMS.md", "# Terms\nPaths use `goat/docs/adrs/`.\n")
-    _write(root, "goat/docs/stds/testing.md", "# Testing\n\n## When to Use\nNow.\n")
-    _write(root, "goat/docs/stds/commit.md", "# Commit\n\n## When to Use\nNow.\n")
-    _write(root, "goat/docs/rfcs/promoted/2026-12-01-idea.md", "# Idea\n")
-    _write(root, "goat/docs/rfcs/rejected/2026-12-02-nope.md", "# Nope\n")
-    _write(root, "goat/docs/rfcs/open/2026-12-24-draft.md", "# Draft\n")
+    _write(root, "goat/LEGEND.md", "# Terms\nPaths use `goat/map/adrs/`.\n")
+    _write(root, "goat/map/stds/testing.md", "# Testing\n\n## When to Use\nNow.\n")
+    _write(root, "goat/map/stds/commit.md", "# Commit\n\n## When to Use\nNow.\n")
+    _write(root, "goat/map/rfcs/promoted/2026-12-01-idea.md", "# Idea\n")
+    _write(root, "goat/map/rfcs/rejected/2026-12-02-nope.md", "# Nope\n")
+    _write(root, "goat/map/rfcs/open/2026-12-24-draft.md", "# Draft\n")
     _write(
         root,
-        "goat/docs/adrs/2026-12-10-old.md",
+        "goat/map/adrs/2026-12-10-old.md",
         "# Old\n\n## Decision\nUse stdlib.\n\n[rfc](../rfcs/promoted/2026-12-01-idea.md)\n",
     )
     _write(
         root,
-        "goat/docs/adrs/2026-12-20-new.md",
+        "goat/map/adrs/2026-12-20-new.md",
         "# New\n\n## Decision\nUpgrade.\n\n[prev](2026-12-10-old.md)\n",
     )
     _write(
         root,
-        "goat/docs/specs/features/core/auth.md",
+        "goat/map/specs/features/core/auth.md",
         "# Auth\n\n## Acceptance Criteria\nPass.\n\n"
         "[adr](../../../adrs/2026-12-20-new.md) [std](../../../stds/testing.md)\n",
     )
     _write(
         root,
-        "goat/docs/specs/releases/v1-0.md",
+        "goat/map/specs/releases/v1-0.md",
         "# v1.0\n\n[auth](../features/core/auth.md) [adr](../../adrs/2026-12-20-new.md)\n",
     )
     _write(
         root,
-        "goat/works/build/2026-12-24-auth/plan.md",
-        "# Plan\n\n[spec](../../../docs/specs/features/core/auth.md)\n"
+        "goat/tracks/build/2026-12-24-auth/plan.md",
+        "# Plan\n\n[spec](../../../map/specs/features/core/auth.md)\n"
         "[run](runs/20261224-1000_dev_a1b2.md)\n",
     )
     _write(
         root,
-        "goat/works/build/2026-12-24-auth/runs/20261224-1000_dev_a1b2.md",
+        "goat/tracks/build/2026-12-24-auth/runs/20261224-1000_dev_a1b2.md",
         "# Run\n",
     )
     # Template files starting with '_' are skipped from link/hygiene checks.
-    _write(root, "goat/docs/adrs/_template.md", "# Template\n[broken](missing.md)\n")
+    _write(root, "goat/map/adrs/_template.md", "# Template\n[broken](missing.md)\n")
 
 
 def test_markdown_dag_passes_valid_five_layer_tree(tmp_path: Path) -> None:
@@ -112,81 +112,81 @@ def test_markdown_dag_passes_valid_five_layer_tree(tmp_path: Path) -> None:
 
 def test_markdown_dag_catches_every_forbidden_edge(tmp_path: Path) -> None:
     _seed_valid_tree(tmp_path)
-    # Leaf violation in TERMS.md
-    _write(tmp_path, "goat/TERMS.md", "# Terms\n[bad](RULES.md)\n")
+    # Leaf violation in LEGEND.md
+    _write(tmp_path, "goat/LEGEND.md", "# Terms\n[bad](LAWS.md)\n")
     # Upward link from ADR -> spec
     _write(
         tmp_path,
-        "goat/docs/adrs/2026-12-21-bad.md",
+        "goat/map/adrs/2026-12-21-bad.md",
         "# Bad\n\n## Decision\nX.\n[spec](../specs/features/core/auth.md)\n",
     )
     # Newer date violation: old ADR -> new ADR
     _write(
         root=tmp_path,
-        rel="goat/docs/adrs/2026-12-05-older.md",
+        rel="goat/map/adrs/2026-12-05-older.md",
         text="# Older\n\n## Decision\nX.\n[newer](2026-12-20-new.md)\n",
     )
     # Spec -> RFC shortcut
     _write(
         tmp_path,
-        "goat/docs/specs/features/core/bad.md",
+        "goat/map/specs/features/core/bad.md",
         "# Bad\n\n## Acceptance Criteria\nX.\n[rfc](../../../rfcs/promoted/2026-12-01-idea.md)\n",
     )
     # Link into quarantined rfcs/open/
     _write(
         tmp_path,
         "AGENTS.md",
-        "# Agents\n[open](goat/docs/rfcs/open/2026-12-24-draft.md)\n",
+        "# Agents\n[open](goat/map/rfcs/open/2026-12-24-draft.md)\n",
     )
     # Outbound link from quarantined rfcs/open/ to canonical doc
     _write(
         tmp_path,
-        "goat/docs/rfcs/open/2026-12-24-draft.md",
-        "# Draft\n[rules](../../RULES.md)\n",
+        "goat/map/rfcs/open/2026-12-24-draft.md",
+        "# Draft\n[rules](../../LAWS.md)\n",
     )
     # Inbound link from outside works/ into works/
     _write(
         tmp_path,
         "README.md",
-        "# App\n[work](goat/works/build/2026-12-24-auth/plan.md)\n",
+        "# App\n[work](goat/tracks/build/2026-12-24-auth/plan.md)\n",
     )
     # Cross-work-item link
     _write(
         tmp_path,
-        "goat/works/build/2026-12-24-other/plan.md",
+        "goat/tracks/build/2026-12-24-other/plan.md",
         "# Other\n[auth](../2026-12-24-auth/plan.md)\n",
     )
     # Frozen promoted RFC linking out
     _write(
         tmp_path,
-        "goat/docs/rfcs/promoted/2026-12-01-idea.md",
+        "goat/map/rfcs/promoted/2026-12-01-idea.md",
         "# Idea\n[adr](../../adrs/2026-12-10-old.md)\n",
     )
 
     result = run_markdown_dag(tmp_path, _cfg())
     assert result.status == "fail"
     rules_by_path = {(f.path, f.rule) for f in result.findings}
-    assert ("goat/TERMS.md", "dag-forbidden-link") in rules_by_path
-    assert ("goat/docs/adrs/2026-12-21-bad.md", "dag-forbidden-link") in rules_by_path
-    assert ("goat/docs/adrs/2026-12-05-older.md", "dag-adr-order") in rules_by_path
-    assert ("goat/docs/specs/features/core/bad.md", "dag-forbidden-link") in rules_by_path
+    assert ("goat/LEGEND.md", "dag-forbidden-link") in rules_by_path
+    assert ("goat/map/adrs/2026-12-21-bad.md", "dag-forbidden-link") in rules_by_path
+    assert ("goat/map/adrs/2026-12-05-older.md", "dag-adr-order") in rules_by_path
+    assert ("goat/map/specs/features/core/bad.md", "dag-forbidden-link") in rules_by_path
     assert ("AGENTS.md", "dag-rfc-open-link") in rules_by_path
-    assert ("goat/docs/rfcs/open/2026-12-24-draft.md", "dag-forbidden-link") in rules_by_path
-    assert ("README.md", "dag-works-inbound-link") in rules_by_path
-    assert ("goat/works/build/2026-12-24-other/plan.md", "dag-forbidden-link") in rules_by_path
-    assert ("goat/docs/rfcs/promoted/2026-12-01-idea.md", "dag-forbidden-link") in rules_by_path
+    assert ("goat/map/rfcs/open/2026-12-24-draft.md", "dag-forbidden-link") in rules_by_path
+    assert ("README.md", "dag-tracks-inbound-link") in rules_by_path
+    assert ("goat/tracks/build/2026-12-24-other/plan.md", "dag-forbidden-link") in rules_by_path
+    assert ("goat/map/rfcs/promoted/2026-12-01-idea.md", "dag-forbidden-link") in rules_by_path
 
 
 def test_markdown_dag_detects_cycles_between_feature_specs(tmp_path: Path) -> None:
     _init_git(tmp_path)
     _write(
         tmp_path,
-        "goat/docs/specs/features/a.md",
+        "goat/map/specs/features/a.md",
         "# A\n\n## Acceptance Criteria\nOk.\n[b](b.md)\n",
     )
     _write(
         tmp_path,
-        "goat/docs/specs/features/b.md",
+        "goat/map/specs/features/b.md",
         "# B\n\n## Acceptance Criteria\nOk.\n[a](a.md)\n",
     )
 
@@ -204,9 +204,9 @@ def test_markdown_dag_checks_budgets_hygiene_anchors_fences_and_local_goat(
     _init_git(tmp_path)
     (tmp_path / ".git" / "info" / "exclude").write_text("goat/\n", encoding="utf-8")
     _write(tmp_path, "AGENTS.md", "# A\n" + "line\n" * 6)
-    _write(tmp_path, "goat/docs/rfcs/open/2026-12-24-x.md", "- **Status:** open\n# X\n")
-    _write(tmp_path, "goat/docs/adrs/2026-12-24-x.md", "# ADR\n\n## Context\nNo decision.\n")
-    _write(tmp_path, "goat/docs/specs/features/x.md", "# Spec\n\n## Goal\nMissing AC.\n")
+    _write(tmp_path, "goat/map/rfcs/open/2026-12-24-x.md", "- **Status:** open\n# X\n")
+    _write(tmp_path, "goat/map/adrs/2026-12-24-x.md", "# ADR\n\n## Context\nNo decision.\n")
+    _write(tmp_path, "goat/map/specs/features/x.md", "# Spec\n\n## Goal\nMissing AC.\n")
     _write(tmp_path, "notes.md", "# Notes\n[missing](nope.md)\n[anc](#nope)\n```py\nx = 1\n")
 
     result = run_markdown_dag(
@@ -226,10 +226,10 @@ def test_markdown_dag_checks_budgets_hygiene_anchors_fences_and_local_goat(
 
 def test_markdown_dag_allows_same_day_acyclic_adr_link(tmp_path: Path) -> None:
     _init_git(tmp_path)
-    _write(tmp_path, "goat/docs/adrs/2026-12-24-a.md", "# A\n\n## Decision\nBase.\n")
+    _write(tmp_path, "goat/map/adrs/2026-12-24-a.md", "# A\n\n## Decision\nBase.\n")
     _write(
         tmp_path,
-        "goat/docs/adrs/2026-12-24-b.md",
+        "goat/map/adrs/2026-12-24-b.md",
         "# B\n\n## Decision\nBuilds on A.\n\n[a](2026-12-24-a.md)\n",
     )
 
@@ -242,12 +242,12 @@ def test_markdown_dag_rejects_same_day_cyclic_adr_links(tmp_path: Path) -> None:
     _init_git(tmp_path)
     _write(
         tmp_path,
-        "goat/docs/adrs/2026-12-24-a.md",
+        "goat/map/adrs/2026-12-24-a.md",
         "# A\n\n## Decision\nSee B.\n\n[b](2026-12-24-b.md)\n",
     )
     _write(
         tmp_path,
-        "goat/docs/adrs/2026-12-24-b.md",
+        "goat/map/adrs/2026-12-24-b.md",
         "# B\n\n## Decision\nSee A.\n\n[a](2026-12-24-a.md)\n",
     )
 
@@ -271,77 +271,77 @@ def _seed_valid_lab_tree(root: Path) -> None:
         root,
         "AGENTS.md",
         "# Agents\n"
-        "[rules](goat/RULES.md) [proc](goat/PROCESS.md) [terms](goat/TERMS.md)\n",
+        "[rules](goat/LAWS.md) [proc](goat/TRAIL.md) [terms](goat/LEGEND.md)\n",
     )
-    _write(root, "goat/RULES.md", "# Rules\n[terms](TERMS.md) [std](docs/stds/methods.md)\n")
-    _write(root, "goat/PROCESS.md", "# Process\n[rules](RULES.md) [terms](TERMS.md)\n")
-    _write(root, "goat/TERMS.md", "# Terms\n")
-    _write(root, "goat/docs/stds/methods.md", "# Methods\n")
-    _write(root, "goat/docs/rfcs/promoted/2026-12-01-idea.md", "# Idea\n")
+    _write(root, "goat/LAWS.md", "# Rules\n[terms](LEGEND.md) [std](map/stds/methods.md)\n")
+    _write(root, "goat/TRAIL.md", "# Process\n[rules](LAWS.md) [terms](LEGEND.md)\n")
+    _write(root, "goat/LEGEND.md", "# Terms\n")
+    _write(root, "goat/map/stds/methods.md", "# Methods\n")
+    _write(root, "goat/map/rfcs/promoted/2026-12-01-idea.md", "# Idea\n")
     _write(
         root,
-        "goat/refs/papers/smith2025.md",
+        "literature/findings/smith2025.md",
         "# Smith 2025\n\n## Key Numbers & Claims\n95% accuracy.\n",
     )
     _write(
         root,
-        "goat/refs/surveys/baseline.md",
-        "# Survey\n\n[paper](../papers/smith2025.md)\n",
+        "literature/surveys/baseline.md",
+        "# Survey\n\n[paper](../findings/smith2025.md)\n",
     )
     _write(
         root,
-        "goat/refs/surveys/overview.md",
+        "literature/surveys/overview.md",
         "# Overview Survey\n\n[baseline](baseline.md)\n",
     )
     _write(
         root,
-        "goat/docs/adrs/2026-12-10-model.md",
+        "goat/map/adrs/2026-12-10-model.md",
         "# Model ADR\n\n## Decision\nUse transformer.\n\n"
-        "[survey](../../refs/surveys/baseline.md) "
-        "[paper](../../refs/papers/smith2025.md) "
+        "[survey](../../../literature/surveys/baseline.md) "
+        "[paper](../../../literature/findings/smith2025.md) "
         "[rfc](../rfcs/promoted/2026-12-01-idea.md)\n",
     )
     _write(
         root,
-        "goat/docs/briefs/problem-statement.md",
+        "goat/map/briefs/problem-statement.md",
         "# Problem Statement\n\nMeasure generalization.\n",
     )
     _write(
         root,
-        "goat/docs/briefs/hypotheses.md",
+        "goat/map/briefs/hypotheses.md",
         "# Hypotheses\n\n## Hypotheses & Kill Criteria\nKill if acc < 0.8.\n",
     )
     _write(
         root,
-        "goat/docs/briefs/research-questions.md",
+        "goat/map/briefs/research-questions.md",
         "# Research Questions\n\n"
         "[problem](problem-statement.md) [hypotheses](hypotheses.md)\n",
     )
     _write(
         root,
-        "goat/docs/briefs/methodology.md",
+        "goat/map/briefs/methodology.md",
         "# Methodology\n\n"
         "[rqs](research-questions.md) "
         "[adr](../adrs/2026-12-10-model.md) "
-        "[survey](../../refs/surveys/overview.md) "
-        "[paper](../../refs/papers/smith2025.md) "
+        "[survey](../../../literature/surveys/overview.md) "
+        "[paper](../../../literature/findings/smith2025.md) "
         "[std](../stds/methods.md)\n",
     )
     _write(
         root,
-        "goat/works/lab/01-exp/plan.md",
-        "# Exp\n\n[brief](../../../docs/briefs/methodology.md) "
-        "[adr](../../../docs/adrs/2026-12-10-model.md) "
-        "[survey](../../../refs/surveys/baseline.md) "
-        "[paper](../../../refs/papers/smith2025.md) "
-        "[std](../../../docs/stds/methods.md) "
+        "goat/tracks/lab/01-exp/plan.md",
+        "# Exp\n\n[brief](../../../map/briefs/methodology.md) "
+        "[adr](../../../map/adrs/2026-12-10-model.md) "
+        "[survey](../../../../literature/surveys/baseline.md) "
+        "[paper](../../../../literature/findings/smith2025.md) "
+        "[std](../../../map/stds/methods.md) "
         "[run](runs/01.md)\n",
     )
-    _write(root, "goat/works/lab/01-exp/runs/01.md", "# Run\n")
-    # Templates and goat/refs/pdfs/ markdown are skipped.
-    _write(root, "goat/docs/briefs/_template.md", "# Template\n")
-    _write(root, "goat/refs/papers/_template.md", "# Template\n")
-    _write(root, "goat/refs/pdfs/notes.md", "# Ignored\n[broken](missing.md)\n")
+    _write(root, "goat/tracks/lab/01-exp/runs/01.md", "# Run\n")
+    # Templates and literature/archive/ markdown are skipped.
+    _write(root, "goat/map/briefs/_template.md", "# Template\n")
+    _write(root, "literature/findings/_template.md", "# Template\n")
+    _write(root, "literature/archive/notes.md", "# Ignored\n[broken](missing.md)\n")
 
 
 def test_markdown_dag_lab_profile_valid_tree(tmp_path: Path) -> None:
@@ -353,113 +353,136 @@ def test_markdown_dag_lab_profile_valid_tree(tmp_path: Path) -> None:
 
 def test_markdown_dag_lab_profile_rules_and_refs_pdf_link(tmp_path: Path) -> None:
     _seed_valid_lab_tree(tmp_path)
-    _write(tmp_path, "goat/refs/pdfs/smith2025.pdf", "%PDF-1.7\n")
-    # REF_PAPER strict 0-link leaf
+    _write(tmp_path, "literature/archive/smith2025.pdf", "%PDF-1.7\n")
+    # LIT_FINDING strict 0-link leaf
     _write(
         tmp_path,
-        "goat/refs/papers/bad-leaf.md",
+        "literature/findings/bad-leaf.md",
         "# Bad\n\n## Key Numbers & Claims\n1.\n[other](smith2025.md)\n",
     )
     # Missing required lab sections (subfolder brief group and paper note)
     _write(
         tmp_path,
-        "goat/docs/briefs/missing-hyp/problem-statement.md",
+        "goat/map/briefs/missing-hyp/problem-statement.md",
         "# Problem\n\nNone.\n",
     )
     _write(
         tmp_path,
-        "goat/docs/briefs/missing-hyp/methodology.md",
+        "goat/map/briefs/missing-hyp/methodology.md",
         "# Methodology\n\nNone.\n",
     )
-    _write(tmp_path, "goat/refs/papers/no-sec.md", "# Paper\n\n## Summary\nNone.\n")
+    _write(tmp_path, "literature/findings/no-sec.md", "# Paper\n\n## Summary\nNone.\n")
     # Forbidden lab edges
     _write(
         tmp_path,
-        "goat/docs/briefs/bad-edge.md",
+        "goat/map/briefs/bad-edge.md",
         "# B\n\n## Hypotheses & Kill Criteria\nX.\n[rfc](../rfcs/promoted/2026-12-01-idea.md)\n",
     )
     _write(
         tmp_path,
-        "goat/docs/adrs/2026-12-11-bad.md",
+        "goat/map/adrs/2026-12-11-bad.md",
         "# A\n\n## Decision\nX.\n[b](../briefs/methodology.md)\n",
     )
     _write(
         tmp_path,
-        "goat/refs/surveys/bad.md",
-        "# S\n\n[b](../../docs/briefs/methodology.md)\n",
+        "literature/surveys/bad.md",
+        "# S\n\n[b](../../goat/map/briefs/methodology.md)\n",
     )
-    # Direct link into goat/refs/pdfs/
+    # Direct link into literature/archive/
     _write(
         tmp_path,
-        "goat/refs/surveys/pdf-link.md",
-        "# S\n\n[pdf](../pdfs/smith2025.pdf)\n",
+        "literature/surveys/pdf-link.md",
+        "# S\n\n[pdf](../archive/smith2025.pdf)\n",
     )
     # Cross-work-item link between lab and deliver
     _write(
         tmp_path,
-        "goat/works/deliver/01-ship/plan.md",
+        "goat/tracks/deliver/01-ship/plan.md",
         "# Ship\n\n[exp](../../lab/01-exp/plan.md)\n",
     )
 
     lab_result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
     assert lab_result.status == "fail"
     rules_by_path = {(f.path, f.rule) for f in lab_result.findings}
-    assert ("goat/refs/papers/bad-leaf.md", "dag-forbidden-link") in rules_by_path
-    assert ("goat/docs/briefs/missing-hyp", "brief-missing-section") in rules_by_path
-    assert ("goat/refs/papers/no-sec.md", "ref-missing-section") in rules_by_path
-    assert ("goat/docs/briefs/bad-edge.md", "dag-forbidden-link") in rules_by_path
-    assert ("goat/docs/adrs/2026-12-11-bad.md", "dag-forbidden-link") in rules_by_path
-    assert ("goat/refs/surveys/bad.md", "dag-forbidden-link") in rules_by_path
-    assert ("goat/refs/surveys/pdf-link.md", "dag-refs-pdf-link") in rules_by_path
-    assert ("goat/works/deliver/01-ship/plan.md", "dag-forbidden-link") in rules_by_path
+    assert ("literature/findings/bad-leaf.md", "dag-forbidden-link") in rules_by_path
+    assert ("goat/map/briefs/missing-hyp", "brief-missing-section") in rules_by_path
+    assert ("literature/findings/no-sec.md", "finding-missing-section") in rules_by_path
+    assert ("goat/map/briefs/bad-edge.md", "dag-forbidden-link") in rules_by_path
+    assert ("goat/map/adrs/2026-12-11-bad.md", "dag-forbidden-link") in rules_by_path
+    assert ("literature/surveys/bad.md", "dag-forbidden-link") in rules_by_path
+    assert ("literature/surveys/pdf-link.md", "dag-lit-archive-link") in rules_by_path
+    assert ("goat/tracks/deliver/01-ship/plan.md", "dag-forbidden-link") in rules_by_path
 
-    # Prod profile also forbids goat/refs/pdfs/ links, without enforcing lab sections.
+    # Prod profile also forbids literature/archive/ links, without enforcing lab sections.
     prod_result = run_markdown_dag(tmp_path, _cfg(profile="prod"))
     prod_rules = {(f.path, f.rule) for f in prod_result.findings}
-    assert ("goat/refs/surveys/pdf-link.md", "dag-refs-pdf-link") in prod_rules
-    assert ("goat/docs/briefs/missing-hyp", "brief-missing-section") not in prod_rules
-    assert ("goat/refs/papers/no-sec.md", "ref-missing-section") not in prod_rules
+    assert ("literature/surveys/pdf-link.md", "dag-lit-archive-link") in prod_rules
+    assert ("goat/map/briefs/missing-hyp", "brief-missing-section") not in prod_rules
+    assert ("literature/findings/no-sec.md", "finding-missing-section") not in prod_rules
 
 
 def test_markdown_dag_lab_brief_groups_and_cycles(tmp_path: Path) -> None:
     _init_git(tmp_path)
-    # Root brief files missing Hypotheses & Kill Criteria fail on goat/docs/briefs.
-    _write(tmp_path, "goat/docs/briefs/problem-statement.md", "# Problem\n")
-    _write(tmp_path, "goat/docs/briefs/methodology.md", "# Methodology\n")
+    # Root brief files missing Hypotheses & Kill Criteria fail on goat/map/briefs.
+    _write(tmp_path, "goat/map/briefs/problem-statement.md", "# Problem\n")
+    _write(tmp_path, "goat/map/briefs/methodology.md", "# Methodology\n")
     root_missing = run_markdown_dag(tmp_path, _cfg(profile="lab"))
     assert root_missing.status == "fail"
-    assert ("goat/docs/briefs", "brief-missing-section") in {
+    assert ("goat/map/briefs", "brief-missing-section") in {
         (f.path, f.rule) for f in root_missing.findings
     }
 
     # Multi-study subfolders are validated independently.
     _write(
         tmp_path,
-        "goat/docs/briefs/hypotheses.md",
+        "goat/map/briefs/hypotheses.md",
         "# H\n\n## Hypotheses & Kill Criteria\nH1\n",
     )
-    _write(tmp_path, "goat/docs/briefs/study-a/problem-statement.md", "# A\n")
+    _write(tmp_path, "goat/map/briefs/study-a/problem-statement.md", "# A\n")
     _write(
         tmp_path,
-        "goat/docs/briefs/study-a/hypotheses.md",
+        "goat/map/briefs/study-a/hypotheses.md",
         "# A H\n\n## Hypotheses & Kill Criteria\nH1\n",
     )
-    _write(tmp_path, "goat/docs/briefs/study-b/problem-statement.md", "# B\n")
-    _write(tmp_path, "goat/docs/briefs/study-b/methodology.md", "# B Method\n")
+    _write(tmp_path, "goat/map/briefs/study-b/problem-statement.md", "# B\n")
+    _write(tmp_path, "goat/map/briefs/study-b/methodology.md", "# B Method\n")
     multi_result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
     assert multi_result.status == "fail"
     multi_rules = {(f.path, f.rule) for f in multi_result.findings}
-    assert ("goat/docs/briefs/study-b", "brief-missing-section") in multi_rules
-    assert ("goat/docs/briefs/study-a", "brief-missing-section") not in multi_rules
-    assert ("goat/docs/briefs", "brief-missing-section") not in multi_rules
+    assert ("goat/map/briefs/study-b", "brief-missing-section") in multi_rules
+    assert ("goat/map/briefs/study-a", "brief-missing-section") not in multi_rules
+    assert ("goat/map/briefs", "brief-missing-section") not in multi_rules
 
-    # Directed cycles inside BRIEF and REF_SURVEY are rejected.
-    _write(tmp_path, "goat/docs/briefs/a.md", "# A\n\n[b](b.md)\n")
-    _write(tmp_path, "goat/docs/briefs/b.md", "# B\n\n[a](a.md)\n")
-    _write(tmp_path, "goat/refs/surveys/s1.md", "# S1\n\n[s2](s2.md)\n")
-    _write(tmp_path, "goat/refs/surveys/s2.md", "# S2\n\n[s1](s1.md)\n")
+    # Directed cycles inside BRIEF and LIT_SURVEY are rejected.
+    _write(tmp_path, "goat/map/briefs/a.md", "# A\n\n[b](b.md)\n")
+    _write(tmp_path, "goat/map/briefs/b.md", "# B\n\n[a](a.md)\n")
+    _write(tmp_path, "literature/surveys/s1.md", "# S1\n\n[s2](s2.md)\n")
+    _write(tmp_path, "literature/surveys/s2.md", "# S2\n\n[s1](s1.md)\n")
     cycle_result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
     assert cycle_result.status == "fail"
     cycle_paths = {f.path for f in cycle_result.findings if f.rule == "dag-cycle"}
-    assert cycle_paths & {"goat/docs/briefs/a.md", "goat/docs/briefs/b.md"}
-    assert cycle_paths & {"goat/refs/surveys/s1.md", "goat/refs/surveys/s2.md"}
+    assert cycle_paths & {"goat/map/briefs/a.md", "goat/map/briefs/b.md"}
+    assert cycle_paths & {"literature/surveys/s1.md", "literature/surveys/s2.md"}
+
+
+def test_markdown_dag_enforces_local_goat_core_docs_and_budgets(tmp_path: Path) -> None:
+    _init_git(tmp_path)
+    (tmp_path / ".git" / "info" / "exclude").write_text("goat/\n", encoding="utf-8")
+    _write(tmp_path, "goat/LAWS.md", "# Rules\n[terms](LEGEND.md) [std](map/stds/commit.md)\n")
+    _write(tmp_path, "goat/TRAIL.md", "# Process\n[rules](LAWS.md) [terms](LEGEND.md)\n")
+    _write(tmp_path, "goat/LEGEND.md", "# Terms\n")
+    _write(tmp_path, "goat/map/stds/commit.md", "# Commit\n")
+
+    passed = run_markdown_dag(tmp_path, _cfg())
+    assert passed.status == "pass"
+    assert passed.findings == ()
+
+    _write(tmp_path, "goat/LEGEND.md", "# Terms\n[bad](LAWS.md)\n" + "line\n" * 6)
+    failed = run_markdown_dag(
+        tmp_path,
+        _cfg(budgets=BudgetsConfig(legend_max_lines=5, max_bytes=2000)),
+    )
+    assert failed.status == "fail"
+    rules = {(f.path, f.rule) for f in failed.findings}
+    assert ("goat/LEGEND.md", "dag-forbidden-link") in rules
+    assert ("goat/LEGEND.md", "doc-budget-lines") in rules

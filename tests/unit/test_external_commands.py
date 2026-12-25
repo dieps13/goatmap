@@ -9,12 +9,12 @@ import pytest
 
 from goatmap.core import (
     BudgetsConfig,
+    CampConfig,
     CommandsConfig,
     CommandSpec,
     DagConfig,
     GoatMapConfig,
     ProtectedConfig,
-    TmpConfig,
 )
 from goatmap.gates import run_external_command, run_external_commands
 
@@ -29,7 +29,7 @@ def _make_config(
         budgets=BudgetsConfig(),
         dag=DagConfig(),
         protected=ProtectedConfig(),
-        tmp=TmpConfig(),
+        camp=CampConfig(),
         commands=CommandsConfig(fast=fast, full=full),
     )
 

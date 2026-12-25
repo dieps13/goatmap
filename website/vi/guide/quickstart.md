@@ -47,11 +47,11 @@ gmap init --dry-run
 gmap init --force
 ```
 
-Ở chế độ mặc định, `gmap init` chỉ cập nhật khối `<!-- goatmap:start -->` / `<!-- goatmap:end -->` trong `AGENTS.md` và cấu hình `git config core.hooksPath .githooks` nếu chưa có hook xung đột. Dùng `--local` khi muốn giữ 0 thay đổi file tracked trong repo dùng chung.
+Ở chế độ mặc định, `gmap init` chỉ cập nhật khối `<!-- goat:start -->` / `<!-- goat:end -->` trong `AGENTS.md` và cấu hình `git config core.hooksPath .githooks` nếu chưa có hook xung đột. Dùng `--local` khi muốn giữ 0 thay đổi file tracked trong repo dùng chung.
 
 ## 3. Cấu trúc kết quả (`prod` vs `lab`)
 
-Cả hai hồ sơ dùng chung `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `goat/{.gitignore,config.toml,RULES.md,PROCESS.md,TERMS.md}`, `goat/docs/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `goat/tools/checks/` và `goat/tmp/{logs,cache}/`.
+Cả hai hồ sơ dùng chung `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `goat/{.gitignore,config.toml,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/map/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `goat/gear/` và `goat/camp/{logs,cache}/`.
 
 ```text
 prod (mặc định):                    lab (nghiên cứu & R&D):
@@ -74,7 +74,7 @@ Với repo `lab` bên ngoài `goat/`, GoatMap khuyến nghị tách riêng `src/
 
 ## 4. Cấu hình `goat/config.toml`
 
-Khai báo `profile`, `mode`, `reviewer`, `[works]` tùy chọn và công cụ gốc dưới `[commands]` (`timeout` mặc định `300` giây):
+Khai báo `profile`, `mode`, `reviewer`, `[tracks]` tùy chọn và công cụ gốc dưới `[commands]` (`timeout` mặc định `300` giây):
 
 ```toml
 version = 2
@@ -97,13 +97,13 @@ GoatMap chạy mọi lệnh với `shell=False` và ánh xạ exit `0` là pass,
 ## 5. Xem trạng thái và chạy kiểm tra
 
 ```powershell
-# Kiểm tra profile/mode/reviewer, core docs, hooks, tmp-guard, works và git
+# Kiểm tra profile/mode/reviewer, core docs, hooks, camp-guard, works và git
 gmap status
 
 # Kèm symbol map tất định gọn nhẹ (nonce-fenced, ngân sách mặc định 2048 byte)
 gmap status --map
 
-# Chạy check nhanh cho pre-commit (bỏ qua tools-checks và [commands].full)
+# Chạy check nhanh cho pre-commit (bỏ qua gear-checks và [commands].full)
 gmap check --fast
 
 # Chạy đủ 5 core check cùng [commands].fast và [commands].full

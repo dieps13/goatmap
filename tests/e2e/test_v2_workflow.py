@@ -74,14 +74,14 @@ def test_v2_default_workflow_init_check_status_and_violations(
     assert (repo / "README.md").is_file()
     assert (repo / "AGENTS.md").is_file()
     assert (repo / "goat" / "config.toml").is_file()
-    assert (repo / "goat" / "RULES.md").is_file()
-    assert (repo / "goat" / "PROCESS.md").is_file()
-    assert (repo / "goat" / "TERMS.md").is_file()
-    assert (repo / "goat" / "docs" / "stds" / "_template.md").is_file()
-    assert not (repo / "goat" / "docs" / "stds" / "swarm.md").exists()
-    assert (repo / "goat" / "docs" / "rfcs" / "open").is_dir()
-    assert (repo / "goat" / "works" / "build").is_dir()
-    assert (repo / "goat" / "tmp" / "logs").is_dir()
+    assert (repo / "goat" / "LAWS.md").is_file()
+    assert (repo / "goat" / "TRAIL.md").is_file()
+    assert (repo / "goat" / "LEGEND.md").is_file()
+    assert (repo / "goat" / "map" / "stds" / "_template.md").is_file()
+    assert not (repo / "goat" / "map" / "stds" / "swarm.md").exists()
+    assert (repo / "goat" / "map" / "rfcs" / "open").is_dir()
+    assert (repo / "goat" / "tracks" / "build").is_dir()
+    assert (repo / "goat" / "camp" / "logs").is_dir()
     assert (repo / ".githooks" / "pre-commit").is_file()
     assert _git(repo, "config", "--get", "core.hooksPath").stdout.strip() == ".githooks"
 
@@ -94,7 +94,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
     assert st_code == 0
     assert "HEALTH:" in st_out
     assert "REPO:" in st_out
-    assert "WORKS:" in st_out
+    assert "TRACKS:" in st_out
     assert "src/main.py: start_app" in st_out
 
     # Commit scaffolded baseline (--no-verify because temp repo has no local .venv)
@@ -103,7 +103,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
     head_sha = _git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
 
     # Add build + debug works and inspect derived statuses
-    build_dir = repo / "goat" / "works" / "build" / "2026-12-24-done"
+    build_dir = repo / "goat" / "tracks" / "build" / "2026-12-24-done"
     (build_dir / "runs").mkdir(parents=True)
     plan_bytes = b"# Done\n\n## Goal\nShip.\n"
     (build_dir / "plan.md").write_bytes(plan_bytes)
@@ -113,11 +113,11 @@ def test_v2_default_workflow_init_check_status_and_violations(
         encoding="utf-8",
     )
 
-    ready_dir = repo / "goat" / "works" / "build" / "2026-12-24-next"
+    ready_dir = repo / "goat" / "tracks" / "build" / "2026-12-24-next"
     ready_dir.mkdir(parents=True)
     (ready_dir / "plan.md").write_text("# Next\n\nDepends-On: 2026-12-24-done\n", encoding="utf-8")
 
-    dbg_dir = repo / "goat" / "works" / "debug" / "2026-12-24-bug"
+    dbg_dir = repo / "goat" / "tracks" / "debug" / "2026-12-24-bug"
     dbg_dir.mkdir(parents=True)
     (dbg_dir / "issue.md").write_text("# Bug\n\n## Symptom\nCrash.\n", encoding="utf-8")
 
@@ -125,7 +125,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
     assert j_code == 0
     payload = json.loads(j_out)
     assert payload["schema_version"] == 2
-    assert {w["work_id"]: w["status"] for w in payload["works"]} == {
+    assert {w["item_id"]: w["status"] for w in payload["tracks"]} == {
         "2026-12-24-next": "READY",
         "2026-12-24-bug": "OPEN",
     }
@@ -133,28 +133,28 @@ def test_v2_default_workflow_init_check_status_and_violations(
     j_all_code, j_all_out, _ = _run_gmap(capsys, ["-C", str(repo), "status", "--all", "--json"])
     assert j_all_code == 0
     all_payload = json.loads(j_all_out)
-    assert {w["work_id"]: w["status"] for w in all_payload["works"]}["2026-12-24-done"] == "DONE"
+    assert {w["item_id"]: w["status"] for w in all_payload["tracks"]}["2026-12-24-done"] == "DONE"
 
-    # Foreign file in goat/tmp/ fails tmp-guard (exit 1) without deleting the file
-    foreign = repo / "goat" / "tmp" / "notes.md"
+    # Foreign file in goat/camp/ fails camp-guard (exit 1) without deleting the file
+    foreign = repo / "goat" / "camp" / "notes.md"
     foreign.write_text("keep me\n", encoding="utf-8")
-    tmp_code, tmp_out, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "tmp-guard"])
+    tmp_code, tmp_out, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "camp-guard"])
     assert tmp_code == 1
-    assert "tmp-foreign-file" in tmp_out
+    assert "camp-foreign-file" in tmp_out
     assert foreign.exists()
     foreign.unlink()
 
     # DAG violation fails markdown-dag (exit 1)
-    terms_path = repo / "goat" / "TERMS.md"
+    terms_path = repo / "goat" / "LEGEND.md"
     orig_terms = terms_path.read_text(encoding="utf-8")
-    terms_path.write_text(orig_terms + "\n[bad](RULES.md)\n", encoding="utf-8")
+    terms_path.write_text(orig_terms + "\n[bad](LAWS.md)\n", encoding="utf-8")
     dag_code, dag_out, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "markdown-dag"])
     assert dag_code == 1
     assert "dag-forbidden-link" in dag_out
     terms_path.write_text(orig_terms, encoding="utf-8")
 
     # Modifying protected file fails unless --allow-protected is passed
-    rules_path = repo / "goat" / "RULES.md"
+    rules_path = repo / "goat" / "LAWS.md"
     orig_rules = rules_path.read_text(encoding="utf-8")
     rules_path.write_text(orig_rules + "\n# edit\n", encoding="utf-8")
     prot_fail, _, _ = _run_gmap(capsys, ["-C", str(repo), "check", "--only", "protected-files"])
@@ -195,7 +195,9 @@ def test_v2_local_mode_keeps_git_status_clean(
     assert init_code == 0
     assert not (repo / "AGENTS.md").exists()
     assert (repo / "goat" / "config.toml").is_file()
-    assert (repo / "goat" / "RULES.md").is_file()
+    assert (repo / "goat" / "LAWS.md").is_file()
+    assert (repo / "goat" / "TRAIL.md").is_file()
+    assert (repo / "goat" / "LEGEND.md").is_file()
     assert _git(repo, "status", "--porcelain").stdout.strip() == ""
 
     chk_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "check"])
@@ -220,16 +222,16 @@ def test_v3_lab_profile_cruise_workflow(
         capsys, ["-C", str(repo), "init", "--profile", "lab", "--mode", "cruise"]
     )
     assert init_code == 0
-    assert (repo / "goat" / "refs" / "sources.bib").is_file()
-    assert (repo / "goat" / "refs" / "pdfs").is_dir()
-    assert (repo / "goat" / "docs" / "stds" / "_template.md").is_file()
-    assert not (repo / "goat" / "docs" / "stds" / "swarm.md").exists()
-    assert (repo / "goat" / "docs" / "briefs" / "_template.md").is_file()
-    assert (repo / "goat" / "refs" / "papers" / "_template.md").is_file()
-    assert (repo / "goat" / "refs" / "surveys" / "_template.md").is_file()
-    assert (repo / "goat" / "works" / "survey").is_dir()
-    assert (repo / "goat" / "works" / "lab").is_dir()
-    assert (repo / "goat" / "works" / "deliver").is_dir()
+    assert (repo / "literature" / "sources.bib").is_file()
+    assert (repo / "literature" / "archive").is_dir()
+    assert (repo / "goat" / "map" / "stds" / "_template.md").is_file()
+    assert not (repo / "goat" / "map" / "stds" / "swarm.md").exists()
+    assert (repo / "goat" / "map" / "briefs" / "_template.md").is_file()
+    assert (repo / "literature" / "findings" / "_template.md").is_file()
+    assert (repo / "literature" / "surveys" / "_template.md").is_file()
+    assert (repo / "goat" / "tracks" / "survey").is_dir()
+    assert (repo / "goat" / "tracks" / "lab").is_dir()
+    assert (repo / "goat" / "tracks" / "deliver").is_dir()
 
     chk_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "check"])
     assert chk_code == 0
@@ -243,8 +245,8 @@ def test_v3_lab_profile_cruise_workflow(
     _git(repo, "commit", "--no-verify", "-m", "chore: init gmap lab")
     head_sha = _git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
 
-    # Ignored PDF under goat/refs/pdfs/ is skipped by git, safety, and markdown-dag
-    sample_pdf = repo / "goat" / "refs" / "pdfs" / "sample.pdf"
+    # Ignored PDF under literature/archive/ is skipped by git, safety, and markdown-dag
+    sample_pdf = repo / "literature" / "archive" / "sample.pdf"
     fake_secret = "AKIA" + "0123456789ABCDEF"
     sample_pdf.write_bytes(f"%PDF-1.4\n{fake_secret}\n[bad](missing.md)\n".encode("ascii"))
     assert _git(repo, "status", "--porcelain").stdout.strip() == ""
@@ -259,7 +261,7 @@ def test_v3_lab_profile_cruise_workflow(
         ("2026-12-24-h2", "disproved"),
         ("2026-12-24-h3", "inconclusive"),
     ):
-        work_dir = repo / "goat" / "works" / "lab" / slug
+        work_dir = repo / "goat" / "tracks" / "lab" / slug
         (work_dir / "runs").mkdir(parents=True)
         plan_bytes = f"# {slug}\n\n## Hypothesis\nTest {outcome}.\n".encode("ascii")
         (work_dir / "plan.md").write_bytes(plan_bytes)
@@ -269,7 +271,7 @@ def test_v3_lab_profile_cruise_workflow(
             encoding="utf-8",
         )
 
-    survey_dir = repo / "goat" / "works" / "survey" / "2026-12-24-lit"
+    survey_dir = repo / "goat" / "tracks" / "survey" / "2026-12-24-lit"
     (survey_dir / "notes").mkdir(parents=True)
     (survey_dir / "topic.md").write_text("# Survey\n\nCollect baselines.\n", encoding="utf-8")
     (survey_dir / "notes" / "20261224-1200_dev_b2c3.md").write_text(
@@ -282,7 +284,7 @@ def test_v3_lab_profile_cruise_workflow(
     assert payload["repo"]["profile"] == "lab"
     assert payload["repo"]["mode"] == "cruise"
     assert payload["repo"]["reviewer"] == "agent"
-    by_id = {w["work_id"]: w for w in payload["works"]}
+    by_id = {w["item_id"]: w for w in payload["tracks"]}
     assert by_id["2026-12-24-h1"]["status"] == "DONE"
     assert "outcome=confirmed" in by_id["2026-12-24-h1"]["detail"]
     assert by_id["2026-12-24-h2"]["status"] == "DONE"
@@ -310,7 +312,7 @@ def test_v3_strict_mode_protects_process_md(
     _git(repo, "add", ".")
     _git(repo, "commit", "--no-verify", "-m", "chore: init gmap strict")
 
-    process_path = repo / "goat" / "PROCESS.md"
+    process_path = repo / "goat" / "TRAIL.md"
     process_path.write_text(
         process_path.read_text(encoding="utf-8") + "\n# unauthorized edit\n",
         encoding="utf-8",

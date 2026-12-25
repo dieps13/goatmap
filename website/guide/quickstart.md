@@ -47,11 +47,11 @@ gmap init --dry-run
 gmap init --force
 ```
 
-Default `gmap init` updates only the managed `<!-- goatmap:start -->` / `<!-- goatmap:end -->` fence in `AGENTS.md` and configures `git config core.hooksPath .githooks` when no conflicting hook exists. Use `--local` when you want zero tracked file changes in a shared repo.
+Default `gmap init` updates only the managed `<!-- goat:start -->` / `<!-- goat:end -->` fence in `AGENTS.md` and configures `git config core.hooksPath .githooks` when no conflicting hook exists. Use `--local` when you want zero tracked file changes in a shared repo.
 
 ## 3. Resulting Layouts (`prod` vs `lab`)
 
-Both profiles share `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `goat/{.gitignore,config.toml,RULES.md,PROCESS.md,TERMS.md}`, `goat/docs/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `goat/tools/checks/`, and `goat/tmp/{logs,cache}/`.
+Both profiles share `README.md`, `AGENTS.md`, `.githooks/pre-commit`, `goat/{.gitignore,config.toml,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/map/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `goat/gear/`, and `goat/camp/{logs,cache}/`.
 
 ```text
 prod (default):                     lab (research & R&D):
@@ -74,7 +74,7 @@ For `lab` repositories outside `goat/`, GoatMap recommends separating `src/<pkg>
 
 ## 4. Configure `goat/config.toml`
 
-Set `profile`, `mode`, `reviewer`, optional `[works]`, and native tool `[commands]` (default timeout `300` seconds):
+Set `profile`, `mode`, `reviewer`, optional `[tracks]`, and native tool `[commands]` (default timeout `300` seconds):
 
 ```toml
 version = 2
@@ -97,13 +97,13 @@ GoatMap executes every command with `shell=False` and maps exit `0` to pass, exi
 ## 5. Inspect Status and Run Checks
 
 ```powershell
-# Inspect active profile/mode/reviewer, core docs, hooks, tmp-guard, works, and git
+# Inspect active profile/mode/reviewer, core docs, hooks, camp-guard, works, and git
 gmap status
 
 # Include a deterministic codebase symbol map (nonce-fenced, 2048-byte default budget)
 gmap status --map
 
-# Run fast pre-commit checks (skips tools-checks and [commands].full)
+# Run fast pre-commit checks (skips gear-checks and [commands].full)
 gmap check --fast
 
 # Run all 5 core checks plus [commands].fast and [commands].full

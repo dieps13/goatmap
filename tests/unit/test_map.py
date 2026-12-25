@@ -279,9 +279,9 @@ def test_nonce_fence_collision_retry_and_json_schema(
 
     fenced = format_codebase_map_text(result)
     assert fenced == (
-        f"<<<GOATMAP_MAP:{result.nonce}>>>\n"
+        f"<<<GOAT_MAP:{result.nonce}>>>\n"
         f"{result.body}\n"
-        f"<<<END_GOATMAP_MAP:{result.nonce}>>>"
+        f"<<<END_GOAT_MAP:{result.nonce}>>>"
     )
     assert format_codebase_map_text(result, fence=False) == result.body
 
@@ -299,8 +299,8 @@ def test_nonce_fence_collision_retry_and_json_schema(
         "entries": [{"path": "core/a.py", "symbols": ["alpha"]}],
     }
 
-    # Test deterministic collision retry when body contains GOATMAP_MAP:<first-nonce>.
-    colliding_body = "core/a.py: GOATMAP_MAP:deadbeef1234"
+    # Test deterministic collision retry when body contains GOAT_MAP:<first-nonce>.
+    colliding_body = "core/a.py: GOAT_MAP:deadbeef1234"
     seen_payloads: list[bytes] = []
     digests = iter(["deadbeef1234" + "0" * 52, "cafebabe5678" + "0" * 52])
 
@@ -332,7 +332,7 @@ def test_empty_repo_returns_empty_result(tmp_path: Path) -> None:
     assert result.entries == ()
     assert result.truncated is False
     assert format_codebase_map_text(result) == (
-        f"<<<GOATMAP_MAP:{result.nonce}>>>\n<<<END_GOATMAP_MAP:{result.nonce}>>>"
+        f"<<<GOAT_MAP:{result.nonce}>>>\n<<<END_GOAT_MAP:{result.nonce}>>>"
     )
     assert format_codebase_map_text(result, fence=False) == ""
 
@@ -342,7 +342,7 @@ def test_skips_binary_non_utf8_goat_gitignored_and_deleted(tmp_path: Path) -> No
     _write(tmp_path, ".gitignore", "ignored.py\n")
     _write(tmp_path, "ignored.py", "def ignored_fn(): pass\n")
     _write(tmp_path, ".goat/internal.py", "def goat_internal(): pass\n")
-    _write(tmp_path, "goat/tmp/scratch.py", "def goat_tmp_fn(): pass\n")
+    _write(tmp_path, "goat/camp/scratch.py", "def goat_tmp_fn(): pass\n")
     _write(tmp_path, "src/tmp/real.py", "def src_tmp_fn(): pass\n")
     _write(tmp_path, "keep.py", "def kept(): pass\n")
     deleted = _write(tmp_path, "deleted.py", "def gone(): pass\n")

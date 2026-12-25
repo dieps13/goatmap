@@ -25,7 +25,7 @@ def test_atomic_write_and_read_utf8_roundtrip(tmp_path: Path) -> None:
     atomic_write_text(target, "line1\nline2 \u03b1 utf8\n", root=tmp_path)
 
     assert read_text_utf8(target, root=tmp_path) == "line1\nline2 \u03b1 utf8\n"
-    assert list(target.parent.glob("*.tmp")) == []
+    assert list(target.parent.glob("*.camp")) == []
 
 
 def test_atomic_write_retries_windows_eperm_and_succeeds(
@@ -48,7 +48,7 @@ def test_atomic_write_retries_windows_eperm_and_succeeds(
 
     assert attempts == 3
     assert target.read_text(encoding="utf-8") == "recovered"
-    assert list(tmp_path.glob("*.tmp")) == []
+    assert list(tmp_path.glob("*.camp")) == []
 
 
 def test_atomic_write_cleans_temp_on_retry_exhaustion(
@@ -67,7 +67,7 @@ def test_atomic_write_cleans_temp_on_retry_exhaustion(
         atomic_write_text(target, "never lands", root=tmp_path, max_retries=2, base_delay=0.0)
 
     assert not target.exists()
-    assert list(tmp_path.glob("*.tmp")) == []
+    assert list(tmp_path.glob("*.camp")) == []
 
 
 def test_ensure_within_root_rejects_lexical_traversal(tmp_path: Path) -> None:
@@ -131,28 +131,28 @@ def test_read_text_utf8_bom_and_utf16_rejection(tmp_path: Path) -> None:
 
 def test_update_fenced_block_preserves_user_edits_and_rejects_broken_markers() -> None:
     created = update_fenced_block(None, "managed line")
-    assert created == "<!-- goatmap:start -->\nmanaged line\n<!-- goatmap:end -->\n"
+    assert created == "<!-- goat:start -->\nmanaged line\n<!-- goat:end -->\n"
 
     existing_no_fence = "# User Title\n\nCustom rule\n"
     appended = update_fenced_block(existing_no_fence, "managed line")
     assert appended == (
         "# User Title\n\nCustom rule\n\n"
-        "<!-- goatmap:start -->\nmanaged line\n<!-- goatmap:end -->\n"
+        "<!-- goat:start -->\nmanaged line\n<!-- goat:end -->\n"
     )
 
     existing_with_fence = (
-        "# Header\n<!-- goatmap:start -->\nold content\n<!-- goatmap:end -->\n# Footer\n"
+        "# Header\n<!-- goat:start -->\nold content\n<!-- goat:end -->\n# Footer\n"
     )
     replaced = update_fenced_block(existing_with_fence, "new content")
     assert replaced == (
-        "# Header\n<!-- goatmap:start -->\nnew content\n<!-- goatmap:end -->\n# Footer\n"
+        "# Header\n<!-- goat:start -->\nnew content\n<!-- goat:end -->\n# Footer\n"
     )
 
     broken_cases = [
-        "<!-- goatmap:start -->\norphan start\n",
-        "orphan end\n<!-- goatmap:end -->\n",
-        "<!-- goatmap:end -->\nreversed\n<!-- goatmap:start -->\n",
-        "<!-- goatmap:start -->\n<!-- goatmap:start -->\n<!-- goatmap:end -->\n",
+        "<!-- goat:start -->\norphan start\n",
+        "orphan end\n<!-- goat:end -->\n",
+        "<!-- goat:end -->\nreversed\n<!-- goat:start -->\n",
+        "<!-- goat:start -->\n<!-- goat:start -->\n<!-- goat:end -->\n",
     ]
     for broken in broken_cases:
         with pytest.raises(SafetyError, match="fenced block"):

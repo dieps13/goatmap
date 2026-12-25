@@ -18,20 +18,20 @@ Dùng được trước hoặc sau tên lệnh:
 | Exit Code | Ý nghĩa | Ví dụ thường gặp |
 | :---: | :--- | :--- |
 | `0` | Pass | Mọi check đều pass, `gmap status` sạch, xem trước `--dry-run` thành công |
-| `1` | Vi phạm chặn | Link hỏng, chu trình DAG, `dag-refs-pdf-link`, thiếu section bắt buộc, vượt ngân sách dòng/byte, secret, file lạ trong `goat/tmp/`, sửa file bảo vệ, lệnh exit `1` |
+| `1` | Vi phạm chặn | Link hỏng, chu trình DAG, `dag-lit-archive-link`, thiếu section bắt buộc, vượt ngân sách dòng/byte, secret, file lạ trong `goat/camp/`, sửa file bảo vệ, lệnh exit `1` |
 | `2` | Lỗi tool, config, an toàn hoặc cú pháp | Thiếu hoặc sai `goat/config.toml`, giá trị profile/mode/reviewer sai, thiếu binary, timeout, từ chối symlink, cờ không hợp lệ |
 
 Trạng thái lỗi không bao giờ bị hạ từ `2` xuống `0`.
 
 ## `gmap init`
 
-Khởi tạo `README.md`, khối quản lý `AGENTS.md`, Context OS theo hồ sơ trong `goat/`, `RULES.md`/`PROCESS.md` ghép từ snippet, `goat/config.toml` và `.githooks/pre-commit`.
+Khởi tạo `README.md`, khối quản lý `AGENTS.md`, Context OS theo hồ sơ trong `goat/`, `LAWS.md`/`TRAIL.md` ghép từ snippet, `goat/config.toml` và `.githooks/pre-commit`.
 
 ```text
 gmap init [--profile {prod,lab}] [--mode {cruise,guided,strict}] [--reviewer {human,agent,both}] [--local] [--dry-run] [--force]
 ```
 
-- `--profile {prod,lab}`: Chọn `prod` (mặc định, giao phần mềm) hoặc `lab` (nghiên cứu/R&D với `docs/briefs/`, `refs/{surveys,papers,sources.bib,pdfs/}`, `works/{survey,lab,deliver}/`).
+- `--profile {prod,lab}`: Chọn `prod` (mặc định, giao phần mềm) hoặc `lab` (nghiên cứu/R&D với `map/briefs/`, `literature/{surveys,findings,sources.bib,archive/}`, `tracks/{survey,lab,deliver}/`).
 - `--mode {cruise,guided,strict}`: Chọn `cruise` (không cổng giữa chừng, giữ safety floor, duyệt commit tay), `guided` (mặc định, tự chủ 2 cổng) hoặc `strict` (mở rộng file được bảo vệ và bắt buộc bằng chứng xác minh).
 - `--reviewer {human,agent,both}`: Chọn `human`, `agent` hoặc `both` (mặc định `both` cho `guided`/`strict`, `agent` cho `cruise`).
 - `--local`: Chỉ tạo bên trong `goat/`, thêm `goat/` vào `.git/info/exclude`, giữ nguyên `README.md`, `AGENTS.md` và git hooks.
@@ -40,15 +40,15 @@ gmap init [--profile {prod,lab}] [--mode {cruise,guided,strict}] [--reviewer {hu
 
 ## `gmap status`
 
-Chụp trạng thái chỉ đọc hiển thị `profile`, `mode`, `reviewer` đang dùng, sức khỏe repo, trạng thái suy diễn `goat/works/`, thông tin git và symbol map tùy chọn. Không bao giờ xóa file trong `goat/tmp/`.
+Chụp trạng thái chỉ đọc hiển thị `profile`, `mode`, `reviewer` đang dùng, sức khỏe repo, trạng thái suy diễn `goat/tracks/`, thông tin git và symbol map tùy chọn. Không bao giờ xóa file trong `goat/camp/`.
 
 ```text
 gmap status [--all] [--map]
 ```
 
-- Mặc định: Chạy kiểm tra chỉ đọc (`config`, `core-docs`, `hooks`, `tmp-guard`, `works`), hiển thị `profile`/`mode`/`reviewer` đang bật, báo branch hiện tại, số file dirty, tối đa 3 commit gần nhất và liệt kê work item đang mở (khác `DONE`).
-- `--all`: Hiển thị cả các mục `DONE` trong `goat/works/`.
-- `--map`: Đính kèm symbol map tất định gọn nhẹ bọc trong content-hash nonce fence (`<<<GOATMAP_MAP:<nonce>>>>` ... `<<<END_GOATMAP_MAP:<nonce>>>>`, ngân sách mặc định `2048` byte UTF-8).
+- Mặc định: Chạy kiểm tra chỉ đọc (`config`, `core-docs`, `hooks`, `camp-guard`, `tracks`), hiển thị `profile`/`mode`/`reviewer` đang bật, báo branch hiện tại, số file dirty, tối đa 3 commit gần nhất và liệt kê work item đang mở (khác `DONE`).
+- `--all`: Hiển thị cả các mục `DONE` trong `goat/tracks/`.
+- `--map`: Đính kèm symbol map tất định gọn nhẹ bọc trong content-hash nonce fence (`<<<GOAT_MAP:<nonce>>>>` ... `<<<END_GOAT_MAP:<nonce>>>>`, ngân sách mặc định `2048` byte UTF-8).
 
 ## `gmap check`
 
@@ -58,8 +58,8 @@ Chạy 5 core check và các lệnh cấu hình dưới `[commands]` trong `goat
 gmap check [--fast] [--only <id>] [--allow-protected]
 ```
 
-- Mặc định (full): Chạy đủ 5 core check (`markdown-dag`, `tmp-guard`, `safety`, `protected-files`, `tools-checks`) cộng `[commands].fast` và `[commands].full`.
-- `--fast`: Chế độ nhanh dùng cho `.githooks/pre-commit`. Chạy `markdown-dag`, `tmp-guard`, `safety`, `protected-files` và `[commands].fast` (bỏ qua `tools-checks` và `[commands].full`).
+- Mặc định (full): Chạy đủ 5 core check (`markdown-dag`, `camp-guard`, `safety`, `protected-files`, `gear-checks`) cộng `[commands].fast` và `[commands].full`.
+- `--fast`: Chế độ nhanh dùng cho `.githooks/pre-commit`. Chạy `markdown-dag`, `camp-guard`, `safety`, `protected-files` và `[commands].fast` (bỏ qua `gear-checks` và `[commands].full`).
 - `--only <id>`: Chỉ chạy một core check ID hoặc một command ID trong `[commands]`.
 - `--allow-protected`: Cho phép thay đổi file khớp `[protected].files`.
 
@@ -67,15 +67,15 @@ gmap check [--fast] [--only <id>] [--allow-protected]
 
 | Biến | Tác dụng |
 | :--- | :--- |
-| `GOATMAP_ALLOW_PROTECTED=1` | Tương đương truyền `--allow-protected` vào `gmap check` (được `.githooks/pre-commit` hỗ trợ). Chỉ đặt khi con người đã phê duyệt. |
+| `GOAT_ALLOW_PROTECTED=1` | Tương đương truyền `--allow-protected` vào `gmap check` (được `.githooks/pre-commit` hỗ trợ). Chỉ đặt khi con người đã phê duyệt. |
 
 ## Định dạng đầu ra
 
 Đầu ra văn bản mặc định dùng thẻ ASCII (`[PASS]`, `[FAIL]`, `[ERR]`, `[SKIP]`):
 
 ```text
-[FAIL] markdown-dag goat/docs/briefs/methodology.md:12 | dag-refs-pdf-link (Relative link into goat/refs/pdfs/ forbidden) | fix: Cite the paper by backtick citekey matching goat/refs/sources.bib
-[PASS] tmp-guard (0 issues, 0.01s)
+[FAIL] markdown-dag goat/map/briefs/methodology.md:12 | dag-lit-archive-link (Relative link into literature/archive/ forbidden) | fix: Cite the paper by backtick citekey matching literature/sources.bib
+[PASS] camp-guard (0 issues, 0.01s)
 SUMMARY: FAIL (1 passed, 1 failed, 0 errors)
 ```
 
@@ -98,7 +98,7 @@ Với `--json`, `gmap init` và `gmap check` xuất một đối tượng JSON A
 }
 ```
 
-Với `--json`, `gmap status` xuất `schema_version: 2`, `stage: "status"`, `profile`, `mode`, `reviewer`, `health`, `works`, `repo` và trường tùy chọn `map` (khi có `--map`).
+Với `--json`, `gmap status` xuất `schema_version: 2`, `stage: "status"`, `profile`, `mode`, `reviewer`, `health`, `tracks`, `repo` và trường tùy chọn `map` (khi có `--map`).
 
 ## Xem thêm
 

@@ -1,8 +1,8 @@
 # Ngôn ngữ & Custom Checks
 
-Các cấu hình `goat/config.toml` (`version = 2`, GoatMap `0.3.1`) copy-paste cho ngôn ngữ giao phần mềm và repo nghiên cứu `lab`, kèm cách thêm check riêng của repository trong `goat/tools/checks/*.py`. GoatMap không kèm plugin ngôn ngữ và chạy trực tiếp mọi công cụ với `shell=False`.
+Các cấu hình `goat/config.toml` (`version = 2`, GoatMap `0.3.1`) copy-paste cho ngôn ngữ giao phần mềm và repo nghiên cứu `lab`, kèm cách thêm check riêng của repository trong `goat/gear/*.py`. GoatMap không kèm plugin ngôn ngữ và chạy trực tiếp mọi công cụ với `shell=False`.
 
-Xem kho playbook tùy chọn cho `goat/docs/stds/` và các check Python copy dùng ngay tại [Thư viện Standards & Checks](./catalog.md).
+Xem kho playbook tùy chọn cho `goat/map/stds/` và các check Python copy dùng ngay tại [Thư viện Standards & Checks](./catalog.md).
 
 ## Python
 
@@ -13,7 +13,7 @@ mode = "guided"
 reviewer = "both"
 
 [protected]
-files = ["goat/config.toml", "goat/RULES.md", ".githooks/*", "pyproject.toml"]
+files = ["goat/config.toml", "goat/LAWS.md", ".githooks/*", "pyproject.toml"]
 
 [commands]
 fast = [
@@ -34,9 +34,9 @@ mode = "guided"
 reviewer = "both"
 
 [protected]
-files = ["goat/config.toml", "goat/RULES.md", ".githooks/*"]
+files = ["goat/config.toml", "goat/LAWS.md", ".githooks/*"]
 
-[works]
+[tracks]
 plan_tracks = ["lab", "deliver"]
 log_tracks = ["survey"]
 lab_tracks = ["lab"]
@@ -50,7 +50,7 @@ full = [
 ]
 ```
 
-Lưu PDF toàn văn tại `goat/refs/pdfs/<citekey>.pdf` (gitignore), đăng ký metadata một lần trong `goat/refs/sources.bib`, và viết ghi chú nguyên tử đã chưng cất dưới `goat/refs/papers/<citekey>.md`.
+Lưu PDF toàn văn tại `literature/archive/<citekey>.pdf` (gitignore), đăng ký metadata một lần trong `literature/sources.bib`, và viết ghi chú nguyên tử đã chưng cất dưới `literature/findings/<citekey>.md`.
 
 ## TypeScript
 
@@ -61,7 +61,7 @@ mode = "guided"
 reviewer = "both"
 
 [protected]
-files = ["goat/config.toml", "goat/RULES.md", ".githooks/*", "package.json", "tsconfig.json"]
+files = ["goat/config.toml", "goat/LAWS.md", ".githooks/*", "package.json", "tsconfig.json"]
 
 [commands]
 fast = [
@@ -84,7 +84,7 @@ mode = "guided"
 reviewer = "both"
 
 [protected]
-files = ["goat/config.toml", "goat/RULES.md", ".githooks/*", "go.mod", "go.sum"]
+files = ["goat/config.toml", "goat/LAWS.md", ".githooks/*", "go.mod", "go.sum"]
 
 [commands]
 fast = [
@@ -105,7 +105,7 @@ mode = "guided"
 reviewer = "both"
 
 [protected]
-files = ["goat/config.toml", "goat/RULES.md", ".githooks/*", "Cargo.toml", "Cargo.lock"]
+files = ["goat/config.toml", "goat/LAWS.md", ".githooks/*", "Cargo.toml", "Cargo.lock"]
 
 [commands]
 fast = [
@@ -117,9 +117,9 @@ full = [
 ]
 ```
 
-## Check riêng của repository (`goat/tools/checks/*.py`)
+## Check riêng của repository (`goat/gear/*.py`)
 
-Biến các lỗi lặp lại khi review thành check tự động thay vì thêm văn bản dài vào `goat/RULES.md`. Đặt script Python độc lập trong `goat/tools/checks/*.py`; core check `tools-checks` sẽ tự tìm và chạy theo thứ tự tên file khi chạy `gmap check` đầy đủ (hoặc chạy riêng với `gmap check --only tools-checks`).
+Biến các lỗi lặp lại khi review thành check tự động thay vì thêm văn bản dài vào `LAWS.md`. Đặt script Python độc lập trong `goat/gear/*.py`; core check `gear-checks` sẽ tự tìm và chạy theo thứ tự tên file khi chạy `gmap check` đầy đủ (hoặc chạy riêng với `gmap check --only gear-checks`).
 
 Hợp đồng exit code cho mọi script:
 
@@ -128,7 +128,7 @@ Hợp đồng exit code cho mọi script:
 - Exit `2`, mã khác hoặc timeout (mặc định `30s`): lỗi công cụ
 - Không dùng `shell=True`, luôn chỉ định UTF-8 và chỉ thao tác trong thư mục gốc repo
 
-Ví dụ `goat/tools/checks/01_no_todo_without_issue.py`:
+Ví dụ `goat/gear/01_no_todo_without_issue.py`:
 
 ```python
 import sys
@@ -155,7 +155,7 @@ if __name__ == "__main__":
 Chạy kiểm tra ngay bằng:
 
 ```powershell
-gmap check --only tools-checks
+gmap check --only gear-checks
 ```
 
 ## Chạy riêng một lệnh

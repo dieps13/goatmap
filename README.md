@@ -2,7 +2,9 @@
 
 Markdown-first context governance and deterministic checks CLI (`0.3.1`).
 
-GoatMap keeps agent instructions, specs or lab briefs, ADRs, RFCs, work tracking, and deterministic verification inside one self-contained `goat/` directory managed by a 3-command CLI (`init`, `status`, `check`).
+Mountain goats cross steep, chaotic cliffs without slipping -- and leave a clear trail others can follow. **GoatMap** does the same for AI coding and research agents: turning messy context into one self-contained `goat/` directory (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `map/`, `tracks/`, `gear/`, `camp/`) managed by a 3-command CLI (`init`, `status`, `check`).
+
+In `lab` mode, external research sources live at the repo root in `literature/` (`sources.bib`, gitignored `archive/`, distilled `findings/`, and `surveys/`), keeping original whitepapers separate from reusable takeaways.
 
 It combines two orthogonal axes: domain profile (`prod` or `lab`) and control policy (`mode`: `cruise`, `guided`, `strict`; `reviewer`: `human`, `agent`, `both`).
 
@@ -13,7 +15,7 @@ It combines two orthogonal axes: domain profile (`prod` or `lab`) and control po
 | `src/goatmap/` | Python `>= 3.11` stdlib-only package (`core`, `assets`, `gates`, `cli`) |
 | `catalog/` | Opt-in standards playbooks (`stds/`) and reusable Python check scripts (`checks/`) |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
-| `goat/` | Repository governance Markdown DAG, `config.toml`, `works/`, and `tools/checks/` |
+| `goat/` | `config.toml`, `LAWS.md`, `TRAIL.md`, `LEGEND.md`, `map/`, `tracks/`, `gear/`, and `camp/` |
 | `website/` | VitePress documentation site |
 
 ## Setup
@@ -54,4 +56,4 @@ Verification suite:
 
 ## For AI Agents
 
-Start with [AGENTS.md](AGENTS.md). It routes to mandatory rules, process workflow, terminology, and on-demand specifications.
+Start with [AGENTS.md](AGENTS.md). It routes to mandatory laws, trail workflow, legend terminology, and on-demand maps.
