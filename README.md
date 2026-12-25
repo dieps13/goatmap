@@ -14,6 +14,7 @@ It combines two orthogonal axes: domain profile (`prod` or `lab`) and control po
 | :--- | :--- |
 | `src/goatmap/` | Python `>= 3.11` stdlib-only package (`core`, `assets`, `gates`, `cli`) |
 | `catalog/` | Opt-in craft playbooks (`craft/`) and reusable Python check scripts (`checks/`) |
+| `skills/` | Single-source agent skill (`skills/goat-map/SKILL.md`) plus thin plugin manifests |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
 | `goat/` | `config.toml`, `LAWS.md`, `TRAIL.md`, `LEGEND.md`, `craft/`, `map/`, `tracks/`, `gear/`, and `camp/` |
 | `website/` | VitePress documentation site |
@@ -53,6 +54,20 @@ Verification suite:
 .venv\Scripts\pytest.exe -q
 .venv\Scripts\gmap.exe check
 ```
+
+## Use as Agent Skill / Plugin
+
+Install the single-source `skills/goat-map/` skill so AI agents can bootstrap `goat/`, pick starter items from `catalog/craft/` and `catalog/checks/`, and run `gmap status` / `gmap check`:
+
+| Client | Manifest / Skill Path |
+| :--- | :--- |
+| Claude Code | `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` |
+| Codex | `.codex-plugin/plugin.json` |
+| Cursor | `.cursor-plugin/plugin.json` |
+| OpenCode | `opencode.json` (`"skills": ["./skills"]`) |
+| Gemini CLI / Antigravity | `gemini-extension.json` (plus `skills/goat-map/SKILL.md`) |
+
+All manifests share `./skills/` with zero duplicated prompt files. Install the `gmap` CLI separately with Python `>= 3.11` (`pip install git+https://github.com/dieps13/goat-map.git`).
 
 ## For AI Agents
 

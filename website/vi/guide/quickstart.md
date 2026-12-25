@@ -113,6 +113,20 @@ gmap check
 
 Thêm `--json` để xuất một đối tượng JSON ASCII duy nhất trong CI hoặc agent harness. Exit code luôn nghiêm ngặt: `0` pass, `1` vi phạm chặn, `2` lỗi.
 
+## 6. Dùng như Agent Skill / Plugin
+
+Đăng ký repository này một lần để AI client tự nhận `skills/goat-map/SKILL.md` và copy thẳng playbook cùng check khởi đầu từ `catalog/`:
+
+| Client | Config / Manifest trong repo |
+| :--- | :--- |
+| Claude Code | `.claude-plugin/plugin.json` và `.claude-plugin/marketplace.json` |
+| Codex | `.codex-plugin/plugin.json` |
+| Cursor | `.cursor-plugin/plugin.json` |
+| OpenCode | `opencode.json` (`"skills": ["./skills"]`) |
+| Gemini CLI / Antigravity | `gemini-extension.json` (kèm `skills/goat-map/SKILL.md`) |
+
+Nếu môi trường chưa hỗ trợ cài plugin trực tiếp, copy thư mục `skills/goat-map/` vào thư mục skill của client (như `.agents/skills/` hoặc `.opencode/skills/`).
+
 ## Bước tiếp theo
 
 - Tìm hiểu mô hình 2 trục, sơ đồ DAG và kết quả `lab` tại [Khái niệm cốt lõi](./concepts.md).

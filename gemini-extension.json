@@ -1,0 +1,5 @@
+{
+  "name": "goat-map",
+  "version": "0.3.1",
+  "description": "Bootstrap and operate GoatMap (gmap) Markdown-first context governance and deterministic checks for prod and lab repos."
+}

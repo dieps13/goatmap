@@ -113,6 +113,20 @@ gmap check
 
 Add `--json` for single-object ASCII JSON output in CI or agent harnesses. Exit codes are strict: `0` pass, `1` blocking violation, `2` error.
 
+## 6. Use as an Agent Skill / Plugin
+
+Register this repository once so your AI client discovers `skills/goat-map/SKILL.md` and can copy starter playbooks and checks directly from `catalog/`:
+
+| Client | Config / Manifest in This Repo |
+| :--- | :--- |
+| Claude Code | `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` |
+| Codex | `.codex-plugin/plugin.json` |
+| Cursor | `.cursor-plugin/plugin.json` |
+| OpenCode | `opencode.json` (`"skills": ["./skills"]`) |
+| Gemini CLI / Antigravity | `gemini-extension.json` (plus `skills/goat-map/SKILL.md`) |
+
+Copy `skills/goat-map/` into your client's skills folder (such as `.agents/skills/` or `.opencode/skills/`) if your setup does not install plugins directly.
+
 ## Next Steps
 
 - Learn the 2-axis model, DAG maps, and `lab` outcomes in [Core Concepts](./concepts.md).

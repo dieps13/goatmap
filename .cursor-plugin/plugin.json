@@ -1,0 +1,12 @@
+{
+  "name": "goat-map",
+  "displayName": "GoatMap",
+  "description": "Bootstrap and operate GoatMap (gmap) Markdown-first context governance and deterministic checks for prod and lab repos.",
+  "version": "0.3.1",
+  "author": {
+    "name": "dieps13",
+    "url": "https://github.com/dieps13"
+  },
+  "repository": "https://github.com/dieps13/goat-map",
+  "skills": "./skills/"
+}
