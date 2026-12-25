@@ -99,9 +99,14 @@ def test_ensure_within_root_refuses_symlinks_and_junctions(
     real_lstat = os.lstat
 
     def fake_lstat(path: str | os.PathLike[str]) -> object:
+        base = real_lstat(path)
         if Path(path).name == "junction_dir":
-            return SimpleNamespace(st_reparse_tag=0xA0000003)
-        return real_lstat(path)
+            return SimpleNamespace(
+                st_mode=base.st_mode,
+                st_nlink=base.st_nlink,
+                st_reparse_tag=0xA0000003,
+            )
+        return base
 
     monkeypatch.setattr(os, "lstat", fake_lstat)
     with pytest.raises(SafetyError, match="Symlink or junction refused"):
@@ -222,12 +227,14 @@ def test_atomic_write_refuses_hardlinks(
 ) -> None:
     target = tmp_path / "shared.txt"
     target.write_text("original", encoding="utf-8")
+    resolved_target = target.resolve()
     real_lstat = os.lstat
 
     def fake_lstat(path: str | os.PathLike[str]) -> object:
-        if Path(path) == target:
-            return SimpleNamespace(st_nlink=2, st_reparse_tag=0)
-        return real_lstat(path)
+        base = real_lstat(path)
+        if Path(path) in (target, resolved_target):
+            return SimpleNamespace(st_mode=base.st_mode, st_nlink=2, st_reparse_tag=0)
+        return base
 
     monkeypatch.setattr(os, "lstat", fake_lstat)
     with pytest.raises(SafetyError, match="Hardlink refused"):
@@ -240,12 +247,14 @@ def test_read_and_sha256_refuse_hardlinks_when_requested(
 ) -> None:
     target = tmp_path / "shared.txt"
     target.write_text("original", encoding="utf-8")
+    resolved_target = target.resolve()
     real_lstat = os.lstat
 
     def fake_lstat(path: str | os.PathLike[str]) -> object:
-        if Path(path) == target.resolve():
-            return SimpleNamespace(st_nlink=2, st_reparse_tag=0)
-        return real_lstat(path)
+        base = real_lstat(path)
+        if Path(path) in (target, resolved_target):
+            return SimpleNamespace(st_mode=base.st_mode, st_nlink=2, st_reparse_tag=0)
+        return base
 
     monkeypatch.setattr(os, "lstat", fake_lstat)
     assert read_text_utf8(target, root=tmp_path) == "original"
@@ -280,19 +289,23 @@ def test_ensure_within_root_refuses_wsl_symlink_and_allows_cloud_placeholder(
     wsl_link.mkdir()
     cloud_file = tmp_path / "cloud.txt"
     cloud_file.write_text("ok", encoding="utf-8")
+    resolved_wsl = wsl_link.resolve()
+    resolved_cloud = cloud_file.resolve()
     real_lstat = os.lstat
 
     def fake_lstat(path: str | os.PathLike[str]) -> object:
-        if Path(path) == wsl_link:
-            return SimpleNamespace(st_nlink=1, st_reparse_tag=0xA000001D)
-        if Path(path) == cloud_file:
-            return SimpleNamespace(st_nlink=1, st_reparse_tag=0x9000001A)
-        return real_lstat(path)
+        base = real_lstat(path)
+        p = Path(path)
+        if p in (wsl_link, resolved_wsl):
+            return SimpleNamespace(st_mode=base.st_mode, st_nlink=1, st_reparse_tag=0xA000001D)
+        if p in (cloud_file, resolved_cloud):
+            return SimpleNamespace(st_mode=base.st_mode, st_nlink=1, st_reparse_tag=0x9000001A)
+        return base
 
     monkeypatch.setattr(os, "lstat", fake_lstat)
     with pytest.raises(SafetyError, match="Symlink or junction refused"):
         ensure_within_root(tmp_path, wsl_link)
-    assert ensure_within_root(tmp_path, cloud_file) == cloud_file.resolve()
+    assert ensure_within_root(tmp_path, cloud_file) == resolved_cloud
 
 
 def test_refuse_reparse_chain_stops_at_boundary_and_rejects_links(

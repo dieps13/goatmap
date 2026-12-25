@@ -400,10 +400,13 @@ def test_refuses_symlink_junction_and_hardlink(
 
     monkeypatch.undo()
 
+    resolved_target = target.resolve()
+
     def fake_junction_lstat(path: str | os.PathLike[str]) -> object:
+        base = real_lstat(path)
         if Path(path).name == "src":
-            return SimpleNamespace(st_nlink=1, st_reparse_tag=0xA0000003)
-        return real_lstat(path)
+            return SimpleNamespace(st_mode=base.st_mode, st_nlink=1, st_reparse_tag=0xA0000003)
+        return base
 
     monkeypatch.setattr(os, "lstat", fake_junction_lstat)
     with pytest.raises(SafetyError, match="Symlink or junction refused"):
@@ -412,9 +415,10 @@ def test_refuses_symlink_junction_and_hardlink(
     monkeypatch.undo()
 
     def fake_hardlink_lstat(path: str | os.PathLike[str]) -> object:
-        if Path(path) == target.resolve():
-            return SimpleNamespace(st_nlink=2, st_reparse_tag=0)
-        return real_lstat(path)
+        base = real_lstat(path)
+        if Path(path) in (target, resolved_target):
+            return SimpleNamespace(st_mode=base.st_mode, st_nlink=2, st_reparse_tag=0)
+        return base
 
     monkeypatch.setattr(os, "lstat", fake_hardlink_lstat)
     with pytest.raises(SafetyError, match="Hardlink refused"):
