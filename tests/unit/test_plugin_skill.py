@@ -1,4 +1,4 @@
-"""Unit tests for the single-source goat-map skill pack and plugin manifests."""
+"""Unit tests for the single-source goatmap skill pack and plugin manifests."""
 
 import json
 import re
@@ -8,7 +8,7 @@ from typing import cast
 from goatmap.core import __version__
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILL_DIR = REPO_ROOT / "skills" / "goat-map"
+SKILL_DIR = REPO_ROOT / "skills" / "goatmap"
 SKILL_MD = SKILL_DIR / "SKILL.md"
 REFS_DIR = SKILL_DIR / "references"
 CATALOG_CRAFT = REPO_ROOT / "catalog" / "craft"
@@ -72,7 +72,7 @@ def test_skill_frontmatter_size_links_and_safety() -> None:
     fm = _parse_frontmatter(text)
     assert set(fm).issubset(_ALLOWED_FRONTMATTER_KEYS)
     assert (REPO_ROOT / "LICENSE").is_file(), "Missing root LICENSE file"
-    assert fm["name"] == "goat-map"
+    assert fm["name"] == "goatmap"
     assert fm.get("license") == "MIT"
     desc = fm["description"]
     assert isinstance(desc, str) and 1 <= len(desc) <= 1024
@@ -113,7 +113,7 @@ def test_plugin_manifests_valid_and_synced() -> None:
         assert isinstance(raw_payload, dict), f"{rel} must contain a JSON object"
         payload = cast(dict[str, object], raw_payload)
         if rel != "opencode.json":
-            assert payload.get("name") == "goat-map"
+            assert payload.get("name") == "goatmap"
         if "version" in payload:
             assert payload["version"] == __version__, f"Version drift in {rel}"
         if rel in (

@@ -5,7 +5,7 @@
 
 ## Contract
 
-GoatMap `0.4.0` configures two orthogonal axes in `goat/config.toml` (`version = 2`):
+Goatmap `0.4.0` configures two orthogonal axes in `goat/config.toml` (`version = 2`):
 
 ```toml
 version = 2

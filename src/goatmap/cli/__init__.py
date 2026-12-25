@@ -1,4 +1,4 @@
-"""CLI entry point for GoatMap v2 (3 commands: init, status, check)."""
+"""CLI entry point for Goatmap v2 (3 commands: init, status, check)."""
 
 import argparse
 import sys
@@ -212,7 +212,7 @@ def _has_global_flag(argv_list: list[str], target_flag: str) -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the GoatMap CLI and return a strict 0/1/2 exit code."""
+    """Run the Goatmap CLI and return a strict 0/1/2 exit code."""
     configure_stdio()
     argv_list = list(sys.argv[1:] if argv is None else argv)
     wants_json = _has_global_flag(argv_list, "--json")

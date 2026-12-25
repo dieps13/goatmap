@@ -1,4 +1,4 @@
-"""Packaged starter templates and directory layout for GoatMap initialization."""
+"""Packaged starter templates and directory layout for Goatmap initialization."""
 
 import json
 from dataclasses import dataclass

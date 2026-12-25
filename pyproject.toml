@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "goat-map"
+name = "goatmap"
 version = "0.4.1"
 description = "Deterministic agent-first harness CLI connecting coding-agent speed to clean software architecture."
 readme = "README.md"
@@ -34,9 +34,9 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/dieps13/goat-map"
-Repository = "https://github.com/dieps13/goat-map"
-Issues = "https://github.com/dieps13/goat-map/issues"
+Homepage = "https://github.com/dieps13/goatmap"
+Repository = "https://github.com/dieps13/goatmap"
+Issues = "https://github.com/dieps13/goatmap/issues"
 
 [project.scripts]
 baa = "goatmap.cli:main"

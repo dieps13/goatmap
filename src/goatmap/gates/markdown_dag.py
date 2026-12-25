@@ -350,7 +350,7 @@ def _walk_goat_markdown(safe_root: Path) -> list[str]:
 
 
 def _categorize_path(rel: str, profile: ProfileName = "prod") -> str:
-    """Classify a repo-relative POSIX path into the active GoatMap Markdown DAG."""
+    """Classify a repo-relative POSIX path into the active Goatmap Markdown DAG."""
     norm = rel.replace("\\", "/")
     lower = norm.lower()
     if lower == "readme.md":

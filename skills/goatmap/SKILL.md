@@ -1,16 +1,16 @@
 ---
-name: goat-map
-description: Bootstrap and operate GoatMap (baa) context governance in prod or lab repositories. Use when asked to set up GoatMap, run baa init/status/check, select catalog/craft playbooks or catalog/checks scripts, or inspect goat/tracks state.
+name: goatmap
+description: Bootstrap and operate Goatmap (baa) context governance in prod or lab repositories. Use when asked to set up Goatmap, run baa init/status/check, select catalog/craft playbooks or catalog/checks scripts, or inspect goat/tracks state.
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11 for baa CLI.
 license: MIT
 metadata:
   version: "0.4.1"
-  repository: "https://github.com/dieps13/goat-map"
+  repository: "https://github.com/dieps13/goatmap"
 ---
 
-# GoatMap
+# Goatmap
 
-GoatMap turns messy repository context into one self-contained `goat/` directory (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `craft/`, `map/`, `tracks/`, `gear/`, `camp/`) enforced by the 3-command `baa` CLI (`init`, `status`, `check`).
+Goatmap turns messy repository context into one self-contained `goat/` directory (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `craft/`, `map/`, `tracks/`, `gear/`, `camp/`) enforced by the 3-command `baa` CLI (`init`, `status`, `check`).
 
 ## Progressive Disclosure
 
@@ -23,7 +23,7 @@ Read only the reference needed for the current step:
 
 When the user's request spans setup, adding catalog files, or running checks without a clear action, pause and offer 3 short choices before editing files:
 
-1. Bootstrap GoatMap in this repo (`baa init` plus starter craft/checks).
+1. Bootstrap Goatmap in this repo (`baa init` plus starter craft/checks).
 2. Add selected `catalog/craft/` playbooks or `catalog/checks/` scripts to an existing `goat/` setup.
 3. Inspect health and run checks (`baa status` and `baa check`).
 
@@ -38,7 +38,7 @@ When the user's request spans setup, adding catalog files, or running checks wit
 4. Read `references/catalog-menu.md`, recommend a minimal starter subset matching the repository, and copy approved items from this plugin's `catalog/craft/` into `goat/craft/` and from `catalog/checks/` into `goat/gear/`.
 5. Run `baa status` and `baa check` fresh and report exact exit codes (`0`, `1`, or `2`).
 
-## Daily Operating Workflow (Existing GoatMap Repo)
+## Daily Operating Workflow (Existing Goatmap Repo)
 
 1. Read `AGENTS.md`, `goat/LAWS.md`, `goat/TRAIL.md`, and `goat/LEGEND.md` at session start. Open only task-relevant files under `goat/craft/` and `goat/map/` on demand.
 2. Run `baa status` to inspect derived `goat/tracks/` state instead of relying on memory.

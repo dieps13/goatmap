@@ -1,5 +1,5 @@
 <!-- goat:start -->
-# GoatMap Agent Instructions
+# Goatmap Agent Instructions
 
 ## Reading Order
 

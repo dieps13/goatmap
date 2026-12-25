@@ -1,4 +1,4 @@
-"""End-to-end tests for GoatMap v2 CLI (init, status, check)."""
+"""End-to-end tests for Goatmap v2 CLI (init, status, check)."""
 
 import hashlib
 import json

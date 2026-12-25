@@ -1,4 +1,4 @@
-"""GoatMap v2 deterministic checks: 5 core checks plus configured repo commands."""
+"""Goatmap v2 deterministic checks: 5 core checks plus configured repo commands."""
 
 from pathlib import Path
 
@@ -42,7 +42,7 @@ def run_checks(
     only: str | None = None,
     allow_protected: bool = False,
 ) -> list[GateResult]:
-    """Run GoatMap v2 core checks and configured commands, or a single check/command by ID."""
+    """Run Goatmap v2 core checks and configured commands, or a single check/command by ID."""
     all_commands = (*config.commands.fast, *config.commands.full)
     if only is not None:
         if only in CORE_CHECK_IDS:

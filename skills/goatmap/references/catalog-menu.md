@@ -1,4 +1,4 @@
-# GoatMap Catalog Menu
+# Goatmap Catalog Menu
 
 Copy only what the repository needs from this plugin's `catalog/` directory into the target repo:
 

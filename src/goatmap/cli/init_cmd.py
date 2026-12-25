@@ -162,7 +162,7 @@ def run_init(
     mode: ControlMode = "guided",
     reviewer: ReviewerKind | None = None,
 ) -> tuple[ExitCode, list[GateResult]]:
-    """Scaffold GoatMap v2 Markdown structure, goat/config.toml, and optional pre-commit hook."""
+    """Scaffold Goatmap v2 Markdown structure, goat/config.toml, and optional pre-commit hook."""
     safe_root = ensure_within_root(repo_root, repo_root)
     if not safe_root.exists() or not safe_root.is_dir():
         raise ConfigError(

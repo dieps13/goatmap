@@ -1,13 +1,13 @@
 {
-  "name": "goat-map",
+  "name": "goatmap",
   "version": "0.4.1",
-  "description": "Bootstrap and operate GoatMap (baa) Markdown-first context governance and deterministic checks for prod and lab repos.",
+  "description": "Bootstrap and operate Goatmap (baa) Markdown-first context governance and deterministic checks for prod and lab repos.",
   "author": {
     "name": "dieps13",
     "url": "https://github.com/dieps13"
   },
-  "homepage": "https://github.com/dieps13/goat-map",
-  "repository": "https://github.com/dieps13/goat-map",
+  "homepage": "https://github.com/dieps13/goatmap",
+  "repository": "https://github.com/dieps13/goatmap",
   "license": "MIT",
   "keywords": [
     "context-governance",
@@ -18,7 +18,7 @@
   ],
   "skills": "./skills/",
   "interface": {
-    "displayName": "GoatMap",
+    "displayName": "Goatmap",
     "shortDescription": "Markdown-first context governance CLI and skill",
     "longDescription": "Bootstrap goat/ governance, choose opt-in craft playbooks and stdlib checks, and enforce context hygiene with baa.",
     "developerName": "dieps13",
@@ -27,9 +27,9 @@
       "Instructions",
       "Skills"
     ],
-    "websiteURL": "https://github.com/dieps13/goat-map",
+    "websiteURL": "https://github.com/dieps13/goatmap",
     "defaultPrompt": [
-      "Bootstrap GoatMap in this repository.",
+      "Bootstrap Goatmap in this repository.",
       "Inspect goat/tracks status and run baa check.",
       "Recommend starter playbooks from catalog/craft for this repo."
     ]

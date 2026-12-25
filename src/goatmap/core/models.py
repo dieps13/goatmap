@@ -1,4 +1,4 @@
-"""Domain models, constants, exit codes, and typed exceptions for GoatMap."""
+"""Domain models, constants, exit codes, and typed exceptions for Goatmap."""
 
 import time
 from dataclasses import dataclass
@@ -21,7 +21,7 @@ FENCE_END = "<!-- goat:end -->"
 
 
 class ExitCode(IntEnum):
-    """Strict CLI exit codes defined by the GoatMap CLI contract."""
+    """Strict CLI exit codes defined by the Goatmap CLI contract."""
 
     PASS = 0
     FAIL = 1

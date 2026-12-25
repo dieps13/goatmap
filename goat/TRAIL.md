@@ -4,7 +4,7 @@ Laws: [LAWS.md](LAWS.md). Terms: [LEGEND.md](LEGEND.md).
 
 ## 1. 2-Gate Batch Autonomy
 
-GoatMap uses two human decision gates per batch instead of pausing after every tiny edit:
+Goatmap uses two human decision gates per batch instead of pausing after every tiny edit:
 
 1. **Gate 1 (Batch Alignment):** Present the batch scope, affected specs/ADRs, work items, disjoint worker ownership (if parallel), and verification commands. Start editing once the human approves the batch.
 2. **Autonomous Execution:** Execute approved waves end-to-end (implement, test, run checks, fix regressions, run internal review) all the way to green verification without stopping for routine progress checks. Stop early only when blocked, hitting the 3-Fix Breaker, needing a protected-file change, or facing a new architectural decision ([decisions.md](craft/decisions.md)).

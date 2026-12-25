@@ -5,7 +5,7 @@
 
 ## Commands
 
-GoatMap exposes exactly 3 top-level subcommands:
+Goatmap exposes exactly 3 top-level subcommands:
 
 | Command | Flags | Purpose |
 | :--- | :--- | :--- |

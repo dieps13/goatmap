@@ -1,13 +1,13 @@
 {
-  "name": "goat-map",
-  "displayName": "GoatMap",
-  "description": "Bootstrap and operate GoatMap (baa) Markdown-first context governance and deterministic checks for prod and lab repos.",
+  "name": "goatmap",
+  "displayName": "Goatmap",
+  "description": "Bootstrap and operate Goatmap (baa) Markdown-first context governance and deterministic checks for prod and lab repos.",
   "version": "0.4.1",
   "author": {
     "name": "dieps13",
     "url": "https://github.com/dieps13"
   },
-  "repository": "https://github.com/dieps13/goat-map",
+  "repository": "https://github.com/dieps13/goatmap",
   "license": "MIT",
   "skills": "./skills/"
 }

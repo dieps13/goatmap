@@ -1,11 +1,11 @@
-# GoatMap CLI Reference (`baa 0.4.1`)
+# Goatmap CLI Reference (`baa 0.4.1`)
 
 ## Install
 
 Install from GitHub or a local clone (Python `>= 3.11`, zero runtime dependencies):
 
 ```sh
-pip install git+https://github.com/dieps13/goat-map.git
+pip install git+https://github.com/dieps13/goatmap.git
 pip install -e .
 ```
 

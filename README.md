@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dieps13/goat-map/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dieps13/goat-map/ci.yml?branch=main&amp;style=flat-square&amp;color=2f855a&amp;label=ci" alt="CI status" /></a>
+  <a href="https://github.com/dieps13/goatmap/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dieps13/goatmap/ci.yml?branch=main&amp;style=flat-square&amp;color=2f855a&amp;label=ci" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-1f2937?style=flat-square" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/dependencies-0%20stdlib%20only-2f855a?style=flat-square" alt="Zero runtime dependencies" />
   <img src="https://img.shields.io/badge/works%20with-5%2B%20agents-1f2937?style=flat-square" alt="Works with 5+ agents" />
@@ -78,7 +78,7 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
 Install `baa` with Python `>= 3.11` (zero runtime dependencies):
 
 ```sh
-pip install git+https://github.com/dieps13/goat-map.git
+pip install git+https://github.com/dieps13/goatmap.git
 ```
 
 Pick your trail and scaffold `goat/`:
@@ -205,25 +205,25 @@ Copy playbooks from `catalog/craft/<name>.md` into `goat/craft/`, and copy autom
 
 ## Bring the Goat into Your Agent
 
-One source of truth in [skills/goat-map/SKILL.md](skills/goat-map/SKILL.md), shared across thin manifests for every supported client with zero duplicated prompt files. Install the `baa` CLI separately with Python `>= 3.11`.
+One source of truth in [skills/goatmap/SKILL.md](skills/goatmap/SKILL.md), shared across thin manifests for every supported client with zero duplicated prompt files. Install the `baa` CLI separately with Python `>= 3.11`.
 
 **Claude Code** (two prompts):
 
 ```text
-/plugin marketplace add dieps13/goat-map
-/plugin install goat-map@goat-map
+/plugin marketplace add dieps13/goatmap
+/plugin install goatmap@goatmap
 ```
 
 **Gemini CLI:**
 
 ```sh
-gemini extensions install https://github.com/dieps13/goat-map
+gemini extensions install https://github.com/dieps13/goatmap
 ```
 
 **Antigravity CLI:**
 
 ```sh
-agy plugin install https://github.com/dieps13/goat-map
+agy plugin install https://github.com/dieps13/goatmap
 ```
 
 | Client | Manifest / Config |
@@ -232,8 +232,8 @@ agy plugin install https://github.com/dieps13/goat-map
 | Codex | `.codex-plugin/plugin.json` |
 | Cursor | `.cursor-plugin/plugin.json` |
 | OpenCode | `opencode.json` (`"skills": ["./skills"]`) |
-| Gemini CLI / Antigravity | `gemini-extension.json` (plus `skills/goat-map/SKILL.md`) |
-| Any other skill-capable agent | Load `skills/goat-map/SKILL.md` directly |
+| Gemini CLI / Antigravity | `gemini-extension.json` (plus `skills/goatmap/SKILL.md`) |
+| Any other skill-capable agent | Load `skills/goatmap/SKILL.md` directly |
 
 ## CLI Reference
 
@@ -256,7 +256,7 @@ agy plugin install https://github.com/dieps13/goat-map
 | :--- | :--- |
 | `src/goatmap/` | Python `>= 3.11` stdlib-only package (`core`, `assets`, `gates`, `cli`) |
 | `catalog/` | Opt-in craft playbooks (`craft/`) and reusable check scripts (`checks/`) |
-| `skills/` | Single-source agent skill (`skills/goat-map/SKILL.md`) and references |
+| `skills/` | Single-source agent skill (`skills/goatmap/SKILL.md`) and references |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
 | `goat/` | Self-hosted Goatmap governance for this repository |
 | `assets/` | Mascot and minimalist logo assets |
