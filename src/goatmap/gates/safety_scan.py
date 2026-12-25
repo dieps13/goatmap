@@ -16,6 +16,7 @@ from goatmap.core import (
     GitError,
     GoatMapConfig,
     SafetyError,
+    elapsed_ms,
     ensure_within_root,
     list_repo_files,
 )
@@ -67,10 +68,6 @@ def _is_sensitive_filename(name: str) -> bool:
         or lower.endswith(".pem")
         or lower.endswith(".key")
     )
-
-
-def _elapsed_ms(started: float) -> int:
-    return int((time.perf_counter() - started) * 1000)
 
 
 def _is_skipped_path(rel: str) -> bool:
@@ -211,7 +208,7 @@ def run_safety_scan(repo_root: Path, config: GoatMapConfig) -> GateResult:
         return GateResult(
             _CHECK_ID,
             "error",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -224,4 +221,4 @@ def run_safety_scan(repo_root: Path, config: GoatMapConfig) -> GateResult:
         )
 
     status = "fail" if findings else "pass"
-    return GateResult(_CHECK_ID, status, _elapsed_ms(started), tuple(findings))
+    return GateResult(_CHECK_ID, status, elapsed_ms(started), tuple(findings))

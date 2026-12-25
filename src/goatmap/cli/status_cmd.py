@@ -15,6 +15,7 @@ from goatmap.core import (
     SafetyError,
     TrackItemReport,
     build_codebase_map,
+    elapsed_ms,
     ensure_within_root,
     get_current_branch,
     get_dirty_count,
@@ -27,10 +28,6 @@ from goatmap.core import (
 from goatmap.gates import run_camp_guard
 
 _CORE_DOCS = ("goat/LAWS.md", "goat/TRAIL.md", "goat/LEGEND.md")
-
-
-def _elapsed_ms(started_at: float) -> int:
-    return max(0, int((time.perf_counter() - started_at) * 1000))
 
 
 def _check_core_docs(safe_root: Path) -> GateResult:
@@ -52,12 +49,12 @@ def _check_core_docs(safe_root: Path) -> GateResult:
             )
             for rel in missing_docs
         )
-        return GateResult("core-docs", "fail", _elapsed_ms(started), findings)
+        return GateResult("core-docs", "fail", elapsed_ms(started), findings)
     if not has_agents:
         return GateResult(
             "core-docs",
             "skip",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path="AGENTS.md",
@@ -68,7 +65,7 @@ def _check_core_docs(safe_root: Path) -> GateResult:
                 ),
             ),
         )
-    return GateResult("core-docs", "pass", _elapsed_ms(started))
+    return GateResult("core-docs", "pass", elapsed_ms(started))
 
 
 def _check_hooks(safe_root: Path, *, has_git: bool) -> GateResult:
@@ -77,7 +74,7 @@ def _check_hooks(safe_root: Path, *, has_git: bool) -> GateResult:
         return GateResult(
             "hooks",
             "skip",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -96,11 +93,11 @@ def _check_hooks(safe_root: Path, *, has_git: bool) -> GateResult:
     )
     pre_commit = ensure_within_root(safe_root, Path(".githooks/pre-commit"))
     if normalized == ".githooks" and pre_commit.is_file():
-        return GateResult("hooks", "pass", _elapsed_ms(started))
+        return GateResult("hooks", "pass", elapsed_ms(started))
     return GateResult(
         "hooks",
         "skip",
-        _elapsed_ms(started),
+        elapsed_ms(started),
         (
             Finding(
                 path=".githooks/pre-commit",
@@ -155,13 +152,13 @@ def run_status(
         repo_info["profile"] = config.profile
         repo_info["mode"] = config.mode
         repo_info["reviewer"] = config.reviewer
-        results.append(GateResult("config", "pass", _elapsed_ms(cfg_started)))
+        results.append(GateResult("config", "pass", elapsed_ms(cfg_started)))
     except ConfigNotFoundError as exc:
         results.append(
             GateResult(
                 "config",
                 "fail",
-                _elapsed_ms(cfg_started),
+                elapsed_ms(cfg_started),
                 (
                     Finding(
                         path="goat/config.toml",
@@ -178,7 +175,7 @@ def run_status(
             GateResult(
                 "config",
                 "error",
-                _elapsed_ms(cfg_started),
+                elapsed_ms(cfg_started),
                 (
                     Finding(
                         path="goat/config.toml",
@@ -225,20 +222,20 @@ def run_status(
         )
         if error_items:
             results.append(
-                GateResult("tracks", "error", _elapsed_ms(tracks_started), tuple(track_findings))
+                GateResult("tracks", "error", elapsed_ms(tracks_started), tuple(track_findings))
             )
         elif stale_items:
             results.append(
-                GateResult("tracks", "fail", _elapsed_ms(tracks_started), tuple(track_findings))
+                GateResult("tracks", "fail", elapsed_ms(tracks_started), tuple(track_findings))
             )
         else:
-            results.append(GateResult("tracks", "pass", _elapsed_ms(tracks_started)))
+            results.append(GateResult("tracks", "pass", elapsed_ms(tracks_started)))
     except (SafetyError, GitError, ConfigError) as exc:
         results.append(
             GateResult(
                 "tracks",
                 "error",
-                _elapsed_ms(tracks_started),
+                elapsed_ms(tracks_started),
                 (
                     Finding(
                         path="goat/tracks",

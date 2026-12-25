@@ -11,6 +11,7 @@ from goatmap.core import (
     GitError,
     GoatMapConfig,
     SafetyError,
+    elapsed_ms,
     ensure_within_root,
     get_diff_name_status,
 )
@@ -20,10 +21,6 @@ _RULE_ERROR = "protected-files-error"
 _RULE_CHANGED = "protected-file-changed"
 _FIX_CHANGED = "Revert or pass --allow-protected"
 _BLOCKED_STATUSES = frozenset({"M", "D", "R", "T"})
-
-
-def _elapsed_ms(started: float) -> int:
-    return int((time.perf_counter() - started) * 1000)
 
 
 def _matches_any(path: str, patterns: tuple[str, ...]) -> bool:
@@ -47,7 +44,7 @@ def run_protected_files(
         return GateResult(
             _CHECK_ID,
             "error",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -60,7 +57,7 @@ def run_protected_files(
         )
 
     if allow_protected:
-        return GateResult(_CHECK_ID, "pass", _elapsed_ms(started))
+        return GateResult(_CHECK_ID, "pass", elapsed_ms(started))
 
     patterns = tuple(pattern.replace("\\", "/") for pattern in config.protected.files)
     findings: list[Finding] = []
@@ -86,4 +83,4 @@ def run_protected_files(
             )
 
     result_status = "fail" if findings else "pass"
-    return GateResult(_CHECK_ID, result_status, _elapsed_ms(started), tuple(findings))
+    return GateResult(_CHECK_ID, result_status, elapsed_ms(started), tuple(findings))

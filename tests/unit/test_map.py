@@ -1,7 +1,6 @@
 """Unit tests for goatmap.core.map symbol extraction, ranking, budgets, and safety."""
 
 import hashlib
-import json
 import os
 import re
 import subprocess
@@ -15,7 +14,6 @@ from goatmap.core.map import (
     CodebaseMapResult,
     build_codebase_map,
     compute_map_nonce,
-    format_codebase_map_json,
     format_codebase_map_text,
 )
 from goatmap.core.models import ConfigError, GitError, SafetyError
@@ -193,7 +191,6 @@ def test_multilanguage_extraction_and_no_secret_leaks(tmp_path: Path) -> None:
     assert "inner_method" not in format_codebase_map_text(grouped_result)
     assert "CNode" not in format_codebase_map_text(grouped_result)
     assert secret not in format_codebase_map_text(grouped_result)
-    assert secret not in format_codebase_map_json(grouped_result)
 
 
 def test_shared_folder_prioritization(tmp_path: Path) -> None:
@@ -248,9 +245,6 @@ def test_budget_enforcement_and_first_line_too_long(tmp_path: Path) -> None:
         assert len(result.body.encode("utf-8")) <= budget
         assert re.search(r"\.\.\. \(\+\d+ more\)$", result.body) is not None
         assert len(result.entries) < 20
-        parsed = json.loads(format_codebase_map_json(result))
-        assert parsed["truncated"] is True
-        assert len(parsed["entries"]) == len(result.entries)
 
     long_root = tmp_path.parent / (tmp_path.name + "_long_single")
     long_root.mkdir()
@@ -284,20 +278,6 @@ def test_nonce_fence_collision_retry_and_json_schema(
         f"<<<END_GOAT_MAP:{result.nonce}>>>"
     )
     assert format_codebase_map_text(result, fence=False) == result.body
-
-    raw_json = format_codebase_map_json(result)
-    assert raw_json.isascii()
-    parsed = json.loads(raw_json)
-    assert parsed == {
-        "schema_version": 1,
-        "status": "pass",
-        "exit_code": 0,
-        "stage": "map",
-        "nonce": result.nonce,
-        "budget_bytes": DEFAULT_MAP_BUDGET,
-        "truncated": False,
-        "entries": [{"path": "core/a.py", "symbols": ["alpha"]}],
-    }
 
     # Test deterministic collision retry when body contains GOAT_MAP:<first-nonce>.
     colliding_body = "core/a.py: GOAT_MAP:deadbeef1234"

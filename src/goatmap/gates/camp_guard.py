@@ -10,6 +10,7 @@ from goatmap.core import (
     GateResult,
     GoatMapConfig,
     SafetyError,
+    elapsed_ms,
     ensure_within_root,
 )
 
@@ -22,10 +23,6 @@ _SECONDS_PER_DAY = 86_400.0
 _FOREIGN_FIX = (
     "Move important files to goat/map/rfcs/open/ or goat/tracks/, or remove this entry."
 )
-
-
-def _elapsed_ms(started: float) -> int:
-    return max(0, int((time.perf_counter() - started) * 1000))
 
 
 def _record_foreign(rel: str, findings: list[Finding]) -> None:
@@ -90,12 +87,12 @@ def run_camp_guard(
         safe_root = ensure_within_root(repo_root, repo_root)
         camp_dir = ensure_within_root(safe_root, safe_root / CAMP_DIR_REL_PATH)
         if not camp_dir.exists():
-            return GateResult(_CHECK_ID, "pass", _elapsed_ms(started))
+            return GateResult(_CHECK_ID, "pass", elapsed_ms(started))
         if not camp_dir.is_dir():
             return GateResult(
                 _CHECK_ID,
                 "error",
-                _elapsed_ms(started),
+                elapsed_ms(started),
                 (
                     Finding(
                         path=CAMP_DIR_REL_PATH,
@@ -129,7 +126,7 @@ def run_camp_guard(
         return GateResult(
             _CHECK_ID,
             "error",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -142,4 +139,4 @@ def run_camp_guard(
         )
 
     status = "fail" if findings else "pass"
-    return GateResult(_CHECK_ID, status, _elapsed_ms(started), tuple(findings))
+    return GateResult(_CHECK_ID, status, elapsed_ms(started), tuple(findings))

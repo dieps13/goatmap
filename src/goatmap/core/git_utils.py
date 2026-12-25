@@ -13,28 +13,10 @@ def run_git(
     args: Sequence[str],
     *,
     timeout: float = 10.0,
-    preserve_newlines: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     """Run git without shell=True using UTF-8 output handling."""
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     try:
-        if preserve_newlines:
-            raw_proc = subprocess.run(
-                ["git", *args],
-                cwd=repo_root,
-                env=env,
-                shell=False,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                timeout=timeout,
-                check=False,
-            )
-            return subprocess.CompletedProcess(
-                args=raw_proc.args,
-                returncode=raw_proc.returncode,
-                stdout=raw_proc.stdout.decode("utf-8", errors="replace"),
-                stderr=raw_proc.stderr.decode("utf-8", errors="replace"),
-            )
         return subprocess.run(
             ["git", *args],
             cwd=repo_root,
@@ -200,28 +182,6 @@ def list_repo_files(repo_root: Path) -> list[str]:
         detail = proc.stderr.strip() or f"exit code {proc.returncode}"
         raise GitError(
             f"Failed to list repository files: {detail}",
-            fix="Ensure the target directory is a git repository and retry.",
-        )
-
-    seen: set[str] = set()
-    for raw_entry in proc.stdout.split("\0"):
-        if not raw_entry:
-            continue
-        rel = raw_entry.replace("\\", "/")
-        if rel in seen:
-            continue
-        if os.path.lexists(repo_root / rel):
-            seen.add(rel)
-    return sorted(seen)
-
-
-def list_untracked_files(repo_root: Path) -> list[str]:
-    """Return sorted non-ignored untracked POSIX paths that still exist."""
-    proc = run_git(repo_root, ["ls-files", "-z", "--others", "--exclude-standard"])
-    if proc.returncode != 0:
-        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
-        raise GitError(
-            f"Failed to list untracked files: {detail}",
             fix="Ensure the target directory is a git repository and retry.",
         )
 

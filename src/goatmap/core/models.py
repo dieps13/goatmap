@@ -1,5 +1,6 @@
 """Domain models, constants, exit codes, and typed exceptions for GoatMap."""
 
+import time
 from dataclasses import dataclass
 from enum import IntEnum
 from typing import Literal
@@ -116,3 +117,8 @@ class SafetyError(GoatMapError):
 
 class GitError(GoatMapError):
     """Raised when invoking git fails or the target is not a valid git repository."""
+
+
+def elapsed_ms(started_at: float) -> int:
+    """Return non-negative elapsed milliseconds since a time.perf_counter() timestamp."""
+    return max(0, int((time.perf_counter() - started_at) * 1000))

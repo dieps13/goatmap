@@ -17,16 +17,13 @@ from goatmap.core import (
     GateResult,
     GoatMapConfig,
     SafetyError,
+    elapsed_ms,
     ensure_within_root,
     resolve_executable,
 )
 
 _MAX_DETAIL_CHARS = 200
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
-
-
-def _elapsed_ms(started_at: float) -> int:
-    return max(0, int((time.perf_counter() - started_at) * 1000))
 
 
 def _sanitize_output_text(text: str) -> str:
@@ -87,7 +84,7 @@ def run_external_command(
         return GateResult(
             spec.id,
             "error",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -103,7 +100,7 @@ def run_external_command(
         return GateResult(
             spec.id,
             "error",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -121,7 +118,7 @@ def run_external_command(
         return GateResult(
             spec.id,
             "error",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -180,7 +177,7 @@ def run_external_command(
             return GateResult(
                 spec.id,
                 "error",
-                _elapsed_ms(started),
+                elapsed_ms(started),
                 (
                     Finding(
                         path=None,
@@ -197,7 +194,7 @@ def run_external_command(
         return GateResult(
             spec.id,
             "error",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -209,7 +206,7 @@ def run_external_command(
             ),
         )
 
-    elapsed = _elapsed_ms(started)
+    elapsed = elapsed_ms(started)
     if proc.returncode == 0:
         return GateResult(spec.id, "pass", elapsed)
     if proc.returncode == 1:

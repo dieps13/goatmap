@@ -13,6 +13,7 @@ from goatmap.core import (
     GateResult,
     GoatMapConfig,
     SafetyError,
+    elapsed_ms,
     ensure_within_root,
 )
 from goatmap.gates.external_commands import (
@@ -22,10 +23,6 @@ from goatmap.gates.external_commands import (
 )
 
 _CHECK_ID = "gear-checks"
-
-
-def _elapsed_ms(started: float) -> int:
-    return int((time.perf_counter() - started) * 1000)
 
 
 def _discover_scripts(safe_root: Path) -> list[Path]:
@@ -74,7 +71,7 @@ def run_gear_checks(
         return GateResult(
             _CHECK_ID,
             "error",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -186,7 +183,7 @@ def run_gear_checks(
             )
 
     if any(finding.rule == "gear-check-error" for finding in findings):
-        return GateResult(_CHECK_ID, "error", _elapsed_ms(started), tuple(findings))
+        return GateResult(_CHECK_ID, "error", elapsed_ms(started), tuple(findings))
     if any(finding.rule == "gear-check-failed" for finding in findings):
-        return GateResult(_CHECK_ID, "fail", _elapsed_ms(started), tuple(findings))
-    return GateResult(_CHECK_ID, "pass", _elapsed_ms(started))
+        return GateResult(_CHECK_ID, "fail", elapsed_ms(started), tuple(findings))
+    return GateResult(_CHECK_ID, "pass", elapsed_ms(started))

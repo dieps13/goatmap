@@ -19,6 +19,7 @@ from goatmap.core import (
     GoatMapConfig,
     ProfileName,
     SafetyError,
+    elapsed_ms,
     ensure_within_root,
     list_repo_files,
     read_text_utf8,
@@ -85,10 +86,6 @@ def _is_skipped_path(rel: str) -> bool:
             for prefix in LITERATURE_ARCHIVE_REL_PATHS
         )
     )
-
-
-def _elapsed_ms(start: float) -> int:
-    return int((time.monotonic() - start) * 1000)
 
 
 def _expand_leading_tabs(line: str) -> tuple[int, int]:
@@ -696,7 +693,7 @@ def _brief_group_key(rel: str) -> str:
 
 def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
     """Validate Markdown links, anchors, 5-layer DAG, cycles, budgets, and doc hygiene."""
-    start = time.monotonic()
+    start = time.perf_counter()
     try:
         safe_root = ensure_within_root(repo_root, repo_root)
         repo_files = set(list_repo_files(safe_root))
@@ -893,7 +890,7 @@ def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
         return GateResult(
             id=_CHECK_ID,
             status="error",
-            duration_ms=_elapsed_ms(start),
+            duration_ms=elapsed_ms(start),
             findings=(
                 Finding(
                     path=None,
@@ -906,4 +903,4 @@ def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
         )
 
     status = "fail" if findings else "pass"
-    return GateResult(_CHECK_ID, status, _elapsed_ms(start), tuple(findings))
+    return GateResult(_CHECK_ID, status, elapsed_ms(start), tuple(findings))

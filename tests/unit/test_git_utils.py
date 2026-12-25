@@ -16,7 +16,6 @@ from goatmap.core import (
     has_head_commit,
     is_git_repo,
     list_repo_files,
-    list_untracked_files,
     run_git,
     set_hooks_path,
     validate_git_ref,
@@ -155,7 +154,7 @@ def test_list_repo_files_and_diff_helpers(tmp_path: Path) -> None:
         capture_output=True,
     )
     assert get_diff_name_status(tmp_path) == [("A", ".gitignore", None), ("A", "a.txt", None)]
-    assert list_untracked_files(tmp_path) == ["u.txt"]
+    assert "u.txt" in list_repo_files(tmp_path)
 
     (tmp_path / "b.txt").write_text("two\n", encoding="utf-8")
     (tmp_path / "c.txt").write_text("three\n", encoding="utf-8")

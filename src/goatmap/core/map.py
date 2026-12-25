@@ -1,7 +1,6 @@
 """Deterministic stdlib codebase symbol map builder and formatters."""
 
 import hashlib
-import json
 import os
 import re
 import subprocess
@@ -407,21 +406,3 @@ def format_codebase_map_text(result: CodebaseMapResult, *, fence: bool = True) -
     if not result.body:
         return f"{start}\n{end}"
     return f"{start}\n{result.body}\n{end}"
-
-
-def format_codebase_map_json(result: CodebaseMapResult) -> str:
-    """Format a codebase map result as a single ASCII-only JSON object."""
-    payload: dict[str, object] = {
-        "schema_version": 1,
-        "status": "pass",
-        "exit_code": 0,
-        "stage": "map",
-        "nonce": result.nonce,
-        "budget_bytes": result.budget_bytes,
-        "truncated": result.truncated,
-        "entries": [
-            {"path": entry.path, "symbols": list(entry.symbols)}
-            for entry in result.entries
-        ],
-    }
-    return json.dumps(payload, ensure_ascii=True)

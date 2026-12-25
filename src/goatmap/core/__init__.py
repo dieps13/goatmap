@@ -28,7 +28,6 @@ from goatmap.core.fs import (
     read_text_utf8,
     refuse_reparse_chain,
     resolve_executable,
-    sha256_file,
     update_fenced_block,
 )
 from goatmap.core.git_utils import (
@@ -42,7 +41,6 @@ from goatmap.core.git_utils import (
     has_head_commit,
     is_git_repo,
     list_repo_files,
-    list_untracked_files,
     resolve_git_path,
     run_git,
     set_hooks_path,
@@ -53,7 +51,6 @@ from goatmap.core.map import (
     CodebaseMapResult,
     MapEntry,
     build_codebase_map,
-    format_codebase_map_json,
     format_codebase_map_text,
 )
 from goatmap.core.models import (
@@ -77,6 +74,7 @@ from goatmap.core.models import (
     GoatMapError,
     SafetyError,
     __version__,
+    elapsed_ms,
 )
 from goatmap.core.tracks import (
     TrackItemReport,
@@ -133,8 +131,8 @@ __all__ = [
     "default_protected_for_mode",
     "default_reviewer_for_mode",
     "default_tracks_for_profile",
+    "elapsed_ms",
     "ensure_within_root",
-    "format_codebase_map_json",
     "format_codebase_map_text",
     "get_current_branch",
     "get_diff_name_status",
@@ -146,7 +144,6 @@ __all__ = [
     "inspect_tracks",
     "is_git_repo",
     "list_repo_files",
-    "list_untracked_files",
     "load_config",
     "read_text_and_sha256",
     "read_text_utf8",
@@ -155,7 +152,6 @@ __all__ = [
     "resolve_git_path",
     "run_git",
     "set_hooks_path",
-    "sha256_file",
     "update_fenced_block",
     "validate_git_ref",
 ]

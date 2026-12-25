@@ -19,6 +19,7 @@ from goatmap.core import (
     SafetyError,
     atomic_write_text,
     default_reviewer_for_mode,
+    elapsed_ms,
     ensure_within_root,
     get_hooks_path,
     is_git_repo,
@@ -30,10 +31,6 @@ from goatmap.core import (
 )
 
 _PRE_COMMIT_REL_PATH = ".githooks/pre-commit"
-
-
-def _elapsed_ms(started_at: float) -> int:
-    return max(0, int((time.perf_counter() - started_at) * 1000))
 
 
 def _prepare_local_exclude(safe_root: Path) -> tuple[Path, str | None]:
@@ -70,7 +67,7 @@ def _configure_hooks(
         return GateResult(
             "hooks",
             "skip",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -85,7 +82,7 @@ def _configure_hooks(
         return GateResult(
             "hooks",
             "skip",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -104,7 +101,7 @@ def _configure_hooks(
         else None
     )
     if normalized_hooks_path == ".githooks":
-        return GateResult("hooks", "pass", _elapsed_ms(started))
+        return GateResult("hooks", "pass", elapsed_ms(started))
 
     default_hook_path = resolve_git_path(safe_root, "hooks/pre-commit")
     has_hooks_path_conflict = normalized_hooks_path is not None
@@ -120,7 +117,7 @@ def _configure_hooks(
         return GateResult(
             "hooks",
             "skip",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=conflict_label,
@@ -139,7 +136,7 @@ def _configure_hooks(
         return GateResult(
             "hooks",
             "skip",
-            _elapsed_ms(started),
+            elapsed_ms(started),
             (
                 Finding(
                     path=None,
@@ -152,7 +149,7 @@ def _configure_hooks(
         )
 
     set_hooks_path(safe_root, ".githooks")
-    return GateResult("hooks", "pass", _elapsed_ms(started))
+    return GateResult("hooks", "pass", elapsed_ms(started))
 
 
 def run_init(
@@ -212,7 +209,7 @@ def run_init(
                 f"Expected directory but found non-directory: {dir_path}",
                 fix="Remove or rename the conflicting file and retry.",
             )
-    dir_duration_ms = _elapsed_ms(dir_started)
+    dir_duration_ms = elapsed_ms(dir_started)
 
     files_started = time.perf_counter()
     planned_writes: list[tuple[str, Path, str]] = []
@@ -275,7 +272,7 @@ def run_init(
         dir_apply_started = time.perf_counter()
         for dir_path in dir_targets:
             dir_path.mkdir(parents=True, exist_ok=True)
-        dir_duration_ms += _elapsed_ms(dir_apply_started)
+        dir_duration_ms += elapsed_ms(dir_apply_started)
 
         for rel_path, target, content in planned_writes:
             atomic_write_text(target, content, root=safe_root)
@@ -287,7 +284,7 @@ def run_init(
                 refuse_reparse_chain(exclude_path, stop_at=exclude_path.parent.parent)
                 atomic_write_text(exclude_path, exclude_content, root=None)
 
-    files_duration_ms = _elapsed_ms(files_started)
+    files_duration_ms = elapsed_ms(files_started)
     directories_result = GateResult("directories", "pass", dir_duration_ms)
     files_result = (
         GateResult("files", "skip", files_duration_ms, tuple(skipped_findings))

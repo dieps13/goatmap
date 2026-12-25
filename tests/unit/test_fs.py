@@ -3,6 +3,7 @@
 import errno
 import os
 import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,11 +12,12 @@ import pytest
 from goatmap.core import (
     SafetyError,
     atomic_write_text,
+    elapsed_ms,
     ensure_within_root,
+    read_text_and_sha256,
     read_text_utf8,
     refuse_reparse_chain,
     resolve_executable,
-    sha256_file,
     update_fenced_block,
 )
 
@@ -172,7 +174,9 @@ def test_bare_dotfile_handling(tmp_path: Path) -> None:
     checked = ensure_within_root(tmp_path, env_file)
     assert checked == tmp_path.resolve() / ".env"
     assert read_text_utf8(env_file, root=tmp_path) == "KEY=1\n"
-    assert len(sha256_file(env_file, root=tmp_path)) == 64
+    text_out, digest = read_text_and_sha256(env_file, root=tmp_path)
+    assert text_out == "KEY=1\n"
+    assert len(digest) == 64
 
 
 def test_resolve_executable_prefers_active_env_and_ignores_cwd_decoy(
@@ -258,13 +262,20 @@ def test_read_and_sha256_refuse_hardlinks_when_requested(
 
     monkeypatch.setattr(os, "lstat", fake_lstat)
     assert read_text_utf8(target, root=tmp_path) == "original"
-    assert len(sha256_file(target, root=tmp_path)) == 64
+    content, digest = read_text_and_sha256(target, root=tmp_path)
+    assert content == "original"
+    assert len(digest) == 64
 
     with pytest.raises(SafetyError, match="Hardlink refused"):
         read_text_utf8(target, root=tmp_path, refuse_hardlink=True)
 
     with pytest.raises(SafetyError, match="Hardlink refused"):
-        sha256_file(target, root=tmp_path, refuse_hardlink=True)
+        read_text_and_sha256(target, root=tmp_path, refuse_hardlink=True)
+
+
+def test_elapsed_ms_clamps_negative_deltas() -> None:
+    assert elapsed_ms(time.perf_counter() + 10.0) == 0
+    assert elapsed_ms(time.perf_counter() - 0.02) >= 0
 
 
 @pytest.mark.parametrize(

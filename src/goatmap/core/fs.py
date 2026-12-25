@@ -307,21 +307,6 @@ def update_fenced_block(
     )
 
 
-def sha256_file(path: Path, *, root: Path | None = None, refuse_hardlink: bool = False) -> str:
-    """Compute lowercase SHA-256 hex digest after containment and symlink validation."""
-    safe_path = _resolve_checked_path(path, root)
-    if refuse_hardlink:
-        _refuse_hardlink(safe_path)
-    try:
-        data = safe_path.read_bytes()
-    except OSError as exc:
-        raise SafetyError(
-            f"Cannot hash file {safe_path}: {exc}",
-            fix="Verify the file exists and is readable.",
-        ) from exc
-    return hashlib.sha256(data).hexdigest()
-
-
 def _find_in_dir(directory: Path, name: str) -> str | None:
     if not directory.is_dir():
         return None
