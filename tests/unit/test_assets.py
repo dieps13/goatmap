@@ -34,10 +34,10 @@ _SNIPPET_NAMES = (
 
 
 def test_all_v2_templates_load_and_are_ascii_clean() -> None:
-    assert len(INIT_TEMPLATES) == 17
-    assert len(LOCAL_INIT_TEMPLATES) == 14
-    assert len(LAB_INIT_TEMPLATES) == 21
-    assert len(LAB_LOCAL_INIT_TEMPLATES) == 18
+    assert len(INIT_TEMPLATES) == 13
+    assert len(LOCAL_INIT_TEMPLATES) == 10
+    assert len(LAB_INIT_TEMPLATES) == 15
+    assert len(LAB_LOCAL_INIT_TEMPLATES) == 12
     assert "vibe/tmp/logs" in INIT_EMPTY_DIRS
     assert "vibe/tmp/cache" in INIT_EMPTY_DIRS
     assert "vibe/refs/pdfs" in LAB_INIT_EMPTY_DIRS
@@ -105,10 +105,30 @@ def test_all_profile_mode_reviewer_combinations_render_validly(
     assert len(rendered_by_path["vibe/PROCESS.md"].splitlines()) <= budgets["process_max_lines"]
     assert len(rendered_by_path["vibe/TERMS.md"].splitlines()) <= budgets["terms_max_lines"]
     assert "](" not in rendered_by_path["vibe/TERMS.md"]
+    assert "](docs/stds/" not in rendered_by_path["vibe/RULES.md"]
+    assert "](docs/stds/" not in rendered_by_path["vibe/PROCESS.md"]
+    combined_policy = rendered_by_path["vibe/RULES.md"] + "\n" + rendered_by_path["vibe/PROCESS.md"]
+    for phrase in (
+        "Never cut",
+        "Never infer approval",
+        "incomplete plan",
+        "grep every caller",
+        "2 failed fixes",
+        "3 failed fixes",
+        "fresh",
+        "falsifies the report",
+        "push back",
+        "Prove It Fails",
+        "fix diff",
+        "vibe/tools/checks/",
+    ):
+        assert phrase in combined_policy, f"Missing invariant '{phrase}' ({profile}/{mode})"
+    assert len(rendered_by_path["vibe/RULES.md"].splitlines()) <= 80
+    assert len(rendered_by_path["vibe/PROCESS.md"].splitlines()) <= 100
     if profile == "lab":
+        assert "Benchmark Vetting" in combined_policy
+        assert "inconclusive" in combined_policy
         assert len(rendered_by_path["AGENTS.md"].splitlines()) <= 55
-        assert len(rendered_by_path["vibe/RULES.md"].splitlines()) <= 80
-        assert len(rendered_by_path["vibe/PROCESS.md"].splitlines()) <= 100
         assert len(rendered_by_path["vibe/TERMS.md"].splitlines()) <= 75
 
 

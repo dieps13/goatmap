@@ -1,6 +1,6 @@
 # Feature Spec: Init Scaffold (`vibe init`)
 
-- **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md)
+- **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Minimal Init Standards, Operational Rules, and Opt-In Catalog](../../../adrs/2026-12-24-v0-3-minimal-init-stds-and-catalog.md)
 - **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
 
 ## Contract
@@ -8,9 +8,9 @@
 `vibe init` scaffolds a clean Vibe `0.3.0` repository layout without external dependencies using two orthogonal axes:
 
 - **Flags:** `--profile {prod,lab}` (default `prod`), `--mode {cruise,guided,strict}` (default `guided`), `--reviewer {human,agent,both}` (default `both` for `guided`/`strict`, `agent` for `cruise`), plus `--local`, `--dry-run`, and `--force`.
-- **Shared backbone (both profiles):** `vibe/{config.toml,.gitignore,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds,adrs,rfcs/{open,promoted,rejected}}/`, `vibe/tools/checks/`, `vibe/tmp/{logs,cache}/`, plus root `README.md`, managed-fence `AGENTS.md`, and `.githooks/pre-commit` (`0755` on POSIX) outside `--local`.
+- **Shared backbone (both profiles):** `vibe/{config.toml,.gitignore,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds/_template.md,adrs,rfcs/{open,promoted,rejected}}/`, `vibe/tools/checks/`, `vibe/tmp/{logs,cache}/`, plus root `README.md`, managed-fence `AGENTS.md`, and `.githooks/pre-commit` (`0755` on POSIX) outside `--local`.
 - **`prod` profile layout:** Adds `vibe/docs/specs/{releases,features/core}/` and `vibe/works/{build,debug}/`.
-- **`lab` profile layout:** Adds `vibe/docs/briefs/`, `vibe/refs/{surveys,papers,sources.bib,pdfs/}` (`refs/pdfs/` added to `vibe/.gitignore`), `vibe/works/{survey,lab,deliver}/`, and lab standards (`citations.md`, `experiments.md`).
+- **`lab` profile layout:** Adds `vibe/docs/briefs/`, `vibe/refs/{surveys,papers,sources.bib,pdfs/}` (`refs/pdfs/` added to `vibe/.gitignore`), and `vibe/works/{survey,lab,deliver}/`. Optional topic playbooks and checks are pulled on demand from `catalog/{stds,checks}/` with zero hard links from `RULES.md` or `PROCESS.md`.
 - **Composable snippet rendering:** Renders `vibe/RULES.md` and `vibe/PROCESS.md` by composing reusable `mode_*` and `reviewer_*` snippets instead of duplicating a 3x3 matrix, keeping output within `[budgets]`.
 - **`strict` protection defaults:** Adds `vibe/PROCESS.md` (and approved specs/briefs paths as configured) to `[protected].files`.
 - **Git hooks:** In a git repo (default mode), sets `core.hooksPath=.githooks` unless an existing hook config conflicts (preserved unless `--force`).

@@ -11,6 +11,7 @@ It combines two orthogonal axes: domain profile (`prod` or `lab`) and control po
 | Path | Purpose |
 | :--- | :--- |
 | `src/vibe/` | Python `>= 3.11` stdlib-only package (`core`, `assets`, `gates`, `cli`) |
+| `catalog/` | Opt-in standards playbooks (`stds/`) and reusable Python check scripts (`checks/`) |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
 | `vibe/` | Repository governance Markdown DAG, `config.toml`, `works/`, and `tools/checks/` |
 | `website/` | VitePress documentation site |

@@ -2,6 +2,8 @@
 
 Các cấu hình `vibe/config.toml` (`version = 2`, Vibe `0.3.0`) copy-paste cho ngôn ngữ giao phần mềm và repo nghiên cứu `lab`, kèm cách thêm check riêng của repository trong `vibe/tools/checks/*.py`. Vibe không kèm plugin ngôn ngữ và chạy trực tiếp mọi công cụ với `shell=False`.
 
+Xem kho playbook tùy chọn cho `vibe/docs/stds/` và các check Python copy dùng ngay tại [Thư viện Standards & Checks](./catalog.md).
+
 ## Python
 
 ```toml

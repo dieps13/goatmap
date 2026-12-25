@@ -1,6 +1,6 @@
 # Feature Spec: Profiles and Control Modes
 
-- **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Briefs and Unified Refs Layout](../../../adrs/2026-12-24-v0-3-lab-briefs-and-unified-refs.md)
+- **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Briefs and Unified Refs Layout](../../../adrs/2026-12-24-v0-3-lab-briefs-and-unified-refs.md), [v0.3 Minimal Init Standards, Operational Rules, and Opt-In Catalog](../../../adrs/2026-12-24-v0-3-minimal-init-stds-and-catalog.md)
 - **Standards:** [text-style.md](../../../stds/text-style.md), [testing.md](../../../stds/testing.md)
 
 ## Contract
@@ -26,7 +26,7 @@ Allowed values: `"prod"` (default), `"lab"`.
   - `vibe/refs/sources.bib` (tracked single-source BibTeX registry) and `vibe/refs/pdfs/` (gitignored full-text PDFs named `<citekey>.pdf`).
   - `vibe/works/{survey,lab,deliver}/` for log-driven surveys, hypothesis-driven experiments, and deliverables (overridable via `[works]`).
 - **Recommended external `lab` layout (non-invasive):** Keep `src/<pkg>/` (reusable core with smoke tests), `scripts/` (runnable Python drivers) and `notebooks/` (`.ipynb` exploration/plotting, outputs stripped; both one-way into `src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/`, tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
-- **Transition:** Both profiles share `README.md`, `AGENTS.md`, `vibe/{config.toml,.gitignore,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds,adrs,rfcs}/`, `vibe/tools/checks/`, and `vibe/tmp/`. A mature `lab` repo transitions to `prod` by updating `profile = "prod"` in `vibe/config.toml`.
+- **Transition:** Both profiles share `README.md`, `AGENTS.md`, `vibe/{config.toml,.gitignore,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds/_template.md,adrs,rfcs}/`, `vibe/tools/checks/`, and `vibe/tmp/`. Optional standards and repo checks live in `catalog/{stds,checks}/` so teams adopt only what they need. A mature `lab` repo transitions to `prod` by updating `profile = "prod"` in `vibe/config.toml`.
 
 ### Control Modes (`mode`)
 

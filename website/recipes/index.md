@@ -2,6 +2,8 @@
 
 Copy-paste `vibe/config.toml` (`version = 2`, Vibe `0.3.0`) configurations for shipping languages and `lab` research repos, plus how to add repository-specific checks under `vibe/tools/checks/*.py`. Vibe ships zero language plugins and runs every tool directly with `shell=False`.
 
+For opt-in `vibe/docs/stds/` playbooks and ready-to-copy Python checks, browse the [Standards & Checks Catalog](./catalog.md).
+
 ## Python
 
 ```toml

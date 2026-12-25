@@ -50,6 +50,7 @@ export default defineConfig({
             text: 'Recipes',
             items: [
               { text: 'Languages & Custom Checks', link: '/recipes/' },
+              { text: 'Standards & Checks Catalog', link: '/recipes/catalog' },
             ],
           },
         ],
@@ -91,6 +92,7 @@ export default defineConfig({
             text: 'Công thức',
             items: [
               { text: 'Ngôn ngữ & Custom Checks', link: '/vi/recipes/' },
+              { text: 'Thư viện Standards & Checks', link: '/vi/recipes/catalog' },
             ],
           },
         ],
