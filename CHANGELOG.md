@@ -1,8 +1,25 @@
 # Changelog
 
-All notable changes to GoatMap (`goat-map`) are documented in this file.
+All notable changes to Goatmap (`goatmap`) are documented in this file.
 
 The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 tag `v0.5-legacy` belongs to the archived Vibe prototype prior to the GoatMap v2 architecture.
+
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- GitHub Actions Trusted Publishing (OIDC) workflow `.github/workflows/publish.yml` with release tag/version validation, full verification gates, `python -m build`, `twine check --strict`, and clean-wheel smoke testing.
+
+### Changed
+
+- Breaking: renamed CLI entrypoint from `gmap` to `baa` and unified repo, package, and skill branding to `goatmap` (`Goatmap`).
+- Moved mascot and logo assets to `.github/assets/` and renamed `catalog/` to `packs/`.
+- Updated `README.md` with absolute GitHub image/file URLs and `pip install goatmap` for PyPI rendering.
+- Removed dead helpers, shared `elapsed_ms` across `core`, `gates`, and `cli`, and marked `.tmpl` assets `linguist-detectable=false`.
+
+### Fixed
+
+- Resolved `src/` audit findings 1-7 with regression tests.
 
 ## [0.4.1] - 2026-12-25
 

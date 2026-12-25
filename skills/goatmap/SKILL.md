@@ -4,7 +4,7 @@ description: Bootstrap and operate Goatmap (baa) context governance in prod or l
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11 for baa CLI.
 license: MIT
 metadata:
-  version: "0.4.1"
+  version: "0.5.0"
   repository: "https://github.com/dieps13/goatmap"
 ---
 

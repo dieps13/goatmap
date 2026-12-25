@@ -1,10 +1,11 @@
-# Goatmap CLI Reference (`baa 0.4.1`)
+# Goatmap CLI Reference (`baa 0.5.0`)
 
 ## Install
 
-Install from GitHub or a local clone (Python `>= 3.11`, zero runtime dependencies):
+Install from PyPI, GitHub, or a local clone (Python `>= 3.11`, zero runtime dependencies):
 
 ```sh
+pip install goatmap
 pip install git+https://github.com/dieps13/goatmap.git
 pip install -e .
 ```
@@ -20,7 +21,7 @@ baa --version
 - `-C <dir>`, `--directory <dir>`: run as if started in `<dir>`.
 - `--json`: emit a single ASCII JSON object.
 - `--debug`: print Python tracebacks on errors.
-- `--version`: print CLI name and version (`0.4.1`) and exit `0`.
+- `--version`: print CLI name and version (`0.5.0`) and exit `0`.
 
 ## Subcommands
 

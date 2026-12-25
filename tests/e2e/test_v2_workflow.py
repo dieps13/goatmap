@@ -38,7 +38,7 @@ def _run_baa(capsys: pytest.CaptureFixture[str], argv: list[str]) -> tuple[int, 
 def test_version_and_exact_three_command_surface(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _err = _run_baa(capsys, ["--version"])
     assert code == 0
-    assert out.strip() == "baa 0.4.1"
+    assert out.strip() == "baa 0.5.0"
 
     help_text = build_parser().format_help()
     assert "{init,status,check}" in help_text

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Literal
 
-__version__ = "0.4.1"
+__version__ = "0.5.0"
 CLI_NAME = "baa"
 GOAT_DIR = "goat"
 CONFIG_REL_PATH = f"{GOAT_DIR}/config.toml"

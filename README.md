@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/mascot.jpg" alt="Goatmap Mascot" width="210" />
+  <img src="https://raw.githubusercontent.com/dieps13/goatmap/main/.github/assets/mascot.jpg" alt="Goatmap Mascot" width="210" />
 </p>
 
 <h1 align="center">Goatmap</h1>
@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/python-3.11%2B-1f2937?style=flat-square" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/dependencies-0%20stdlib%20only-2f855a?style=flat-square" alt="Zero runtime dependencies" />
   <img src="https://img.shields.io/badge/works%20with-5%2B%20agents-1f2937?style=flat-square" alt="Works with 5+ agents" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f2937?style=flat-square" alt="MIT license" /></a>
+  <a href="https://github.com/dieps13/goatmap/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f2937?style=flat-square" alt="MIT license" /></a>
 </p>
 
 <p align="center">
@@ -78,7 +78,7 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
 Install `baa` with Python `>= 3.11` (zero runtime dependencies):
 
 ```sh
-pip install git+https://github.com/dieps13/goatmap.git
+pip install goatmap
 ```
 
 Pick your trail and scaffold `goat/`:
@@ -197,7 +197,7 @@ baa init --profile lab --mode guided --reviewer both      # Research repo with l
 
 `baa init` packs light on purpose: it scaffolds only `goat/craft/_template.md` so you never drown in rules you do not need. When a trail gets steep, copy only what fits from the opt-in packs:
 
-- **Full index:** [packs/README.md](packs/README.md) (`20` pure-ASCII zero-link playbooks + `7` stdlib Python checks)
+- **Full index:** [packs/README.md](https://github.com/dieps13/goatmap/blob/main/packs/README.md) (`20` pure-ASCII zero-link playbooks + `7` stdlib Python checks)
 - **`prod` starter pack:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (and `no_local_paths.py` when hardcoding paths is a risk)
 - **`lab` starter pack:** `text-style.md`, `env-and-config.md`, `citations.md`, `survey.md`, `data-hygiene.md`, `experiments.md` plus `bib_citekey_parity.py`, `archive_naming.py`, and `one_way_src_boundary.py`
 
@@ -205,7 +205,7 @@ Copy playbooks from `packs/craft/<name>.md` into `goat/craft/`, and copy automat
 
 ## Bring the Goat into Your Agent
 
-One source of truth in [skills/goatmap/SKILL.md](skills/goatmap/SKILL.md), shared across thin manifests for every supported client with zero duplicated prompt files. Install the `baa` CLI separately with Python `>= 3.11`.
+One source of truth in [skills/goatmap/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goatmap/SKILL.md), shared across thin manifests for every supported client with zero duplicated prompt files. Install the `baa` CLI separately with Python `>= 3.11`.
 
 **Claude Code** (two prompts):
 
@@ -296,8 +296,8 @@ Yes. This repository governs itself with `goat/`, enforces its own `AGENTS.md` a
 
 ## For AI Agents
 
-Start with [AGENTS.md](AGENTS.md). Release history lives in [CHANGELOG.md](CHANGELOG.md).
+Start with [AGENTS.md](https://github.com/dieps13/goatmap/blob/main/AGENTS.md). Release history lives in [CHANGELOG.md](https://github.com/dieps13/goatmap/blob/main/CHANGELOG.md).
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](https://github.com/dieps13/goatmap/blob/main/LICENSE).
