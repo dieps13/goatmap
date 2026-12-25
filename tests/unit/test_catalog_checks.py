@@ -28,7 +28,9 @@ EXPECTED_CRAFT = (
     "survey.md",
     "data-hygiene.md",
     "experiments.md",
+    "stats-and-eval.md",
     "notebooks.md",
+    "academic-writing.md",
 )
 
 

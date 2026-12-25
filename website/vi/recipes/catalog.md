@@ -25,7 +25,9 @@ Mỗi file là tài liệu lá không link ra ngoài (`<= 30` dòng), gồm `## 
 | `survey.md` | `lab` | Ưu tiên Q1 rồi hội nghị đầu ngành, ưu tiên 2-3 năm gần nhất (cũ hơn khi nền tảng kèm lý do), lưu tiêu chí, bảng so sánh đồng nhất |
 | `data-hygiene.md` | `lab` | Khóa split chống leakage, `data/raw/` bất biến, kiểm tra schema/NaN/trùng lặp, tracked `data/processed/manifest.json` |
 | `experiments.md` | `lab` | `data/raw/` bất biến, manifest checksum, một chiều `scripts/` & `notebooks/ -> src/`, lọc số benchmark, `>= 5` lượt xen kẽ báo median và biên độ |
+| `stats-and-eval.md` | `lab` | `p`/effect size/CI đầy đủ, hiệu chỉnh nhiều kiểm định, quét ngụy biện thống kê, khóa test split, ngưỡng tái lập `0%`/`5%`/`10%` |
 | `notebooks.md` | `lab` | Xóa output `.ipynb` trước commit, notebook mỏng, xuất hình sang `artifacts/` |
+| `academic-writing.md` | `lab` | Thang mức khẳng định, bảo vệ từ rào đón, thuật ngữ nhất quán, bỏ từ sáo/xoay vòng từ đồng nghĩa, định nghĩa acronym |
 
 Ví dụ sao chép:
 

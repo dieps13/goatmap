@@ -25,7 +25,9 @@ Every file is a zero-link leaf document (`<= 30` lines) with `## When to Use`, `
 | `survey.md` | `lab` | Prioritize Q1 journals then top conferences, prefer last 2-3 years (older only when seminal with reason), logged criteria, aligned comparison tables |
 | `data-hygiene.md` | `lab` | Split-before-transform leakage guard, immutable `data/raw/`, schema/NaN/duplicate checks, tracked `data/processed/manifest.json` |
 | `experiments.md` | `lab` | Immutable `data/raw/`, manifest checksums, one-way `scripts/` & `notebooks/ -> src/`, benchmark vetting, `>= 5` alternating trials with median and range |
+| `stats-and-eval.md` | `lab` | Exact `p`/effect size/CI, multiple-comparison correction, fallacy screen, locked test split, `0%`/`5%`/`10%` reproducibility tolerances |
 | `notebooks.md` | `lab` | Output-stripped `.ipynb` hygiene, thin analysis notebooks, plots to `artifacts/` |
+| `academic-writing.md` | `lab` | Claim-strength ladder, protected hedges, consistent terminology, no filler/synonym cycling, defined acronyms |
 
 Example copy command:
 
