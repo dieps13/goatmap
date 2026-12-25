@@ -4,6 +4,28 @@ All notable changes to GoatMap (`goat-map`) are documented in this file.
 
 The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 tag `v0.5-legacy` belongs to the archived Vibe prototype prior to the GoatMap v2 architecture.
 
+## [0.4.1] - 2026-12-25
+
+### Added
+
+- Release spec `goat/map/specs/releases/v0-4.md` documenting `0.4.0` scope and acceptance criteria (and trimmed v0.4 ADR links from `v0-3.md`).
+- Browsable `catalog/README.md` index linking all 20 `catalog/craft/` playbooks and 7 `catalog/checks/` scripts with zero upward links.
+- Real dogfooded `goat/tracks/build/` records with strict LF `Plan-SHA` hashes (`2026-12-25-remove-vitepress-website`, `2026-12-25-v0-4-release-spec`, and `2026-12-25-mountain-goat-docs-overhaul`).
+
+### Changed
+
+- Overhauled `README.md` around the Mountain Goat narrative (centered mascot hero, badges, quick jump nav, 4-column fact strip, cliff-vs-trail comparison, 30-second quickstart, Mermaid 5-layer DAG, terrain matrix, agent skill install blocks, and FAQ).
+- Relocated `mascot.jpg` and `logo.svg` from `website/public/` to `assets/`.
+
+### Removed
+
+- Unhosted VitePress `website/` directory and Node.js `docs` CI job to keep the main repository focused on Python, Markdown governance, and skills.
+
+### Fixed
+
+- Made `os.lstat` monkeypatches POSIX-safe in `tests/unit/test_fs.py` and `tests/unit/test_map.py` for Linux CI.
+- Anchored root `.gitignore` (`build/` -> `/build/`) so `goat/tracks/build/` is no longer silently gitignored.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

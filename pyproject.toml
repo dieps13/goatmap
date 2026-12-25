@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "goat-map"
-version = "0.4.0"
+version = "0.4.1"
 description = "Deterministic agent-first harness CLI connecting coding-agent speed to clean software architecture."
 readme = "README.md"
 license = { file = "LICENSE" }

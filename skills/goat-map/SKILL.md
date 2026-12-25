@@ -4,7 +4,7 @@ description: Bootstrap and operate GoatMap (gmap) context governance in prod or 
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11 for gmap CLI.
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "0.4.1"
   repository: "https://github.com/dieps13/goat-map"
 ---
 

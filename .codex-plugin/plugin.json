@@ -1,6 +1,6 @@
 {
   "name": "goat-map",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Bootstrap and operate GoatMap (gmap) Markdown-first context governance and deterministic checks for prod and lab repos.",
   "author": {
     "name": "dieps13",
