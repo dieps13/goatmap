@@ -68,6 +68,25 @@ def test_git_missing_executable_and_timeout_raise_git_error(
         run_git(tmp_path, ["status"], timeout=1.0)
 
 
+def test_run_git_disables_stdin_and_terminal_prompts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: list[dict[str, object]] = []
+
+    def fake_run(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+        captured.append(dict(kwargs))
+        return subprocess.CompletedProcess(args=["git"], returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    run_git(tmp_path, ["status"])
+    assert len(captured) == 1
+    assert captured[0]["shell"] is False
+    assert captured[0]["stdin"] is subprocess.DEVNULL
+    env = captured[0]["env"]
+    assert isinstance(env, dict)
+    assert env["GIT_TERMINAL_PROMPT"] == "0"
+
+
 def test_set_hooks_path_invalid_and_non_git_raise_git_error(tmp_path: Path) -> None:
     for bad_path in ("", "   "):
         with pytest.raises(GitError, match="must not be empty"):

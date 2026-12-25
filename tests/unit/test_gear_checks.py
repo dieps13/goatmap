@@ -116,3 +116,33 @@ def test_custom_checks_refuses_file_instead_of_dir(tmp_path: Path) -> None:
     result = run_gear_checks(tmp_path, _default_config())
     assert result.status == "error"
     assert result.findings[0].rule == "gear-checks-error"
+
+
+def test_custom_checks_surfaces_exit2_stderr_sanitizes_ansi_and_closes_stdin(
+    tmp_path: Path,
+) -> None:
+    _write_check(
+        tmp_path,
+        "01_stdin.py",
+        "import sys\nassert sys.stdin.read() == ''\n",
+    )
+    _write_check(
+        tmp_path,
+        "02_ansi.py",
+        "import sys\nsys.stderr.write('\\x1b[31mbad\\x1b[0m\\n')\nsys.exit(1)\n",
+    )
+    _write_check(
+        tmp_path,
+        "03_err2.py",
+        "import sys\nsys.stderr.write('git ls-files failed\\n')\nsys.exit(2)\n",
+    )
+
+    result = run_gear_checks(tmp_path, _default_config())
+    assert result.status == "error"
+    by_path = {finding.path: finding for finding in result.findings}
+    assert "goat/gear/01_stdin.py" not in by_path
+    ansi_msg = by_path["goat/gear/02_ansi.py"].message
+    assert "\x1b" not in ansi_msg
+    assert "bad" in ansi_msg
+    assert by_path["goat/gear/03_err2.py"].rule == "gear-check-error"
+    assert by_path["goat/gear/03_err2.py"].message == "git ls-files failed"

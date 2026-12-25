@@ -1,8 +1,10 @@
 """Safety scan check for sensitive files, hardcoded secrets, and hidden Unicode."""
 
+import codecs
 import re
 import time
 from pathlib import Path
+from typing import Protocol
 
 from goatmap.core import (
     CAMP_DIR_REL_PATH,
@@ -20,8 +22,14 @@ from goatmap.core import (
 
 _CHECK_ID = "safety"
 _BINARY_PROBE_BYTES = 8192
+_STREAM_CHUNK_BYTES = 65_536
 _PDF_MAGIC = b"%PDF-"
 _UTF8_BOM = b"\xef\xbb\xbf"
+_LINE_BREAK_RE = re.compile(r"\r\n|\r|\n")
+
+
+class _ReadableBytes(Protocol):
+    def read(self, size: int = -1, /) -> bytes: ...
 
 _HIDDEN_UNICODE_RE = re.compile(
     r"[\u00ad\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e"
@@ -98,31 +106,68 @@ def _walk_goat_files(safe_root: Path) -> list[str]:
     return found
 
 
-def _scan_text_lines(rel: str, text: str) -> list[Finding]:
-    """Scan decoded text lines for hidden Unicode and secret patterns without echoing values."""
-    findings: list[Finding] = []
-    for line_no, line in enumerate(text.splitlines(), 1):
-        if _HIDDEN_UNICODE_RE.search(line):
+def _scan_line(rel: str, line_no: int, line: str, findings: list[Finding]) -> None:
+    """Scan a single decoded line for hidden Unicode and secret patterns without echoing values."""
+    if _HIDDEN_UNICODE_RE.search(line):
+        findings.append(
+            Finding(
+                path=rel,
+                line=line_no,
+                rule="hidden-unicode",
+                message="Hidden or bidirectional Unicode control character detected",
+                fix="Remove invisible or bidirectional control characters",
+            )
+        )
+    for rule_id, pattern in _SECRET_PATTERNS:
+        if pattern.search(line):
             findings.append(
                 Finding(
                     path=rel,
                     line=line_no,
-                    rule="hidden-unicode",
-                    message="Hidden or bidirectional Unicode control character detected",
-                    fix="Remove invisible or bidirectional control characters",
+                    rule=rule_id,
+                    message="Potential hardcoded credential detected",
+                    fix="Remove credential, rotate secret, and load via environment",
                 )
             )
-        for rule_id, pattern in _SECRET_PATTERNS:
-            if pattern.search(line):
-                findings.append(
-                    Finding(
-                        path=rel,
-                        line=line_no,
-                        rule=rule_id,
-                        message="Potential hardcoded credential detected",
-                        fix="Remove credential, rotate secret, and load via environment",
-                    )
-                )
+
+
+def _scan_stream(rel: str, head: bytes, handle: _ReadableBytes) -> list[Finding]:
+    """Stream-decode UTF-8 chunks and scan lines without loading entire files into memory."""
+    findings: list[Finding] = []
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    buffer = ""
+    line_no = 0
+    pending_cr = False
+
+    def feed(text: str, *, is_eof: bool) -> None:
+        nonlocal buffer, line_no, pending_cr
+        if pending_cr:
+            if text.startswith("\n"):
+                text = text[1:]
+            pending_cr = False
+        buffer += text
+        start = 0
+        for match in _LINE_BREAK_RE.finditer(buffer):
+            line_no += 1
+            _scan_line(rel, line_no, buffer[start : match.start()], findings)
+            start = match.end()
+            if match.group(0) == "\r" and match.end() == len(buffer) and not is_eof:
+                pending_cr = True
+        buffer = buffer[start:]
+        if is_eof and buffer:
+            line_no += 1
+            _scan_line(rel, line_no, buffer, findings)
+            buffer = ""
+
+    first_chunk = head[len(_UTF8_BOM) :] if head.startswith(_UTF8_BOM) else head
+    if first_chunk:
+        feed(decoder.decode(first_chunk, final=False), is_eof=False)
+    while True:
+        chunk = handle.read(_STREAM_CHUNK_BYTES)
+        if not chunk:
+            break
+        feed(decoder.decode(chunk, final=False), is_eof=False)
+    feed(decoder.decode(b"", final=True), is_eof=True)
     return findings
 
 
@@ -156,16 +201,12 @@ def run_safety_scan(repo_root: Path, config: GoatMapConfig) -> GateResult:
                     head = handle.read(_BINARY_PROBE_BYTES)
                     if b"\x00" in head or head.startswith(_PDF_MAGIC):
                         continue
-                    raw = head + handle.read()
+                    findings.extend(_scan_stream(rel, head, handle))
             except OSError as exc:
                 raise SafetyError(
                     f"Cannot read file {rel}: {exc}",
                     fix="Verify the file exists and is readable.",
                 ) from exc
-            if raw.startswith(_UTF8_BOM):
-                raw = raw[len(_UTF8_BOM) :]
-            text = raw.decode("utf-8", errors="replace")
-            findings.extend(_scan_text_lines(rel, text))
     except (GitError, SafetyError, ConfigError) as exc:
         return GateResult(
             _CHECK_ID,

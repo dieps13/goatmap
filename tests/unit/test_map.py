@@ -341,8 +341,9 @@ def test_skips_binary_non_utf8_goat_gitignored_and_deleted(tmp_path: Path) -> No
     _init_git_repo(tmp_path)
     _write(tmp_path, ".gitignore", "ignored.py\n")
     _write(tmp_path, "ignored.py", "def ignored_fn(): pass\n")
-    _write(tmp_path, ".goat/internal.py", "def goat_internal(): pass\n")
+    _write(tmp_path, "goat/gear/internal.py", "def goat_internal(): pass\n")
     _write(tmp_path, "goat/camp/scratch.py", "def goat_tmp_fn(): pass\n")
+    _write(tmp_path, "src/goat/real.py", "def src_goat_fn(): pass\n")
     _write(tmp_path, "src/tmp/real.py", "def src_tmp_fn(): pass\n")
     _write(tmp_path, "keep.py", "def kept(): pass\n")
     deleted = _write(tmp_path, "deleted.py", "def gone(): pass\n")
@@ -366,8 +367,24 @@ def test_skips_binary_non_utf8_goat_gitignored_and_deleted(tmp_path: Path) -> No
     assert {entry.path: entry.symbols for entry in result.entries} == {
         "bom.py": ("bom_fn",),
         "keep.py": ("kept",),
+        "src/goat/real.py": ("src_goat_fn",),
         "src/tmp/real.py": ("src_tmp_fn",),
     }
+
+
+def test_public_symbols_prioritized_before_private_helpers(tmp_path: Path) -> None:
+    _init_git_repo(tmp_path)
+    _write(
+        tmp_path,
+        "pkg/mod.py",
+        "def _a(): pass\n"
+        "def _b(): pass\n"
+        "def _c(): pass\n"
+        "def pub_one(): pass\n"
+        "def pub_two(): pass\n",
+    )
+    result = build_codebase_map(tmp_path)
+    assert result.entries[0].symbols == ("pub_one", "pub_two", "_a")
 
 
 def test_errors_non_git_and_invalid_budgets(tmp_path: Path) -> None:

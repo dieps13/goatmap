@@ -16,12 +16,15 @@ def run_git(
     preserve_newlines: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     """Run git without shell=True using UTF-8 output handling."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     try:
         if preserve_newlines:
             raw_proc = subprocess.run(
                 ["git", *args],
                 cwd=repo_root,
+                env=env,
                 shell=False,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 timeout=timeout,
                 check=False,
@@ -35,7 +38,9 @@ def run_git(
         return subprocess.run(
             ["git", *args],
             cwd=repo_root,
+            env=env,
             shell=False,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             encoding="utf-8",

@@ -778,9 +778,16 @@ def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
                                 )
                             )
                             continue
-                        candidate = Path(
-                            os.path.normpath(os.path.join(str(base_dir), decoded_path))
-                        )
+                        if decoded_path.startswith("/") and not decoded_path.startswith("//"):
+                            candidate = Path(
+                                os.path.normpath(
+                                    os.path.join(str(safe_root), decoded_path.lstrip("/"))
+                                )
+                            )
+                        else:
+                            candidate = Path(
+                                os.path.normpath(os.path.join(str(base_dir), decoded_path))
+                            )
                         if not _is_lexically_within(safe_root, candidate):
                             findings.append(
                                 Finding(

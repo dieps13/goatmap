@@ -12,6 +12,7 @@ from goatmap.core.fs import ensure_within_root
 from goatmap.core.git_utils import is_git_repo
 from goatmap.core.models import (
     CAMP_DIR_REL_PATH,
+    GOAT_DIR,
     LITERATURE_ARCHIVE_REL_PATHS,
     ConfigError,
     GitError,
@@ -24,7 +25,7 @@ MAX_MAP_BUDGET = 65536
 
 _BINARY_PROBE_BYTES = 8192
 _MAX_SOURCE_BYTES = 2_000_000
-_EXCLUDED_SEGMENTS = frozenset({".goat", ".git"})
+_EXCLUDED_SEGMENTS = frozenset({".git"})
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 _SHARED_DIR_RE = re.compile(
     r"(?:util|helper|lib|common|shared|core|model|schema|api)",
@@ -205,6 +206,8 @@ def _list_candidate_paths(safe_root: Path) -> list[str]:
         posix_path = PurePosixPath(rel)
         if rel == CAMP_DIR_REL_PATH or rel.startswith(f"{CAMP_DIR_REL_PATH}/"):
             continue
+        if rel == GOAT_DIR or rel.startswith(f"{GOAT_DIR}/"):
+            continue
         if any(
             rel == prefix or rel.startswith(f"{prefix}/")
             for prefix in LITERATURE_ARCHIVE_REL_PATHS
@@ -271,12 +274,16 @@ def _extract_symbols(text: str, ext: str) -> tuple[str, ...]:
     ]
     matches.sort(key=lambda item: item[0])
     seen: set[str] = set()
-    symbols: list[str] = []
+    public: list[str] = []
+    private: list[str] = []
     for _pos, name in matches:
         if name not in seen:
             seen.add(name)
-            symbols.append(name)
-    return tuple(symbols)
+            if name.startswith("_"):
+                private.append(name)
+            else:
+                public.append(name)
+    return tuple((*public, *private))
 
 
 def _rank_and_cap_entries(items: list[tuple[str, tuple[str, ...]]]) -> list[MapEntry]:

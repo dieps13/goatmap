@@ -33,13 +33,13 @@ def _sanitize_output_text(text: str) -> str:
     return _CONTROL_CHARS_RE.sub(" ", text).strip()
 
 
-def _child_env() -> dict[str, str]:
+def child_env() -> dict[str, str]:
     env = dict(os.environ)
     env.pop("PYTEST_CURRENT_TEST", None)
     return env
 
 
-def _terminate_process_tree(proc: subprocess.Popen[str]) -> None:
+def terminate_process_tree(proc: subprocess.Popen[str]) -> None:
     if sys.platform == "win32":
         system_root = os.environ.get("SystemRoot", r"C:\Windows")
         taskkill = Path(system_root) / "System32" / "taskkill.exe"
@@ -61,7 +61,7 @@ def _terminate_process_tree(proc: subprocess.Popen[str]) -> None:
         proc.kill()
 
 
-def _first_output_line(stderr: str, stdout: str, *, default: str) -> str:
+def first_output_line(stderr: str, stdout: str, *, default: str) -> str:
     for stream in (stderr, stdout):
         for line in stream.splitlines():
             stripped = _sanitize_output_text(line)
@@ -135,12 +135,12 @@ def run_external_command(
 
     try:
         cmd_argv = [resolved, *spec.cmd[1:]]
-        child_env = _child_env()
+        proc_env = child_env()
         if sys.platform == "win32":
             proc = subprocess.Popen(
                 cmd_argv,
                 cwd=safe_root,
-                env=child_env,
+                env=proc_env,
                 shell=False,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
@@ -154,7 +154,7 @@ def run_external_command(
             proc = subprocess.Popen(
                 cmd_argv,
                 cwd=safe_root,
-                env=child_env,
+                env=proc_env,
                 shell=False,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
@@ -167,7 +167,7 @@ def run_external_command(
         try:
             stdout, stderr = proc.communicate(timeout=effective_timeout)
         except subprocess.TimeoutExpired:
-            _terminate_process_tree(proc)
+            terminate_process_tree(proc)
             try:
                 proc.communicate(timeout=5.0)
             except (subprocess.TimeoutExpired, OSError):
@@ -213,7 +213,7 @@ def run_external_command(
     if proc.returncode == 0:
         return GateResult(spec.id, "pass", elapsed)
     if proc.returncode == 1:
-        detail = _first_output_line(
+        detail = first_output_line(
             stderr,
             stdout,
             default=f"Command '{spec.id}' failed (exit 1)",
@@ -235,7 +235,7 @@ def run_external_command(
                 ),
             ),
         )
-    detail = _first_output_line(
+    detail = first_output_line(
         stderr,
         stdout,
         default=f"Command '{spec.id}' exited with code {proc.returncode}",

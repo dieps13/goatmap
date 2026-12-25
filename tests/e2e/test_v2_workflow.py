@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from goatmap.cli import build_parser, main
+from goatmap.core import list_repo_files
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -323,3 +324,63 @@ def test_v3_strict_mode_protects_process_md(
         capsys, ["-C", str(repo), "check", "--only", "protected-files", "--allow-protected"]
     )
     assert prot_ok == 0
+
+
+def test_init_keeps_tracks_build_tracked_when_root_ignores_build(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "pyrepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+    (repo / ".gitignore").write_text("build/\n", encoding="utf-8")
+
+    init_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "init"])
+    assert init_code == 0
+
+    plan_rel = "goat/tracks/build/2026-12-25-demo/plan.md"
+    plan_path = repo / plan_rel
+    plan_path.parent.mkdir(parents=True, exist_ok=True)
+    plan_path.write_text("# Demo\n\n## Goal\nKeep tracked.\n", encoding="utf-8")
+
+    ignored_proc = subprocess.run(
+        ["git", "check-ignore", plan_rel],
+        cwd=repo,
+        shell=False,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert ignored_proc.returncode != 0
+    assert plan_rel in list_repo_files(repo)
+
+
+def test_status_reports_both_track_error_and_track_stale(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "mixedtracks"
+    repo.mkdir()
+    _init_git_repo(repo)
+
+    init_code, _, _ = _run_gmap(capsys, ["-C", str(repo), "init"])
+    assert init_code == 0
+
+    err_dir = repo / "goat" / "tracks" / "build" / "2026-12-25-missing-plan"
+    err_dir.mkdir(parents=True, exist_ok=True)
+
+    stale_dir = repo / "goat" / "tracks" / "build" / "2026-12-25-stale"
+    (stale_dir / "runs").mkdir(parents=True, exist_ok=True)
+    (stale_dir / "plan.md").write_text("# Stale\n\n## Goal\nChanged.\n", encoding="utf-8")
+    (stale_dir / "runs" / "2026-12-25_agent.md").write_text(
+        "Plan-SHA: 00000000\nActor: agent\nResult: pass\nCommit: -\n",
+        encoding="utf-8",
+    )
+
+    code, out, _ = _run_gmap(capsys, ["-C", str(repo), "status", "--json"])
+    assert code == 2
+    payload = json.loads(out)
+    tracks_health = next(item for item in payload["health"] if item["id"] == "tracks")
+    assert tracks_health["status"] == "error"
+    rules = {finding["rule"] for finding in tracks_health["findings"]}
+    assert {"track-error", "track-stale"}.issubset(rules)

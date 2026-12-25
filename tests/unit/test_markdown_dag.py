@@ -488,3 +488,28 @@ def test_markdown_dag_enforces_local_goat_core_docs_and_budgets(tmp_path: Path) 
     rules = {(f.path, f.rule) for f in failed.findings}
     assert ("goat/LEGEND.md", "dag-forbidden-link") in rules
     assert ("goat/LEGEND.md", "doc-budget-lines") in rules
+
+
+def test_markdown_dag_resolves_root_relative_links_safely(tmp_path: Path) -> None:
+    _seed_valid_tree(tmp_path)
+    _write(
+        tmp_path,
+        "docs/guide.md",
+        "# Guide\n\n[readme](/README.md) [app](/src/app.py)\n",
+    )
+    passed = run_markdown_dag(tmp_path, _cfg())
+    assert passed.status == "pass"
+    assert passed.findings == ()
+
+    _write(
+        tmp_path,
+        "docs/bad.md",
+        "# Bad\n\n"
+        "[open](/goat/map/rfcs/open/2026-12-24-draft.md)\n"
+        "[escape](/../../etc/passwd)\n",
+    )
+    failed = run_markdown_dag(tmp_path, _cfg())
+    assert failed.status == "fail"
+    rules = {(f.path, f.rule) for f in failed.findings}
+    assert ("docs/bad.md", "dag-rfc-open-link") in rules
+    assert ("docs/bad.md", "broken-link") in rules

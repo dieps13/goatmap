@@ -226,3 +226,53 @@ def test_safety_scan_skips_refs_pdfs_and_pdf_header_without_full_read(
     assert result.status == "pass"
     assert result.findings == ()
     assert read_sizes == [8192]
+
+
+def test_safety_scan_streams_large_text_file_across_chunks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _init_git_repo(tmp_path)
+    fake_aws = "AKIA" + "0123456789ABCDEF"
+    filler_lines = [("safe line " + ("x" * 90) + "\r\n") for _ in range(1100)]
+    payload = "".join(filler_lines) + f"token = '{fake_aws}'\r\n" + "tail\r\n"
+    target = tmp_path / "large.txt"
+    target.write_bytes(payload.encode("utf-8"))
+    assert target.stat().st_size > 100_000
+
+    original_open = Path.open
+    read_sizes: list[int] = []
+
+    class _ChunkSpy:
+        def __init__(self, inner: BinaryIO) -> None:
+            self._inner = inner
+
+        def __enter__(self) -> "_ChunkSpy":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            self._inner.close()
+
+        def read(self, size: int = -1) -> bytes:
+            read_sizes.append(size)
+            if size < 0:
+                raise AssertionError("Text file must be streamed, not read unbounded")
+            return self._inner.read(size)
+
+    def tracking_open(self: Path, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
+        handle: Any = original_open(self, mode, *args, **kwargs)
+        if self.name == "large.txt" and "b" in mode:
+            return _ChunkSpy(cast(BinaryIO, handle))
+        return handle
+
+    monkeypatch.setattr(Path, "open", tracking_open)
+
+    result = run_safety_scan(tmp_path, _default_config())
+    assert result.status == "fail"
+    assert len(result.findings) == 1
+    finding = result.findings[0]
+    assert finding.path == "large.txt"
+    assert finding.line == 1101
+    assert finding.rule == "secret-aws-key"
+    assert fake_aws not in json.dumps(result.to_dict())
+    assert all(size > 0 for size in read_sizes)
+    assert len(read_sizes) >= 3

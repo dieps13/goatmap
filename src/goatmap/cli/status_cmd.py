@@ -203,30 +203,34 @@ def run_status(
         all_tracks = inspect_tracks(safe_root, config.tracks if config is not None else None)
         error_items = [item for item in all_tracks if item.status == "ERROR"]
         stale_items = [item for item in all_tracks if item.status == "STALE"]
+        track_findings: list[Finding] = [
+            Finding(
+                path=f"goat/tracks/{item.track}/{item.item_id}",
+                line=None,
+                rule="track-error",
+                message=item.detail or "Invalid track item",
+                fix="Fix the reported track item structure under goat/tracks/",
+            )
+            for item in error_items
+        ]
+        track_findings.extend(
+            Finding(
+                path=f"goat/tracks/{item.track}/{item.item_id}",
+                line=None,
+                rule="track-stale",
+                message=item.detail or "Plan-SHA mismatch",
+                fix="Record a fresh run summary matching the current plan.md SHA",
+            )
+            for item in stale_items
+        )
         if error_items:
-            findings = tuple(
-                Finding(
-                    path=f"goat/tracks/{item.track}/{item.item_id}",
-                    line=None,
-                    rule="track-error",
-                    message=item.detail or "Invalid track item",
-                    fix="Fix the reported track item structure under goat/tracks/",
-                )
-                for item in error_items
+            results.append(
+                GateResult("tracks", "error", _elapsed_ms(tracks_started), tuple(track_findings))
             )
-            results.append(GateResult("tracks", "error", _elapsed_ms(tracks_started), findings))
         elif stale_items:
-            findings = tuple(
-                Finding(
-                    path=f"goat/tracks/{item.track}/{item.item_id}",
-                    line=None,
-                    rule="track-stale",
-                    message=item.detail or "Plan-SHA mismatch",
-                    fix="Record a fresh run summary matching the current plan.md SHA",
-                )
-                for item in stale_items
+            results.append(
+                GateResult("tracks", "fail", _elapsed_ms(tracks_started), tuple(track_findings))
             )
-            results.append(GateResult("tracks", "fail", _elapsed_ms(tracks_started), findings))
         else:
             results.append(GateResult("tracks", "pass", _elapsed_ms(tracks_started)))
     except (SafetyError, GitError, ConfigError) as exc:

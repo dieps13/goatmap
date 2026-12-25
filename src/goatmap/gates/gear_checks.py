@@ -1,5 +1,6 @@
 """Gear checks runner executing repository scripts under goat/gear/*.py."""
 
+import contextlib
 import subprocess
 import sys
 import time
@@ -14,22 +15,17 @@ from goatmap.core import (
     SafetyError,
     ensure_within_root,
 )
+from goatmap.gates.external_commands import (
+    child_env,
+    first_output_line,
+    terminate_process_tree,
+)
 
 _CHECK_ID = "gear-checks"
-_MAX_MESSAGE_LEN = 200
 
 
 def _elapsed_ms(started: float) -> int:
     return int((time.perf_counter() - started) * 1000)
-
-
-def _first_output_line(stderr: str, stdout: str) -> str:
-    for stream in (stderr, stdout):
-        for line in stream.splitlines():
-            stripped = line.strip()
-            if stripped:
-                return stripped[:_MAX_MESSAGE_LEN]
-    return "Gear check failed (exit 1)"
 
 
 def _discover_scripts(safe_root: Path) -> list[Path]:
@@ -93,28 +89,59 @@ def run_gear_checks(
     for script in scripts:
         rel = script.relative_to(safe_root).as_posix()
         try:
-            proc = subprocess.run(
-                [sys.executable, str(script)],
-                cwd=safe_root,
-                shell=False,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            findings.append(
-                Finding(
-                    path=rel,
-                    line=None,
-                    rule="gear-check-error",
-                    message=f"Gear check timed out after {timeout}s",
-                    fix=f"Optimize {rel} to finish within {timeout}s",
+            cmd_argv = [sys.executable, str(script)]
+            proc_env = child_env()
+            if sys.platform == "win32":
+                proc = subprocess.Popen(
+                    cmd_argv,
+                    cwd=safe_root,
+                    env=proc_env,
+                    shell=False,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
                 )
-            )
-            continue
+            else:
+                proc = subprocess.Popen(
+                    cmd_argv,
+                    cwd=safe_root,
+                    env=proc_env,
+                    shell=False,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    start_new_session=True,
+                )
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                terminate_process_tree(proc)
+                try:
+                    proc.communicate(timeout=5.0)
+                except (subprocess.TimeoutExpired, OSError):
+                    if proc.stdout is not None:
+                        with contextlib.suppress(OSError):
+                            proc.stdout.close()
+                    if proc.stderr is not None:
+                        with contextlib.suppress(OSError):
+                            proc.stderr.close()
+                findings.append(
+                    Finding(
+                        path=rel,
+                        line=None,
+                        rule="gear-check-error",
+                        message=f"Gear check timed out after {timeout}s",
+                        fix=f"Optimize {rel} to finish within {timeout}s",
+                    )
+                )
+                continue
         except OSError as exc:
             findings.append(
                 Finding(
@@ -135,7 +162,11 @@ def run_gear_checks(
                     path=rel,
                     line=None,
                     rule="gear-check-failed",
-                    message=_first_output_line(proc.stderr, proc.stdout),
+                    message=first_output_line(
+                        stderr,
+                        stdout,
+                        default="Gear check failed (exit 1)",
+                    ),
                     fix=f"Fix the issue reported by {rel}",
                 )
             )
@@ -145,7 +176,11 @@ def run_gear_checks(
                     path=rel,
                     line=None,
                     rule="gear-check-error",
-                    message=f"Gear check exited with code {proc.returncode}",
+                    message=first_output_line(
+                        stderr,
+                        stdout,
+                        default=f"Gear check exited with code {proc.returncode}",
+                    ),
                     fix=f"Ensure {rel} exits 0 on pass or 1 on failure",
                 )
             )
