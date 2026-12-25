@@ -1,4 +1,4 @@
-# GoatMap CLI Reference (`gmap 0.3.1`)
+# GoatMap CLI Reference (`gmap 0.4.0`)
 
 ## Install
 
@@ -20,7 +20,7 @@ gmap --version
 - `-C <dir>`, `--directory <dir>`: run as if started in `<dir>`.
 - `--json`: emit a single ASCII JSON object.
 - `--debug`: print Python tracebacks on errors.
-- `--version`: print CLI name and version (`0.3.1`) and exit `0`.
+- `--version`: print CLI name and version (`0.4.0`) and exit `0`.
 
 ## Subcommands
 

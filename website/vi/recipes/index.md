@@ -1,6 +1,6 @@
 # Ngôn ngữ & Custom Checks
 
-Các cấu hình `goat/config.toml` (`version = 2`, GoatMap `0.3.1`) copy-paste cho ngôn ngữ giao phần mềm và repo nghiên cứu `lab`, kèm cách thêm check riêng của repository trong `goat/gear/*.py`. GoatMap không kèm plugin ngôn ngữ và chạy trực tiếp mọi công cụ với `shell=False`.
+Các cấu hình `goat/config.toml` (`version = 2`, GoatMap `0.4.0`) copy-paste cho ngôn ngữ giao phần mềm và repo nghiên cứu `lab`, kèm cách thêm check riêng của repository trong `goat/gear/*.py`. GoatMap không kèm plugin ngôn ngữ và chạy trực tiếp mọi công cụ với `shell=False`.
 
 Xem kho playbook tùy chọn cho `goat/craft/` và các check Python copy dùng ngay tại [Thư viện Standards & Checks](./catalog.md).
 

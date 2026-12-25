@@ -6,8 +6,8 @@ hero:
   text: Composable Context OS + 3-Command Enforcer
   tagline: Mountain goats cross steep cliffs without slipping and leave a trail behind. GoatMap does the same for AI coding and research agents with prod/lab profiles, cruise/guided/strict modes, and init/status/check. Zero runtime dependencies.
   image:
-    src: /logo.svg
-    alt: GoatMap Logo
+    src: /mascot.jpg
+    alt: GoatMap Mascot
   actions:
     - theme: brand
       text: Get Started

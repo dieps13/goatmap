@@ -1,6 +1,8 @@
 # GoatMap
 
-Markdown-first context governance and deterministic checks CLI (`0.3.1`).
+<p align="center"><img src="website/public/mascot.jpg" alt="GoatMap Mascot" width="200" /></p>
+
+Markdown-first context governance and deterministic checks CLI (`0.4.0`).
 
 Mountain goats cross steep, chaotic cliffs without slipping -- and leave a clear trail others can follow. **GoatMap** does the same for AI coding and research agents: turning messy context into one self-contained `goat/` directory (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `craft/`, `map/`, `tracks/`, `gear/`, `camp/`) managed by a 3-command CLI (`init`, `status`, `check`).
 
@@ -72,3 +74,7 @@ All manifests share `./skills/` with zero duplicated prompt files. Install the `
 ## For AI Agents
 
 Start with [AGENTS.md](AGENTS.md). It routes to mandatory laws, trail workflow, legend terminology, and on-demand maps.
+
+## License
+
+Released under the MIT License. See `LICENSE`.

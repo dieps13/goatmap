@@ -1,6 +1,6 @@
 # CLI Reference
 
-GoatMap (`0.3.1`) exposes exactly **3 commands**: `init`, `status`, and `check`.
+GoatMap (`0.4.0`) exposes exactly **3 commands**: `init`, `status`, and `check`.
 
 ## Global Flags
 
@@ -11,7 +11,7 @@ Accepted before or after the command name:
 | `-C`, `--directory <dir>` | Run as if started inside `<dir>` |
 | `--json` | Emit a single-object ASCII JSON report (`ensure_ascii=True`) |
 | `--debug` | Print Python tracebacks on errors |
-| `--version` | Print the CLI version (`0.3.1`) and exit |
+| `--version` | Print the CLI version (`0.4.0`) and exit |
 
 ## Exit Codes
 

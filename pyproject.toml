@@ -4,11 +4,39 @@ build-backend = "hatchling.build"
 
 [project]
 name = "goat-map"
-version = "0.3.1"
+version = "0.4.0"
 description = "Deterministic agent-first harness CLI connecting coding-agent speed to clean software architecture."
 readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "dieps13" }]
+keywords = [
+  "ai-agents",
+  "context-governance",
+  "markdown-dag",
+  "cli",
+  "productivity",
+  "research",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+]
 requires-python = ">=3.11"
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/dieps13/goat-map"
+Repository = "https://github.com/dieps13/goat-map"
+Issues = "https://github.com/dieps13/goat-map/issues"
 
 [project.scripts]
 gmap = "goatmap.cli:main"

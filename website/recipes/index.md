@@ -1,6 +1,6 @@
 # Languages & Custom Checks
 
-Copy-paste `goat/config.toml` (`version = 2`, GoatMap `0.3.1`) configurations for shipping languages and `lab` research repos, plus how to add repository-specific checks under `goat/gear/*.py`. GoatMap ships zero language plugins and runs every tool directly with `shell=False`.
+Copy-paste `goat/config.toml` (`version = 2`, GoatMap `0.4.0`) configurations for shipping languages and `lab` research repos, plus how to add repository-specific checks under `goat/gear/*.py`. GoatMap ships zero language plugins and runs every tool directly with `shell=False`.
 
 For opt-in `goat/craft/` playbooks and ready-to-copy Python checks, browse the [Standards & Checks Catalog](./catalog.md).
 

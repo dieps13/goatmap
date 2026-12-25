@@ -2,8 +2,9 @@
 name: goat-map
 description: Bootstrap and operate GoatMap (gmap) context governance in prod or lab repositories. Use when asked to set up GoatMap, run gmap init/status/check, select catalog/craft playbooks or catalog/checks scripts, or inspect goat/tracks state.
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11 for gmap CLI.
+license: MIT
 metadata:
-  version: "0.3.1"
+  version: "0.4.0"
   repository: "https://github.com/dieps13/goat-map"
 ---
 

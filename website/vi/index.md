@@ -6,8 +6,8 @@ hero:
   text: Context OS linh hoạt + CLI kiểm tra 3 lệnh
   tagline: Như chú dê núi băng qua vách đá hiểm trở và để lại đường mòn rõ ràng, GoatMap quản trị AI agent với hồ sơ prod/lab, chế độ cruise/guided/strict và CLI 3 lệnh init/status/check. Zero runtime dependencies.
   image:
-    src: /logo.svg
-    alt: GoatMap Logo
+    src: /mascot.jpg
+    alt: GoatMap Mascot
   actions:
     - theme: brand
       text: Bắt đầu nhanh

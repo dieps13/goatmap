@@ -1,6 +1,6 @@
 # Core Concepts
 
-GoatMap (`0.3.1`) pairs a **2-Axis Composable Markdown Context OS** under `goat/` with a minimal **3-command enforcer CLI** (`init`, `status`, `check`).
+GoatMap (`0.4.0`) pairs a **2-Axis Composable Markdown Context OS** under `goat/` with a minimal **3-command enforcer CLI** (`init`, `status`, `check`).
 
 ## Design Principles
 

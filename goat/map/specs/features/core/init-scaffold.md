@@ -5,7 +5,7 @@
 
 ## Contract
 
-`gmap init` scaffolds a clean GoatMap `0.3.1` repository layout without external dependencies using two orthogonal axes:
+`gmap init` scaffolds a clean GoatMap `0.4.0` repository layout without external dependencies using two orthogonal axes:
 
 - **Flags:** `--profile {prod,lab}` (default `prod`), `--mode {cruise,guided,strict}` (default `guided`), `--reviewer {human,agent,both}` (default `both` for `guided`/`strict`, `agent` for `cruise`), plus `--local`, `--dry-run`, and `--force`.
 - **Shared backbone (both profiles):** Root `README.md`, managed-fence `AGENTS.md`, and `.githooks/pre-commit` (`0755` on POSIX) outside `--local`, plus `goat/{config.toml,.gitignore,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/craft/_template.md`, `goat/map/{adrs,rfcs/{open,promoted,rejected}}/`, `goat/gear/`, and `goat/camp/{logs,cache}/`.

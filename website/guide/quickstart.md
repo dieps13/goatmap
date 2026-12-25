@@ -1,6 +1,6 @@
 # Quickstart
 
-Attach GoatMap (`0.3.1`) to any Git repository in a few minutes without adding runtime dependencies to your project.
+Attach GoatMap (`0.4.0`) to any Git repository in a few minutes without adding runtime dependencies to your project.
 
 ## Requirements
 

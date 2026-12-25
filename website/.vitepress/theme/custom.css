@@ -31,8 +31,11 @@
 }
 
 .VPHero .image-src {
-  max-width: 220px;
-  max-height: 220px;
+  max-width: 260px;
+  max-height: 260px;
+  border-radius: 24px;
+  border: 2px solid rgba(16, 185, 129, 0.35);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
 }
 
 .VPFeature {

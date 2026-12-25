@@ -1,6 +1,6 @@
 # Bắt đầu nhanh
 
-Gắn GoatMap (`0.3.1`) vào bất kỳ Git repository nào chỉ trong vài phút mà không thêm runtime dependency vào dự án.
+Gắn GoatMap (`0.4.0`) vào bất kỳ Git repository nào chỉ trong vài phút mà không thêm runtime dependency vào dự án.
 
 ## Yêu cầu
 

@@ -71,7 +71,9 @@ def test_skill_frontmatter_size_links_and_safety() -> None:
 
     fm = _parse_frontmatter(text)
     assert set(fm).issubset(_ALLOWED_FRONTMATTER_KEYS)
+    assert (REPO_ROOT / "LICENSE").is_file(), "Missing root LICENSE file"
     assert fm["name"] == "goat-map"
+    assert fm.get("license") == "MIT"
     desc = fm["description"]
     assert isinstance(desc, str) and 1 <= len(desc) <= 1024
     raw_metadata = fm["metadata"]
@@ -114,6 +116,12 @@ def test_plugin_manifests_valid_and_synced() -> None:
             assert payload.get("name") == "goat-map"
         if "version" in payload:
             assert payload["version"] == __version__, f"Version drift in {rel}"
+        if rel in (
+            ".claude-plugin/plugin.json",
+            ".codex-plugin/plugin.json",
+            ".cursor-plugin/plugin.json",
+        ):
+            assert payload.get("license") == "MIT", f"Missing MIT license in {rel}"
         if "skills" in payload:
             raw_skills = payload["skills"]
             if isinstance(raw_skills, str):

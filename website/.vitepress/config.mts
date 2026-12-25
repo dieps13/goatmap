@@ -50,13 +50,13 @@ export default defineConfig({
             text: 'Recipes',
             items: [
               { text: 'Languages & Custom Checks', link: '/recipes/' },
-              { text: 'Standards & Checks Catalog', link: '/recipes/catalog' },
+              { text: 'Craft & Checks Catalog', link: '/recipes/catalog' },
             ],
           },
         ],
         footer: {
           message: 'Python >= 3.11 stdlib-only core. Zero runtime dependencies.',
-          copyright: 'GoatMap Harness',
+          copyright: 'MIT License | GoatMap',
         },
       },
     },
@@ -92,7 +92,7 @@ export default defineConfig({
             text: 'Công thức',
             items: [
               { text: 'Ngôn ngữ & Custom Checks', link: '/vi/recipes/' },
-              { text: 'Thư viện Standards & Checks', link: '/vi/recipes/catalog' },
+              { text: 'Thư viện Craft & Checks', link: '/vi/recipes/catalog' },
             ],
           },
         ],
@@ -112,7 +112,7 @@ export default defineConfig({
         langMenuLabel: 'Ngôn ngữ',
         footer: {
           message: 'Core Python >= 3.11 thuần stdlib. Zero runtime dependencies.',
-          copyright: 'GoatMap Harness',
+          copyright: 'MIT License | GoatMap',
         },
       },
     },
