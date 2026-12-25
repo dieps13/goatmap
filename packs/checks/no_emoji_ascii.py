@@ -1,6 +1,5 @@
-"""Catalog check: block hardcoded user-specific local filesystem paths."""
+"""Pack check: block emojis and non-ASCII bytes outside localization paths."""
 
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -17,42 +16,24 @@ _SCAN_SUFFIXES = frozenset(
         ".rs",
         ".sh",
         ".ps1",
+        ".md",
         ".toml",
         ".yml",
         ".yaml",
         ".json",
-        ".ini",
-        ".cfg",
-        ".ipynb",
+        ".tmpl",
     }
 )
 _SKIP_PREFIXES = (
-    "tests/",
-    "goat/gear/",
+    "website/vi/",
+    "docs/vi/",
+    "i18n/",
+    "locales/",
     "goat/camp/",
     "literature/archive/",
     "goat/literature/archive/",
 )
-_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    (
-        "windows-user-path",
-        re.compile(
-            r"(?i)(?:^|[^A-Za-z0-9_])[A-Z]:[/\\]{1,2}Users[/\\]{1,2}[A-Za-z0-9][A-Za-z0-9._-]*"
-        ),
-    ),
-    (
-        "macos-user-path",
-        re.compile(r"(?:^|[^A-Za-z0-9._-])/Users/[A-Za-z0-9][A-Za-z0-9._-]*"),
-    ),
-    (
-        "linux-home-path",
-        re.compile(r"(?:^|[^A-Za-z0-9._-])/home/[A-Za-z0-9][A-Za-z0-9._-]*"),
-    ),
-    (
-        "wsl-user-path",
-        re.compile(r"(?:^|[^A-Za-z0-9._-])/mnt/[a-zA-Z]/Users/[A-Za-z0-9][A-Za-z0-9._-]*"),
-    ),
-)
+_MAX_LINES_PER_FILE = 5
 
 
 def _list_repo_files() -> list[str]:
@@ -77,17 +58,14 @@ def _list_repo_files() -> list[str]:
 def _should_scan(rel: str) -> bool:
     if rel.startswith(_SKIP_PREFIXES):
         return False
-    path = Path(rel)
-    if path.name == ".env.example":
-        return True
-    return path.suffix.lower() in _SCAN_SUFFIXES
+    return Path(rel).suffix.lower() in _SCAN_SUFFIXES
 
 
 def main() -> int:
     try:
         repo_files = _list_repo_files()
     except (OSError, RuntimeError) as exc:
-        print(f"no_local_paths: {exc}", file=sys.stderr)
+        print(f"no_emoji_ascii: {exc}", file=sys.stderr)
         return 2
 
     findings: list[str] = []
@@ -98,14 +76,26 @@ def main() -> int:
         if not path.is_file():
             continue
         try:
-            text = path.read_text(encoding="utf-8-sig")
-        except (OSError, UnicodeDecodeError) as exc:
-            print(f"no_local_paths: cannot read {rel}: {exc}", file=sys.stderr)
+            raw = path.read_bytes()
+        except OSError as exc:
+            print(f"no_emoji_ascii: cannot read {rel}: {exc}", file=sys.stderr)
             return 2
+        if all(byte <= 127 for byte in raw):
+            continue
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            findings.append(f"{rel}:1: non-ascii non-utf8 bytes")
+            continue
+        reported = 0
         for line_no, line in enumerate(text.splitlines(), start=1):
-            for rule_id, pattern in _PATTERNS:
-                if pattern.search(line):
-                    findings.append(f"{rel}:{line_no}: {rule_id}")
+            for ch in line:
+                if ord(ch) > 127:
+                    findings.append(f"{rel}:{line_no}: non-ascii character U+{ord(ch):04X}")
+                    reported += 1
+                    break
+            if reported >= _MAX_LINES_PER_FILE:
+                break
 
     if findings:
         for item in findings:

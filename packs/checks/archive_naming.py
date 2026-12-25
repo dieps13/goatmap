@@ -1,4 +1,4 @@
-"""Catalog check: validate readable archive PDF filenames and finding metadata."""
+"""Pack check: validate readable archive PDF filenames and finding metadata."""
 
 import re
 import sys

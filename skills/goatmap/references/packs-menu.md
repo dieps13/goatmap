@@ -1,16 +1,16 @@
-# Goatmap Catalog Menu
+# Goatmap Packs Menu
 
-Copy only what the repository needs from this plugin's `catalog/` directory into the target repo:
+Copy only what the repository needs from this plugin's `packs/` directory into the target repo:
 
-- Playbooks: `catalog/craft/<name>.md` -> `goat/craft/<name>.md`
-- Automated checks: `catalog/checks/<name>.py` -> `goat/gear/<name>.py`
+- Playbooks: `packs/craft/<name>.md` -> `goat/craft/<name>.md`
+- Automated checks: `packs/checks/<name>.py` -> `goat/gear/<name>.py`
 
 ## Recommended Starter Sets
 
 - **`prod` starter:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (and `no_local_paths.py` when hardcoding paths is a risk).
 - **`lab` starter:** `text-style.md`, `env-and-config.md`, `citations.md`, `survey.md`, `data-hygiene.md`, `experiments.md` plus `bib_citekey_parity.py`, `archive_naming.py`, and `one_way_src_boundary.py` (add `ipynb_clean.py` if using notebooks).
 
-## Craft Playbooks (`catalog/craft/` -> `goat/craft/`)
+## Craft Playbooks (`packs/craft/` -> `goat/craft/`)
 
 | File | Group | Purpose |
 | :--- | :---: | :--- |
@@ -35,7 +35,7 @@ Copy only what the repository needs from this plugin's `catalog/` directory into
 | `notebooks.md` | `lab` | Output-stripped `.ipynb` hygiene, thin notebooks, plots to `artifacts/` |
 | `academic-writing.md` | `lab` | Claim-strength ladder, protected hedges, consistent terms, acronyms |
 
-## Opt-In Checks (`catalog/checks/` -> `goat/gear/`)
+## Opt-In Checks (`packs/checks/` -> `goat/gear/`)
 
 | Script | Scope | What It Catches |
 | :--- | :---: | :--- |

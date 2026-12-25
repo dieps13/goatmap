@@ -1,20 +1,20 @@
-# Goatmap Craft & Gear Catalog
+# Goatmap Craft & Gear Packs
 
 Pack only the gear the climb requires. `baa init` scaffolds a minimal `goat/craft/_template.md` so repositories start light; copy individual playbooks and automated checks from here only when your workflow actually needs them.
 
 ## How to Install Items
 
-- **Craft playbooks:** copy `catalog/craft/<name>.md` -> `goat/craft/<name>.md`
-- **Automated checks:** copy `catalog/checks/<name>.py` -> `goat/gear/<name>.py`
+- **Craft playbooks:** copy `packs/craft/<name>.md` -> `goat/craft/<name>.md`
+- **Automated checks:** copy `packs/checks/<name>.py` -> `goat/gear/<name>.py`
 
-Every playbook under `catalog/craft/` is pure ASCII, concise, and contains zero outbound Markdown links (safe to drop directly into the leaf `goat/craft/` layer). Every script under `catalog/checks/` uses Python `>= 3.11` standard library only and exits `0` (pass), `1` (blocking violation), or `2` (tool/config error).
+Every playbook under `packs/craft/` is pure ASCII, concise, and contains zero outbound Markdown links (safe to drop directly into the leaf `goat/craft/` layer). Every script under `packs/checks/` uses Python `>= 3.11` standard library only and exits `0` (pass), `1` (blocking violation), or `2` (tool/config error).
 
 ## Recommended Starter Sets
 
 - **`prod` starter:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (add `no_local_paths.py` when hardcoded paths are a risk).
 - **`lab` starter:** `text-style.md`, `env-and-config.md`, `citations.md`, `survey.md`, `data-hygiene.md`, `experiments.md` plus `bib_citekey_parity.py`, `archive_naming.py`, and `one_way_src_boundary.py` (add `ipynb_clean.py` if using notebooks).
 
-## Craft Playbooks (`catalog/craft/` -> `goat/craft/`)
+## Craft Playbooks (`packs/craft/` -> `goat/craft/`)
 
 ### Common Engineering
 
@@ -46,7 +46,7 @@ Every playbook under `catalog/craft/` is pure ASCII, concise, and contains zero 
 | [stats-and-eval.md](craft/stats-and-eval.md) | Exact p/effect size/CI, fallacy screen, `0%`/`5%`/`10%` reproducibility |
 | [survey.md](craft/survey.md) | Prioritize Q1 then top venues, 2-3 year recency, logged search criteria |
 
-## Automated Checks (`catalog/checks/` -> `goat/gear/`)
+## Automated Checks (`packs/checks/` -> `goat/gear/`)
 
 | Script | Scope | What It Catches |
 | :--- | :---: | :--- |

@@ -1,4 +1,4 @@
-"""Catalog check: block newly added lint suppressions and empty except-pass stubs."""
+"""Pack check: block newly added lint suppressions and empty except-pass stubs."""
 
 import re
 import subprocess

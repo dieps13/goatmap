@@ -1,6 +1,6 @@
 ---
 name: goatmap
-description: Bootstrap and operate Goatmap (baa) context governance in prod or lab repositories. Use when asked to set up Goatmap, run baa init/status/check, select catalog/craft playbooks or catalog/checks scripts, or inspect goat/tracks state.
+description: Bootstrap and operate Goatmap (baa) context governance in prod or lab repositories. Use when asked to set up Goatmap, run baa init/status/check, select packs/craft playbooks or packs/checks scripts, or inspect goat/tracks state.
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11 for baa CLI.
 license: MIT
 metadata:
@@ -17,14 +17,14 @@ Goatmap turns messy repository context into one self-contained `goat/` directory
 Read only the reference needed for the current step:
 
 - For CLI subcommands, flags, exit codes, and installation: [commands.md](references/commands.md).
-- For choosing opt-in `catalog/craft/` playbooks and `catalog/checks/` scripts: [catalog-menu.md](references/catalog-menu.md).
+- For choosing opt-in `packs/craft/` playbooks and `packs/checks/` scripts: [packs-menu.md](references/packs-menu.md).
 
 ## Clarify Before Mutating
 
-When the user's request spans setup, adding catalog files, or running checks without a clear action, pause and offer 3 short choices before editing files:
+When the user's request spans setup, adding pack files, or running checks without a clear action, pause and offer 3 short choices before editing files:
 
 1. Bootstrap Goatmap in this repo (`baa init` plus starter craft/checks).
-2. Add selected `catalog/craft/` playbooks or `catalog/checks/` scripts to an existing `goat/` setup.
+2. Add selected `packs/craft/` playbooks or `packs/checks/` scripts to an existing `goat/` setup.
 3. Inspect health and run checks (`baa status` and `baa check`).
 
 ## Bootstrap Workflow (New or Unmanaged Repo)
@@ -35,7 +35,7 @@ When the user's request spans setup, adding catalog files, or running checks wit
    - Control mode: `cruise` (safety floor, human-approved commits), `guided` (default 2-Gate), or `strict` (locks `goat/TRAIL.md`).
    - Footprint: default (root `README.md`, managed `AGENTS.md`, `.githooks/pre-commit`) or `--local` (everything inside `goat/`, git `info/exclude`).
 3. Run `baa init` with the selected flags. Use `--dry-run` first when the user wants a preview.
-4. Read `references/catalog-menu.md`, recommend a minimal starter subset matching the repository, and copy approved items from this plugin's `catalog/craft/` into `goat/craft/` and from `catalog/checks/` into `goat/gear/`.
+4. Read `references/packs-menu.md`, recommend a minimal starter subset matching the repository, and copy approved items from this plugin's `packs/craft/` into `goat/craft/` and from `packs/checks/` into `goat/gear/`.
 5. Run `baa status` and `baa check` fresh and report exact exit codes (`0`, `1`, or `2`).
 
 ## Daily Operating Workflow (Existing Goatmap Repo)

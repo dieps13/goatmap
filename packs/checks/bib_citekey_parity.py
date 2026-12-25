@@ -1,4 +1,4 @@
-"""Catalog check: ensure every literature/findings/<citekey>.md exists in sources.bib."""
+"""Pack check: ensure every literature/findings/<citekey>.md exists in sources.bib."""
 
 import re
 import sys

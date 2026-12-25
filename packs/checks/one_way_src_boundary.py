@@ -1,4 +1,4 @@
-"""Catalog check: forbid src/ Python modules from importing scripts/ or notebooks/."""
+"""Pack check: forbid src/ Python modules from importing scripts/ or notebooks/."""
 
 import ast
 import sys

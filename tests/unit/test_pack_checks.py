@@ -1,4 +1,4 @@
-"""Unit tests for opt-in catalog standards and check scripts."""
+"""Unit tests for opt-in pack standards and check scripts."""
 
 import json
 import shutil
@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CATALOG_CRAFT = REPO_ROOT / "catalog" / "craft"
-CATALOG_CHECKS = REPO_ROOT / "catalog" / "checks"
+PACKS_CRAFT = REPO_ROOT / "packs" / "craft"
+PACKS_CHECKS = REPO_ROOT / "packs" / "checks"
 
 EXPECTED_CRAFT = (
     "text-style.md",
@@ -41,7 +41,7 @@ def _git(repo: Path, *args: str) -> None:
 def _install_check(repo: Path, script_name: str) -> Path:
     dest = repo / "goat" / "gear" / script_name
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(CATALOG_CHECKS / script_name, dest)
+    shutil.copy2(PACKS_CHECKS / script_name, dest)
     return dest
 
 
@@ -57,19 +57,19 @@ def _run_check(script: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_catalog_craft_are_ascii_zero_link_leaves() -> None:
-    actual = sorted(path.name for path in CATALOG_CRAFT.glob("*.md"))
+def test_packs_craft_are_ascii_zero_link_leaves() -> None:
+    actual = sorted(path.name for path in PACKS_CRAFT.glob("*.md"))
     assert actual == sorted(EXPECTED_CRAFT)
     for name in EXPECTED_CRAFT:
-        text = (CATALOG_CRAFT / name).read_text(encoding="utf-8")
-        assert text.isascii(), f"Non-ASCII in catalog/craft/{name}"
-        assert "](" not in text, f"Markdown link found in catalog/craft/{name}"
+        text = (PACKS_CRAFT / name).read_text(encoding="utf-8")
+        assert text.isascii(), f"Non-ASCII in packs/craft/{name}"
+        assert "](" not in text, f"Markdown link found in packs/craft/{name}"
         assert len(text.splitlines()) <= 30
         for heading in ("## When to Use", "## Standard", "## Verification"):
-            assert heading in text, f"Missing '{heading}' in catalog/craft/{name}"
+            assert heading in text, f"Missing '{heading}' in packs/craft/{name}"
 
 
-def test_catalog_floor_guard_pass_and_fail(tmp_path: Path) -> None:
+def test_packs_floor_guard_pass_and_fail(tmp_path: Path) -> None:
     _git(tmp_path, "init")
     _git(tmp_path, "config", "user.email", "test@example.com")
     _git(tmp_path, "config", "user.name", "Test User")
@@ -95,7 +95,7 @@ def test_catalog_floor_guard_pass_and_fail(tmp_path: Path) -> None:
     assert sentinel not in bad_proc.stdout
 
 
-def test_catalog_bib_citekey_parity_pass_and_fail(tmp_path: Path) -> None:
+def test_packs_bib_citekey_parity_pass_and_fail(tmp_path: Path) -> None:
     script = _install_check(tmp_path, "bib_citekey_parity.py")
     assert _run_check(script).returncode == 0
 
@@ -115,7 +115,7 @@ def test_catalog_bib_citekey_parity_pass_and_fail(tmp_path: Path) -> None:
     assert "missing2026foo" in fail_proc.stdout
 
 
-def test_catalog_ipynb_clean_pass_and_fail(tmp_path: Path) -> None:
+def test_packs_ipynb_clean_pass_and_fail(tmp_path: Path) -> None:
     _git(tmp_path, "init")
     script = _install_check(tmp_path, "ipynb_clean.py")
     nb = tmp_path / "notebooks" / "01_eda.ipynb"
@@ -160,7 +160,7 @@ def test_catalog_ipynb_clean_pass_and_fail(tmp_path: Path) -> None:
     assert "notebooks/01_eda.ipynb:cell 1" in bad_proc.stderr
 
 
-def test_catalog_one_way_src_boundary_pass_and_fail(tmp_path: Path) -> None:
+def test_packs_one_way_src_boundary_pass_and_fail(tmp_path: Path) -> None:
     script = _install_check(tmp_path, "one_way_src_boundary.py")
     pkg = tmp_path / "src" / "pkg"
     pkg.mkdir(parents=True)
@@ -173,7 +173,7 @@ def test_catalog_one_way_src_boundary_pass_and_fail(tmp_path: Path) -> None:
     assert "src/pkg/bad.py:1: forbidden import of 'scripts'" in bad_proc.stderr
 
 
-def test_catalog_no_emoji_ascii_pass_fail_and_error(tmp_path: Path) -> None:
+def test_packs_no_emoji_ascii_pass_fail_and_error(tmp_path: Path) -> None:
     script = _install_check(tmp_path, "no_emoji_ascii.py")
     assert _run_check(script).returncode == 2
 
@@ -195,7 +195,7 @@ def test_catalog_no_emoji_ascii_pass_fail_and_error(tmp_path: Path) -> None:
     assert sentinel not in bad_proc.stdout
 
 
-def test_catalog_no_local_paths_pass_fail_and_error(tmp_path: Path) -> None:
+def test_packs_no_local_paths_pass_fail_and_error(tmp_path: Path) -> None:
     script = _install_check(tmp_path, "no_local_paths.py")
     assert _run_check(script).returncode == 2
 
@@ -223,7 +223,7 @@ def test_catalog_no_local_paths_pass_fail_and_error(tmp_path: Path) -> None:
     assert "devuser" not in bad_proc.stdout
 
 
-def test_catalog_archive_naming_pass_fail_and_error(tmp_path: Path) -> None:
+def test_packs_archive_naming_pass_fail_and_error(tmp_path: Path) -> None:
     script = _install_check(tmp_path, "archive_naming.py")
     assert _run_check(script).returncode == 0
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/mascot.jpg" alt="Goatmap Mascot" width="210" />
+  <img src=".github/assets/mascot.jpg" alt="Goatmap Mascot" width="210" />
 </p>
 
 <h1 align="center">Goatmap</h1>
@@ -28,7 +28,7 @@
   <a href="#30-second-climb">Quickstart</a> &middot;
   <a href="#anatomy-of-a-goat-trail">Trail Anatomy</a> &middot;
   <a href="#pick-your-terrain">Profiles &amp; Modes</a> &middot;
-  <a href="#the-craft-and-gear-catalog">Catalog</a> &middot;
+  <a href="#the-craft-and-gear-packs">Packs</a> &middot;
   <a href="#bring-the-goat-into-your-agent">Agent Skill</a> &middot;
   <a href="#cli-reference">CLI</a> &middot;
   <a href="#faq">FAQ</a>
@@ -193,15 +193,15 @@ baa init --profile prod --mode strict --reviewer both     # High-rigor repo lock
 baa init --profile lab --mode guided --reviewer both      # Research repo with literature/
 ```
 
-## The Craft and Gear Catalog
+## The Craft and Gear Packs
 
-`baa init` packs light on purpose: it scaffolds only `goat/craft/_template.md` so you never drown in rules you do not need. When a trail gets steep, copy only what fits from the opt-in catalog:
+`baa init` packs light on purpose: it scaffolds only `goat/craft/_template.md` so you never drown in rules you do not need. When a trail gets steep, copy only what fits from the opt-in packs:
 
-- **Full index:** [catalog/README.md](catalog/README.md) (`20` pure-ASCII zero-link playbooks + `7` stdlib Python checks)
+- **Full index:** [packs/README.md](packs/README.md) (`20` pure-ASCII zero-link playbooks + `7` stdlib Python checks)
 - **`prod` starter pack:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (and `no_local_paths.py` when hardcoding paths is a risk)
 - **`lab` starter pack:** `text-style.md`, `env-and-config.md`, `citations.md`, `survey.md`, `data-hygiene.md`, `experiments.md` plus `bib_citekey_parity.py`, `archive_naming.py`, and `one_way_src_boundary.py`
 
-Copy playbooks from `catalog/craft/<name>.md` into `goat/craft/`, and copy automated checks from `catalog/checks/<name>.py` into `goat/gear/`.
+Copy playbooks from `packs/craft/<name>.md` into `goat/craft/`, and copy automated checks from `packs/checks/<name>.py` into `goat/gear/`.
 
 ## Bring the Goat into Your Agent
 
@@ -255,11 +255,11 @@ agy plugin install https://github.com/dieps13/goatmap
 | Path | Purpose |
 | :--- | :--- |
 | `src/goatmap/` | Python `>= 3.11` stdlib-only package (`core`, `assets`, `gates`, `cli`) |
-| `catalog/` | Opt-in craft playbooks (`craft/`) and reusable check scripts (`checks/`) |
+| `packs/` | Opt-in craft playbooks (`craft/`) and reusable check scripts (`checks/`) |
 | `skills/` | Single-source agent skill (`skills/goatmap/SKILL.md`) and references |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
 | `goat/` | Self-hosted Goatmap governance for this repository |
-| `assets/` | Mascot and minimalist logo assets |
+| `.github/assets/` | Mascot and minimalist logo assets |
 
 ```powershell
 python -m venv .venv

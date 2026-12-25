@@ -11,8 +11,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = REPO_ROOT / "skills" / "goatmap"
 SKILL_MD = SKILL_DIR / "SKILL.md"
 REFS_DIR = SKILL_DIR / "references"
-CATALOG_CRAFT = REPO_ROOT / "catalog" / "craft"
-CATALOG_CHECKS = REPO_ROOT / "catalog" / "checks"
+PACKS_CRAFT = REPO_ROOT / "packs" / "craft"
+PACKS_CHECKS = REPO_ROOT / "packs" / "checks"
 
 _ALLOWED_FRONTMATTER_KEYS = frozenset(
     {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
@@ -142,9 +142,9 @@ def test_plugin_manifests_valid_and_synced() -> None:
     assert "contextFileName" not in cast(dict[str, object], gemini_raw)
 
 
-def test_skill_catalog_menu_matches_catalog_dirs() -> None:
-    menu_text = (REFS_DIR / "catalog-menu.md").read_text(encoding="utf-8")
+def test_skill_packs_menu_matches_packs_dirs() -> None:
+    menu_text = (REFS_DIR / "packs-menu.md").read_text(encoding="utf-8")
     listed = set(_TABLE_BACKTICK_RE.findall(menu_text))
-    actual_craft = {p.name for p in CATALOG_CRAFT.glob("*.md")}
-    actual_checks = {p.name for p in CATALOG_CHECKS.glob("*.py")}
+    actual_craft = {p.name for p in PACKS_CRAFT.glob("*.md")}
+    actual_checks = {p.name for p in PACKS_CHECKS.glob("*.py")}
     assert actual_craft | actual_checks == listed

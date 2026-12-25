@@ -1,4 +1,4 @@
-"""Catalog check: fail if any tracked or non-ignored .ipynb retains cell outputs."""
+"""Pack check: fail if any tracked or non-ignored .ipynb retains cell outputs."""
 
 import json
 import subprocess

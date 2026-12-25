@@ -31,7 +31,7 @@
     "defaultPrompt": [
       "Bootstrap Goatmap in this repository.",
       "Inspect goat/tracks status and run baa check.",
-      "Recommend starter playbooks from catalog/craft for this repo."
+      "Recommend starter playbooks from packs/craft for this repo."
     ]
   }
 }
