@@ -11,6 +11,3 @@ build/
 !.env.example
 *.pem
 *.key
-website/node_modules/
-website/.vitepress/cache/
-website/.vitepress/dist/

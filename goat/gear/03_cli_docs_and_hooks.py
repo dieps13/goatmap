@@ -194,19 +194,6 @@ def _tokenize_invocation(raw_args: str) -> list[str]:
         return stripped.split()
 
 
-def _iter_doc_files(root: Path) -> list[str]:
-    """Return fixed governance docs plus website/**/*.md (excluding build/deps dirs)."""
-    rels: list[str] = list(DOC_FILES)
-    website_dir = root / "website"
-    if website_dir.is_dir():
-        for path in sorted(website_dir.rglob("*.md")):
-            rel_parts = path.relative_to(website_dir).parts
-            if "node_modules" in rel_parts or ".vitepress" in rel_parts:
-                continue
-            rels.append(path.relative_to(root).as_posix())
-    return rels
-
-
 def check_docs_cli_drift(root: Path) -> list[str]:
     """Validate that documented gmap CLI subcommands and flags exist in argparse."""
     (
@@ -219,7 +206,7 @@ def check_docs_cli_drift(root: Path) -> list[str]:
     ) = _load_cli_surface(root)
     errors: list[str] = []
 
-    for rel in _iter_doc_files(root):
+    for rel in DOC_FILES:
         path = root / rel
         if not path.is_file():
             continue

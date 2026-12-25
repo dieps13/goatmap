@@ -1,6 +1,6 @@
 # GoatMap
 
-<p align="center"><img src="website/public/mascot.jpg" alt="GoatMap Mascot" width="200" /></p>
+<p align="center"><img src="assets/mascot.jpg" alt="GoatMap Mascot" width="200" /></p>
 
 Markdown-first context governance and deterministic checks CLI (`0.4.0`).
 
@@ -19,7 +19,7 @@ It combines two orthogonal axes: domain profile (`prod` or `lab`) and control po
 | `skills/` | Single-source agent skill (`skills/goat-map/SKILL.md`) plus thin plugin manifests |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
 | `goat/` | `config.toml`, `LAWS.md`, `TRAIL.md`, `LEGEND.md`, `craft/`, `map/`, `tracks/`, `gear/`, and `camp/` |
-| `website/` | VitePress documentation site |
+| `assets/` | Mascot and logo visual assets |
 
 ## Setup
 

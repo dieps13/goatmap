@@ -45,15 +45,6 @@ def test_docs_cli_drift_catches_unknown_subcommands_and_flags(tmp_path: Path) ->
         ),
         encoding="utf-8",
     )
-    website_bad = tmp_path / "website" / "guide" / "bad.md"
-    website_bad.parent.mkdir(parents=True)
-    website_bad.write_text("Run `gmap check --bad-flag` now.\n", encoding="utf-8")
-
-    # Ignored website directories must not trigger drift errors.
-    for ignored in ("node_modules", ".vitepress"):
-        ignored_doc = tmp_path / "website" / ignored / "skip.md"
-        ignored_doc.parent.mkdir(parents=True)
-        ignored_doc.write_text("Run `gmap doctor`.\n", encoding="utf-8")
 
     errors = module.check_docs_cli_drift(tmp_path)
     joined = "\n".join(errors)
@@ -64,9 +55,6 @@ def test_docs_cli_drift_catches_unknown_subcommands_and_flags(tmp_path: Path) ->
     assert "unknown flag '--stage' for gmap check" in joined
     assert "unknown flag '--gate' for gmap check" in joined
     assert "unknown flag '--bad-flag' for gmap status" in joined
-    assert "website/guide/bad.md:1: unknown flag '--bad-flag' for gmap check" in joined
-    assert "node_modules" not in joined
-    assert ".vitepress" not in joined
 
 
 def test_pre_commit_exec_mode_flags_non_git_and_100644(tmp_path: Path) -> None:
