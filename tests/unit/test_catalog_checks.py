@@ -11,6 +11,10 @@ CATALOG_CRAFT = REPO_ROOT / "catalog" / "craft"
 CATALOG_CHECKS = REPO_ROOT / "catalog" / "checks"
 
 EXPECTED_CRAFT = (
+    "text-style.md",
+    "naming.md",
+    "debugging.md",
+    "env-and-config.md",
     "commit.md",
     "testing.md",
     "review.md",
@@ -21,6 +25,8 @@ EXPECTED_CRAFT = (
     "definition-of-done.md",
     "security.md",
     "citations.md",
+    "survey.md",
+    "data-hygiene.md",
     "experiments.md",
     "notebooks.md",
 )

@@ -50,7 +50,7 @@ full = [
 ]
 ```
 
-Keep full-text whitepapers in `literature/archive/<citekey>.pdf` (gitignored), register metadata once in `literature/sources.bib`, and write distilled atomic notes under `literature/findings/<citekey>.md`.
+Keep full-text whitepapers in `literature/archive/YYYY_FirstAuthor_ShortTitle.pdf` (gitignored), register metadata once in `literature/sources.bib`, and write distilled atomic notes under `literature/findings/<citekey>.md`.
 
 ## TypeScript
 

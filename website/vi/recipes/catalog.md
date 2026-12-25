@@ -8,16 +8,22 @@ Mỗi file là tài liệu lá không link ra ngoài (`<= 30` dòng), gồm `## 
 
 | File | Nhóm | Mục đích |
 | :--- | :---: | :--- |
+| `text-style.md` | Chung | Cấm emoji/icon, dùng tag ASCII (`[PASS]`/`[FAIL]`/`[WARN]`), code/docs tiếng Anh, UTF-8/LF |
+| `naming.md` | Chung | Tên file ASCII không dấu/khoảng trắng, `YYYY-MM-DD-<slug>.md`, tùy chỉnh casing theo stack, cấm tên rác |
+| `debugging.md` | Chung | Tái hiện lỗi trước, đọc lỗi thật, grep caller, sửa gốc, dọn log tạm, regression test |
+| `env-and-config.md` | Chung | Cấm hardcode secret/đường dẫn máy cá nhân, `.env.example`, fail-fast khi thiếu biến |
 | `commit.md` | Chung | Conventional Commits, commit tách gọn, duyệt diff trước khi commit |
 | `testing.md` | Chung | Test hành vi hai phép thử, expected độc lập, Prove It Fails, ưu tiên code thật thay mock, exit `0`/`1`/`2` |
 | `review.md` | Chung | Kiểm checkout sạch, finding bỏ biện minh kèm severity, mutation probe, thang blast-radius, re-review theo fix diff, giữ mở thread human bị bác bỏ |
 | `architecture.md` | Chung | Phác 2 phương án, 6 tính chất trạng thái, giảm reader load, idempotency, xóa trước khi thêm, hợp đồng `Consumes:`/`Produces:` |
 | `writing.md` | Chung | Vòng đời luật thành check, chọn dạng câu theo loại lỗi, `## When to Use` chỉ ghi trigger, một tên chuẩn, ASCII đúng budget |
 | `decisions.md` | Chung | Mẫu hỏi quyết định rõ ràng kèm đánh đổi, khả năng đảo ngược và khuyến nghị |
-| `swarm.md` | Chung | Tách trạng thái trước khi khóa, điều phối phẳng (`<= 1`), bàn giao qua đường dẫn file, fan-out vs tranh biện, reviewer bỏ biện minh |
+| `swarm.md` | Chung | Brief giao worker (`Goal`, `Owns:` tách biệt, `Read-only:`, lệnh verify), worktree cách ly, phẳng `depth <= 1`, cấm worker commit, reviewer bỏ biện minh |
 | `definition-of-done.md` | Chung | Thanh chất lượng cố định toàn dự án tách biệt với acceptance criteria từng task |
 | `security.md` | Chung | Validate tại biên, `shell=False`, containment đường dẫn, xem dữ liệu ngoài là untrusted |
-| `citations.md` | `lab` | Citekey chuẩn `author2024keyword` đồng bộ `literature/{sources.bib,findings/,archive/}` |
+| `citations.md` | `lab` | Đặt tên PDF nguyên văn `YYYY_FirstAuthor_ShortTitle.pdf` nối qua `- **Archive:**`, citekey `author2024keyword` trong `sources.bib` và `findings/` |
+| `survey.md` | `lab` | Ưu tiên Q1 rồi hội nghị đầu ngành, ưu tiên 2-3 năm gần nhất (cũ hơn khi nền tảng kèm lý do), lưu tiêu chí, bảng so sánh đồng nhất |
+| `data-hygiene.md` | `lab` | Khóa split chống leakage, `data/raw/` bất biến, kiểm tra schema/NaN/trùng lặp, tracked `data/processed/manifest.json` |
 | `experiments.md` | `lab` | `data/raw/` bất biến, manifest checksum, một chiều `scripts/` & `notebooks/ -> src/`, lọc số benchmark, `>= 5` lượt xen kẽ báo median và biên độ |
 | `notebooks.md` | `lab` | Xóa output `.ipynb` trước commit, notebook mỏng, xuất hình sang `artifacts/` |
 

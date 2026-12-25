@@ -50,7 +50,7 @@ full = [
 ]
 ```
 
-Lưu PDF toàn văn tại `literature/archive/<citekey>.pdf` (gitignore), đăng ký metadata một lần trong `literature/sources.bib`, và viết ghi chú nguyên tử đã chưng cất dưới `literature/findings/<citekey>.md`.
+Lưu PDF toàn văn tại `literature/archive/YYYY_FirstAuthor_ShortTitle.pdf` (gitignore), đăng ký metadata một lần trong `literature/sources.bib`, và viết ghi chú nguyên tử đã chưng cất dưới `literature/findings/<citekey>.md`.
 
 ## TypeScript
 

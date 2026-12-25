@@ -23,7 +23,7 @@ Allowed values: `"prod"` (default), `"lab"`.
   - `goat/map/briefs/` for research briefs (either a single `<slug>.md` file, modular full-name files such as `problem-statement.md`, `research-questions.md`, `hypotheses.md`, and `methodology.md`, or per-study subfolders `goat/map/briefs/<study>/`).
   - `literature/surveys/` for synthesis matrices comparing papers.
   - `literature/findings/` for atomic leaf paper notes (`<citekey>.md`, zero outbound links, `<= 80` lines recommended).
-  - `literature/sources.bib` (tracked single-source BibTeX registry) and `literature/archive/` (gitignored full-text PDFs named `<citekey>.pdf`).
+  - `literature/sources.bib` (tracked single-source BibTeX registry) and `literature/archive/` (gitignored full-text PDFs named `YYYY_FirstAuthor_ShortTitle.pdf`).
   - `goat/tracks/{survey,lab,deliver}/` for log-driven surveys, hypothesis-driven experiments, and deliverables (overridable via `[tracks]`).
 - **Recommended external `lab` layout (non-invasive):** Keep `src/<pkg>/` (reusable core with smoke tests), `scripts/` (runnable Python drivers) and `notebooks/` (`.ipynb` exploration/plotting, outputs stripped; both one-way into `src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/`, tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
 - **Transition:** Both profiles share root `README.md` and `AGENTS.md`, plus `goat/{config.toml,.gitignore,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/craft/_template.md`, `goat/map/{adrs,rfcs}/`, `goat/gear/`, and `goat/camp/`. Optional craft playbooks and repo checks live in `catalog/{craft,checks}/` so teams adopt only what they need. A mature `lab` repo transitions to `prod` by updating `profile = "prod"` in `goat/config.toml`.

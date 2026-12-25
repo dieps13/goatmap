@@ -18,7 +18,7 @@ GoatMap (`0.3.1`) pairs a **2-Axis Composable Markdown Context OS** under `goat/
   - `goat/map/briefs/` for research briefs (single `<slug>.md`, modular files such as `problem-statement.md`, `research-questions.md`, `hypotheses.md`, and `methodology.md`, or per-study subfolders `goat/map/briefs/<study>/`).
   - `literature/surveys/` for synthesis matrices comparing papers.
   - `literature/findings/` for atomic leaf notes (`<citekey>.md`, zero outbound links, `<= 80` lines recommended).
-  - `literature/sources.bib` (tracked single-source BibTeX registry) and `literature/archive/<citekey>.pdf` (gitignored full-text PDFs).
+  - `literature/sources.bib` (tracked single-source BibTeX registry) and `literature/archive/YYYY_FirstAuthor_ShortTitle.pdf` (gitignored full-text PDFs).
   - `goat/tracks/{survey,lab,deliver}/` for literature screening, hypothesis experiments, and outputs.
 
 Recommended external `lab` layout (non-invasive, no ML framework forced):

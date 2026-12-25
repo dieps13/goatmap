@@ -18,7 +18,7 @@ GoatMap (`0.3.1`) kết hợp **Markdown Context OS linh hoạt 2 trục** dư�
   - `goat/map/briefs/` cho research briefs (1 file `<slug>.md`, tách nhiều file đầy đủ tên như `problem-statement.md`, `research-questions.md`, `hypotheses.md`, `methodology.md`, hoặc chia thư mục con theo từng đề tài `goat/map/briefs/<study>/`).
   - `literature/surveys/` cho bảng tổng hợp so sánh các bài báo.
   - `literature/findings/` cho ghi chú nguyên tử dạng lá (`<citekey>.md`, không link ra ngoài, khuyến nghị `<= 80` dòng).
-  - `literature/sources.bib` (registry BibTeX nguồn duy nhất, tracked) và `literature/archive/<citekey>.pdf` (PDF toàn văn, gitignore).
+  - `literature/sources.bib` (registry BibTeX nguồn duy nhất, tracked) và `literature/archive/YYYY_FirstAuthor_ShortTitle.pdf` (PDF toàn văn, gitignore).
   - `goat/tracks/{survey,lab,deliver}/` cho sàng lọc tài liệu, thí nghiệm giả thuyết và sản phẩm đầu ra.
 
 Cấu trúc `lab` khuyến nghị bên ngoài `goat/` (không ép ML framework):
