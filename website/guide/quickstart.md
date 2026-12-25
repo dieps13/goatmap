@@ -1,6 +1,6 @@
 # Quickstart
 
-Attach Vibe (`0.3.0`) to any Git repository in a few minutes without adding runtime dependencies to your project.
+Attach Vibe (`0.3.1`) to any Git repository in a few minutes without adding runtime dependencies to your project.
 
 ## Requirements
 

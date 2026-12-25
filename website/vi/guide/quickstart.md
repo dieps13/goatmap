@@ -1,6 +1,6 @@
 # Bắt đầu nhanh
 
-Gắn Vibe (`0.3.0`) vào bất kỳ Git repository nào chỉ trong vài phút mà không thêm runtime dependency vào dự án.
+Gắn Vibe (`0.3.1`) vào bất kỳ Git repository nào chỉ trong vài phút mà không thêm runtime dependency vào dự án.
 
 ## Yêu cầu
 

@@ -37,7 +37,7 @@ def _run_vibe(capsys: pytest.CaptureFixture[str], argv: list[str]) -> tuple[int,
 def test_version_and_exact_three_command_surface(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _err = _run_vibe(capsys, ["--version"])
     assert code == 0
-    assert out.strip() == "vibe 0.3.0"
+    assert out.strip() == "vibe 0.3.1"
 
     help_text = build_parser().format_help()
     assert "{init,status,check}" in help_text

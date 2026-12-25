@@ -1,6 +1,6 @@
 # Tham chiếu CLI
 
-Vibe (`0.3.0`) chỉ có đúng **3 lệnh**: `init`, `status` và `check`.
+Vibe (`0.3.1`) chỉ có đúng **3 lệnh**: `init`, `status` và `check`.
 
 ## Cờ toàn cục
 
@@ -11,7 +11,7 @@ Dùng được trước hoặc sau tên lệnh:
 | `-C`, `--directory <dir>` | Chạy như thể bắt đầu bên trong `<dir>` |
 | `--json` | Xuất một đối tượng JSON ASCII duy nhất (`ensure_ascii=True`) |
 | `--debug` | In traceback Python khi gặp lỗi |
-| `--version` | In phiên bản CLI (`0.3.0`) và thoát |
+| `--version` | In phiên bản CLI (`0.3.1`) và thoát |
 
 ## Exit Code
 

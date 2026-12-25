@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Literal
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 CLI_NAME = "vibe"
 VIBE_DIR = "vibe"
 CONFIG_REL_PATH = f"{VIBE_DIR}/config.toml"

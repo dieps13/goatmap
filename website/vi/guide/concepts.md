@@ -1,6 +1,6 @@
 # Khái niệm cốt lõi
 
-Vibe (`0.3.0`) kết hợp **Markdown Context OS linh hoạt 2 trục** dưới `vibe/` với **CLI kiểm tra 3 lệnh** tối giản (`init`, `status`, `check`).
+Vibe (`0.3.1`) kết hợp **Markdown Context OS linh hoạt 2 trục** dưới `vibe/` với **CLI kiểm tra 3 lệnh** tối giản (`init`, `status`, `check`).
 
 ## Nguyên lý thiết kế
 

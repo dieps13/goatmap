@@ -1,6 +1,6 @@
 # Core Concepts
 
-Vibe (`0.3.0`) pairs a **2-Axis Composable Markdown Context OS** under `vibe/` with a minimal **3-command enforcer CLI** (`init`, `status`, `check`).
+Vibe (`0.3.1`) pairs a **2-Axis Composable Markdown Context OS** under `vibe/` with a minimal **3-command enforcer CLI** (`init`, `status`, `check`).
 
 ## Design Principles
 

@@ -5,7 +5,7 @@
 
 ## Contract
 
-`vibe init` scaffolds a clean Vibe `0.3.0` repository layout without external dependencies using two orthogonal axes:
+`vibe init` scaffolds a clean Vibe `0.3.1` repository layout without external dependencies using two orthogonal axes:
 
 - **Flags:** `--profile {prod,lab}` (default `prod`), `--mode {cruise,guided,strict}` (default `guided`), `--reviewer {human,agent,both}` (default `both` for `guided`/`strict`, `agent` for `cruise`), plus `--local`, `--dry-run`, and `--force`.
 - **Shared backbone (both profiles):** `vibe/{config.toml,.gitignore,RULES.md,PROCESS.md,TERMS.md}`, `vibe/docs/{stds/_template.md,adrs,rfcs/{open,promoted,rejected}}/`, `vibe/tools/checks/`, `vibe/tmp/{logs,cache}/`, plus root `README.md`, managed-fence `AGENTS.md`, and `.githooks/pre-commit` (`0755` on POSIX) outside `--local`.

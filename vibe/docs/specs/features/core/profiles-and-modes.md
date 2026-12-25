@@ -5,7 +5,7 @@
 
 ## Contract
 
-Vibe `0.3.0` configures two orthogonal axes in `vibe/config.toml` (`version = 2`):
+Vibe `0.3.1` configures two orthogonal axes in `vibe/config.toml` (`version = 2`):
 
 ```toml
 version = 2

@@ -1,6 +1,6 @@
 # Vibe
 
-Markdown-first context governance and deterministic checks CLI (`0.3.0`).
+Markdown-first context governance and deterministic checks CLI (`0.3.1`).
 
 Vibe keeps agent instructions, specs or lab briefs, ADRs, RFCs, work tracking, and deterministic verification inside one self-contained `vibe/` directory managed by a 3-command CLI (`init`, `status`, `check`).
 
