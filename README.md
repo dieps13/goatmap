@@ -108,6 +108,30 @@ Example output from a clean climb:
 SUMMARY: PASS (5 passed, 0 failed, 0 errors)
 ```
 
+### Or Let Your AI Agent Set It Up (Copy & Paste)
+
+Prefer letting your agent interview you and wire things up instead of reading every option? Copy one prompt:
+
+**New project (Greenfield):**
+
+```text
+Read https://github.com/dieps13/goatmap/blob/main/skills/goatmap/SKILL.md and https://github.com/dieps13/goatmap/blob/main/skills/goatmap/references/setup-interview.md, inspect this repo, ask me up to 3 quick questions, propose a Gate 1 plan, then install Goatmap, run baa init, add matching packs without overwriting existing files, and verify by running baa check and reporting exit codes.
+```
+
+**Existing codebase (Brownfield refactor):**
+
+```text
+Follow https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md to scout this repo, show me the offline goat tour and pre-flight report, then help me run baa init and verify by running baa check and reporting exit codes.
+```
+
+**Add `packs/` selectively (Mods style):**
+
+```text
+Read https://github.com/dieps13/goatmap/blob/main/packs/README.md, inspect this repo, propose a Gate 1 plan, copy only matching packs/craft and packs/checks items without overwriting existing rules, and verify by running baa check and reporting exit codes.
+```
+
+<sub>Security note: prefer installing the plugin locally (or replace <code>main</code> with a pinned release tag once tagged), and review the Gate 1 plan before your agent installs tools or writes files.</sub>
+
 ## Anatomy of a Goat Trail
 
 One clean folder holds the entire map. Nothing leaks across your repository unless you invite it:
@@ -205,7 +229,7 @@ Copy playbooks from `packs/craft/<name>.md` into `goat/craft/`, and copy automat
 
 ## Bring the Goat into Your Agent
 
-One source of truth in [skills/goatmap/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goatmap/SKILL.md), shared across thin manifests for every supported client with zero duplicated prompt files. Install the `baa` CLI separately with Python `>= 3.11`.
+Two focused skills share thin manifests under `./skills/` with zero duplicated prompt files: [skills/goatmap/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goatmap/SKILL.md) (bootstrap, setup interview, and daily operation) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (brownfield reconnaissance and offline animated goat tour). Install the `baa` CLI separately with Python `>= 3.11`.
 
 **Claude Code** (two prompts):
 

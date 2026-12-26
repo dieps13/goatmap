@@ -7,6 +7,14 @@ Pack only the gear the climb requires. `baa init` scaffolds a minimal `goat/craf
 - **Craft playbooks:** copy `packs/craft/<name>.md` -> `goat/craft/<name>.md`
 - **Automated checks:** copy `packs/checks/<name>.py` -> `goat/gear/<name>.py`
 
+### Install with Your AI Agent (Prompt)
+
+```text
+Read https://github.com/dieps13/goatmap/blob/main/packs/README.md, inspect this repo, propose a Gate 1 plan, copy only matching packs/craft and packs/checks items without overwriting existing rules, and verify by running baa check and reporting exit codes.
+```
+
+<sub>Always review the Gate 1 plan before copying files, and prefer a pinned release tag over <code>main</code> once tagged.</sub>
+
 Every playbook under `packs/craft/` is pure ASCII, concise, and contains zero outbound Markdown links (safe to drop directly into the leaf `goat/craft/` layer). Every script under `packs/checks/` uses Python `>= 3.11` standard library only and exits `0` (pass), `1` (blocking violation), or `2` (tool/config error).
 
 ## Recommended Starter Sets

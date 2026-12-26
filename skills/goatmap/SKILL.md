@@ -17,6 +17,7 @@ Goatmap turns messy repository context into one self-contained `goat/` directory
 Read only the reference needed for the current step:
 
 - For CLI subcommands, flags, exit codes, and installation: [commands.md](references/commands.md).
+- For consultative setup interviews, greenfield vs brownfield triage, and non-destructive pack installs: [setup-interview.md](references/setup-interview.md).
 - For choosing opt-in `packs/craft/` playbooks and `packs/checks/` scripts: [packs-menu.md](references/packs-menu.md).
 
 ## Clarify Before Mutating
@@ -30,13 +31,14 @@ When the user's request spans setup, adding pack files, or running checks withou
 ## Bootstrap Workflow (New or Unmanaged Repo)
 
 1. Verify `baa --version` runs. If missing, guide installation from `references/commands.md` before continuing.
-2. Ask up to 3 compact choices when unspecified:
+2. When the user describes needs in natural language or wants selective non-destructive `packs/` setup, follow `references/setup-interview.md` (and recommend `skills/goat-scout/SKILL.md` first for brownfield repos with existing code or docs).
+3. Ask up to 3 compact choices when unspecified:
    - Domain profile: `prod` (software delivery) or `lab` (research, R&D, root `literature/` archive).
    - Control mode: `cruise` (safety floor, human-approved commits), `guided` (default 2-Gate), or `strict` (locks `goat/TRAIL.md`).
    - Footprint: default (root `README.md`, managed `AGENTS.md`, `.githooks/pre-commit`) or `--local` (everything inside `goat/`, git `info/exclude`).
-3. Run `baa init` with the selected flags. Use `--dry-run` first when the user wants a preview.
-4. Read `references/packs-menu.md`, recommend a minimal starter subset matching the repository, and copy approved items from this plugin's `packs/craft/` into `goat/craft/` and from `packs/checks/` into `goat/gear/`.
-5. Run `baa status` and `baa check` fresh and report exact exit codes (`0`, `1`, or `2`).
+4. Run `baa init` with the selected flags. Use `--dry-run` first when the user wants a preview.
+5. Read `references/packs-menu.md`, recommend a minimal starter subset matching the repository, and copy approved items from this plugin's `packs/craft/` into `goat/craft/` and from `packs/checks/` into `goat/gear/` without overwriting existing files.
+6. Run `baa status` and `baa check` fresh and report exact exit codes (`0`, `1`, or `2`).
 
 ## Daily Operating Workflow (Existing Goatmap Repo)
 

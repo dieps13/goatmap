@@ -84,6 +84,7 @@ def test_skill_frontmatter_size_links_and_safety() -> None:
     # Every link in SKILL.md stays one-hop inside references/.
     links = _MD_LINK_RE.findall(text)
     assert links, "Expected references/ links in SKILL.md"
+    assert "references/setup-interview.md" in links
     for target in links:
         assert ".." not in target
         assert target.startswith("references/")
@@ -148,3 +149,34 @@ def test_skill_packs_menu_matches_packs_dirs() -> None:
     actual_craft = {p.name for p in PACKS_CRAFT.glob("*.md")}
     actual_checks = {p.name for p in PACKS_CHECKS.glob("*.py")}
     assert actual_craft | actual_checks == listed
+
+
+def test_readme_and_packs_prompt_first_onboarding() -> None:
+    readme_raw = (REPO_ROOT / "README.md").read_bytes()
+    packs_raw = (REPO_ROOT / "packs" / "README.md").read_bytes()
+    assert b"\r\n" not in readme_raw
+    assert b"\r\n" not in packs_raw
+    readme = readme_raw.decode("utf-8")
+    packs_readme = packs_raw.decode("utf-8")
+    assert readme.isascii()
+    assert packs_readme.isascii()
+
+    for expected in (
+        "skills/goatmap/SKILL.md",
+        "skills/goatmap/references/setup-interview.md",
+        "skills/goat-scout/SKILL.md",
+        "packs/README.md",
+        "baa init",
+        "baa check",
+        "Gate 1",
+        "without overwriting existing",
+    ):
+        assert expected in readme, f"Missing '{expected}' in README.md"
+
+    for expected in (
+        "packs/README.md",
+        "Gate 1",
+        "without overwriting existing",
+        "baa check",
+    ):
+        assert expected in packs_readme, f"Missing '{expected}' in packs/README.md"
