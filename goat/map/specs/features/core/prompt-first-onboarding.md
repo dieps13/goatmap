@@ -6,11 +6,11 @@
 ## Contract
 
 1. **Two-skill plugin layout:**
-   - The plugin MUST remain at two skills (`skills/goatmap/` and `skills/goat-scout/`), with no third onboarding skill added.
+   - The plugin MUST remain at two skills (`skills/goat-trail/` and `skills/goat-scout/`), with no third onboarding skill added.
    - `src/goatmap/` and `goat/config.toml` MUST remain unchanged.
-2. **On-demand interview guide (`skills/goatmap/references/setup-interview.md`):**
+2. **On-demand interview guide (`skills/goat-trail/references/setup-interview.md`):**
    - MUST exist, use pure ASCII and LF line endings, contain zero outbound Markdown links (`](`), and omit forbidden shell or hook bypass tokens.
-   - MUST be linked one-hop from `skills/goatmap/SKILL.md`.
+   - MUST be linked one-hop from `skills/goat-trail/SKILL.md`.
    - MUST define read-only greenfield vs brownfield triage (routing brownfield repos to `skills/goat-scout/SKILL.md`), up to 3-4 clarifying questions, flag/pack recommendations, non-destructive `packs/` installation, and Gate 1 approval before installing `baa` or writing files.
 3. **Copy-paste prompts (`README.md` and `packs/README.md`):**
    - `README.md` MUST stay pure ASCII and include copy-paste prompts for Greenfield setup, Brownfield scout-first setup (`skills/goat-scout/SKILL.md`), and selective Packs-as-Mods installation (`packs/README.md`), each ending with `baa check` and accompanied by a security/Gate-1 note.
@@ -19,6 +19,6 @@
 
 ## Acceptance Criteria
 
-- Pass (`0`): `skills/goatmap/references/setup-interview.md` exists, is pure ASCII/LF with zero outbound links, and is linked from `skills/goatmap/SKILL.md`.
+- Pass (`0`): `skills/goat-trail/references/setup-interview.md` exists, is pure ASCII/LF with zero outbound links, and is linked from `skills/goat-trail/SKILL.md`.
 - Pass (`0`): `README.md` and `packs/README.md` stay pure ASCII and pass `test_readme_and_packs_prompt_first_onboarding`.
 - Quality gates: `ruff`, `pyright`, `tach`, `pytest`, `baa status`, and `baa check` (including `markdown-dag` and `gear-checks`) all exit `0`.
