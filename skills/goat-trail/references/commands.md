@@ -1,4 +1,4 @@
-# Goatmap CLI Reference (`baa 0.5.0`)
+# Goatmap CLI Reference (`baa 0.6.0`)
 
 ## Install
 
@@ -21,7 +21,7 @@ baa --version
 - `-C <dir>`, `--directory <dir>`: run as if started in `<dir>`.
 - `--json`: emit a single ASCII JSON object.
 - `--debug`: print Python tracebacks on errors.
-- `--version`: print CLI name and version (`0.5.0`) and exit `0`.
+- `--version`: print CLI name and version (`0.6.0`) and exit `0`.
 
 ## Subcommands
 

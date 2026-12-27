@@ -4,7 +4,7 @@ description: Survey an existing repository, render an animated offline mountain-
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11.
 license: MIT
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
   repository: "https://github.com/dieps13/goatmap"
 ---
 
@@ -34,11 +34,11 @@ Scout the cliff before staking the trail. `goat-scout` is a zero-dependency, rea
    `validate_tour()` runs before rendering and exits `1` (writing no HTML) if any node ID is hallucinated, `nodeIds` is empty, or `order` has gaps. Pass `--open` to launch the standalone HTML file in the local browser (`file://`, no server, no CDN).
 
 4. **Review and hand off (one-way):**
-   Summarize the generated HTML path, key `Loose Rock` hotspots, `diffRisk` flags (if any), and upfront `Trailhead Check` pre-flight conflicts (legacy `.md` issues, existing `AGENTS.md` or `.githooks/`). Ask whether the user wants to hand off the approved blueprint to `goatmap` to run `baa init`.
+   Summarize the generated HTML path, key `Loose Rock` hotspots, `diffRisk` flags (if any), and upfront `Trailhead Check` pre-flight conflicts (legacy `.md` issues, existing `AGENTS.md` or `.githooks/`). Ask whether the user wants to hand off the approved blueprint to `goat-trail` to run `baa init`.
 
 ## Reusing `survey.json` During Refactoring
 
-After `baa init`, agents in `goatmap` can read `survey.json` to look up module dependencies, reverse-BFS `blastRadius`, heuristic `tested_by` links, and `diffRisk` before writing `plan.md`. Always check `gitCommitHash` and `freshness` (`fresh`/`dirty`/`unknown`) first and re-run `scout.py` if the repo moved.
+After `baa init`, agents using `goat-trail` can read `survey.json` to look up module dependencies, reverse-BFS `blastRadius`, heuristic `tested_by` links, and `diffRisk` before writing `plan.md`. Always check `gitCommitHash` and `freshness` (`fresh`/`dirty`/`unknown`) first and re-run `scout.py` if the repo moved.
 
 ## Hard Boundaries
 

@@ -4,6 +4,18 @@ All notable changes to Goatmap (`goatmap`) are documented in this file.
 
 The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 tag `v0.5-legacy` belongs to the archived Vibe prototype prior to the GoatMap v2 architecture.
 
+## [0.6.0] - 2026-12-27
+
+### Added
+
+- Zero-dependency `skills/goat-scout/` v1 prototype (`SKILL.md`, `scout.py`, `viewer.html`) with offline animated mountain-goat tour, module dependency and cycle graph, blast-radius analysis, heuristic `tested_by` links, 1-hop diff risk, read-only Markdown pre-flight checks, and unit tests.
+- On-demand `skills/goat-trail/references/setup-interview.md` and prompt-first copy-paste onboarding blocks in `README.md` and `packs/README.md`.
+- Release and versioning checklist in `goat/craft/release.md`.
+
+### Changed
+
+- Breaking: renamed operational skill directory and frontmatter name from `skills/goatmap/` (`name: goatmap`) to `skills/goat-trail/` (`name: goat-trail`) to pair symmetrically with `skills/goat-scout/` while preserving the `goatmap` PyPI package, plugin name, and `baa` CLI.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

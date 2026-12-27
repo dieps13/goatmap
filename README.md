@@ -115,7 +115,7 @@ Prefer letting your agent interview you and wire things up instead of reading ev
 **New project (Greenfield):**
 
 ```text
-Read https://github.com/dieps13/goatmap/blob/main/skills/goatmap/SKILL.md and https://github.com/dieps13/goatmap/blob/main/skills/goatmap/references/setup-interview.md, inspect this repo, ask me up to 3 quick questions, propose a Gate 1 plan, then install Goatmap, run baa init, add matching packs without overwriting existing files, and verify by running baa check and reporting exit codes.
+Read https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md and https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/references/setup-interview.md, inspect this repo, ask me up to 3 quick questions, propose a Gate 1 plan, then install Goatmap, run baa init, add matching packs without overwriting existing files, and verify by running baa check and reporting exit codes.
 ```
 
 **Existing codebase (Brownfield refactor):**
@@ -229,7 +229,7 @@ Copy playbooks from `packs/craft/<name>.md` into `goat/craft/`, and copy automat
 
 ## Bring the Goat into Your Agent
 
-Two focused skills share thin manifests under `./skills/` with zero duplicated prompt files: [skills/goatmap/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goatmap/SKILL.md) (bootstrap, setup interview, and daily operation) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (brownfield reconnaissance and offline animated goat tour). Install the `baa` CLI separately with Python `>= 3.11`.
+Two focused skills share thin manifests under `./skills/` with zero duplicated prompt files: [skills/goat-trail/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md) (bootstrap, setup interview, and daily operation) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (brownfield reconnaissance and offline animated goat tour). Install the `baa` CLI separately with Python `>= 3.11`.
 
 **Claude Code** (two prompts):
 
@@ -256,8 +256,8 @@ agy plugin install https://github.com/dieps13/goatmap
 | Codex | `.codex-plugin/plugin.json` |
 | Cursor | `.cursor-plugin/plugin.json` |
 | OpenCode | `opencode.json` (`"skills": ["./skills"]`) |
-| Gemini CLI / Antigravity | `gemini-extension.json` (plus `skills/goatmap/SKILL.md`) |
-| Any other skill-capable agent | Load `skills/goatmap/SKILL.md` directly |
+| Gemini CLI / Antigravity | `gemini-extension.json` (plus `skills/goat-trail/SKILL.md`) |
+| Any other skill-capable agent | Load `skills/goat-trail/SKILL.md` directly |
 
 ## CLI Reference
 
@@ -280,7 +280,7 @@ agy plugin install https://github.com/dieps13/goatmap
 | :--- | :--- |
 | `src/goatmap/` | Python `>= 3.11` stdlib-only package (`core`, `assets`, `gates`, `cli`) |
 | `packs/` | Opt-in craft playbooks (`craft/`) and reusable check scripts (`checks/`) |
-| `skills/` | Single-source agent skill (`skills/goatmap/SKILL.md`) and references |
+| `skills/` | Shared agent skills (`skills/goat-trail/SKILL.md`, `skills/goat-scout/SKILL.md`) and references |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
 | `goat/` | Self-hosted Goatmap governance for this repository |
 | `.github/assets/` | Mascot and minimalist logo assets |

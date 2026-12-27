@@ -8,7 +8,7 @@ from typing import cast
 from goatmap.core import __version__
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILL_DIR = REPO_ROOT / "skills" / "goatmap"
+SKILL_DIR = REPO_ROOT / "skills" / "goat-trail"
 SKILL_MD = SKILL_DIR / "SKILL.md"
 REFS_DIR = SKILL_DIR / "references"
 PACKS_CRAFT = REPO_ROOT / "packs" / "craft"
@@ -72,7 +72,7 @@ def test_skill_frontmatter_size_links_and_safety() -> None:
     fm = _parse_frontmatter(text)
     assert set(fm).issubset(_ALLOWED_FRONTMATTER_KEYS)
     assert (REPO_ROOT / "LICENSE").is_file(), "Missing root LICENSE file"
-    assert fm["name"] == "goatmap"
+    assert fm["name"] == "goat-trail"
     assert fm.get("license") == "MIT"
     desc = fm["description"]
     assert isinstance(desc, str) and 1 <= len(desc) <= 1024
@@ -162,8 +162,8 @@ def test_readme_and_packs_prompt_first_onboarding() -> None:
     assert packs_readme.isascii()
 
     for expected in (
-        "skills/goatmap/SKILL.md",
-        "skills/goatmap/references/setup-interview.md",
+        "skills/goat-trail/SKILL.md",
+        "skills/goat-trail/references/setup-interview.md",
         "skills/goat-scout/SKILL.md",
         "packs/README.md",
         "baa init",

@@ -1,10 +1,10 @@
 ---
-name: goatmap
+name: goat-trail
 description: Bootstrap and operate Goatmap (baa) context governance in prod or lab repositories. Use when asked to set up Goatmap, run baa init/status/check, select packs/craft playbooks or packs/checks scripts, or inspect goat/tracks state.
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11 for baa CLI.
 license: MIT
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
   repository: "https://github.com/dieps13/goatmap"
 ---
 
