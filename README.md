@@ -150,11 +150,17 @@ goat/
   map/
     specs/                  # Normative release and feature contracts
     adrs/                   # Append-only dated architecture decisions
-    rfcs/{threads,open,promoted,rejected}/
+    rfcs/                   # Non-normative ideas (folder name is the sole status)
+      threads/              # Quarantined free-form discussions (no canonical links)
+      open/                 # Quarantined unapproved proposals (never implement directly)
+      promoted/             # Historical proposals promoted via a dated ADR (leaf)
+      rejected/             # Archived declined proposals to avoid repeating (leaf)
     briefs/                 # Research briefs (lab profile only)
   tracks/                   # Append-only build/debug (or survey/lab/deliver) runs
   gear/                     # Repo-specific Python checks run by gear-checks
-  camp/{logs,cache}/        # Ephemeral gitignored CLI storage (TTL pruned)
+  camp/                     # Ephemeral gitignored CLI-only storage (TTL pruned)
+    logs/                   # CLI runtime logs (*.log only)
+    cache/                  # CLI JSON caches (*.json only)
 literature/                 # Created in lab profile (or goat/literature/ with --local)
   sources.bib               # Canonical BibTeX bibliography
   archive/                  # Gitignored original whitepapers (readable PDF names)
