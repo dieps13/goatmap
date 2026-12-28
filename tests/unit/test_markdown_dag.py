@@ -1,5 +1,6 @@
 """Unit tests for goatmap.gates.markdown_dag (5-layer DAG, cycles, budgets, hygiene)."""
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -559,3 +560,24 @@ def test_markdown_dag_quarantines_rfcs_threads(tmp_path: Path) -> None:
     assert ("goat/map/rfcs/threads/2026-12-28-bad.md", "dag-forbidden-link") in rules
     assert ("goat/map/rfcs/threads/2026-12-28-bad.md", "dag-rfc-open-link") in rules
     assert ("goat/map/rfcs/threads/2026-12-28-bad.md", "rfc-status-line") in rules
+
+
+def test_markdown_dag_flags_case_mismatched_links(tmp_path: Path) -> None:
+    _seed_valid_tree(tmp_path)
+    _write(
+        tmp_path,
+        "README.md",
+        "# App\n"
+        "[open](goat/map/rfcs/OPEN/2026-12-24-draft.md)\n"
+        "[app](src/APP.py)\n",
+    )
+    result = run_markdown_dag(tmp_path, _cfg())
+    assert result.status == "fail"
+    broken = [
+        f for f in result.findings if f.path == "README.md" and f.rule == "broken-link"
+    ]
+    assert len(broken) == 2
+    if os.name == "nt":
+        assert any("Case-mismatched" in f.message for f in broken)
+        rules = {(f.path, f.rule) for f in result.findings}
+        assert ("README.md", "dag-rfc-open-link") in rules

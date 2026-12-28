@@ -154,6 +154,50 @@ class GoatMapConfig:
     git: GitConfig = field(default_factory=GitConfig)
 
 
+_ROOT_KEYS: frozenset[str] = frozenset({
+    "version",
+    "profile",
+    "mode",
+    "reviewer",
+    "budgets",
+    "dag",
+    "protected",
+    "camp",
+    "commands",
+    "tracks",
+    "git",
+})
+_BUDGETS_KEYS: frozenset[str] = frozenset({
+    "agents_max_lines",
+    "laws_max_lines",
+    "trail_max_lines",
+    "legend_max_lines",
+    "max_bytes",
+})
+_DAG_KEYS: frozenset[str] = frozenset({"enforce"})
+_PROTECTED_KEYS: frozenset[str] = frozenset({"files"})
+_GIT_KEYS: frozenset[str] = frozenset({"protect_branches", "protect_after_tag"})
+_TRACKS_KEYS: frozenset[str] = frozenset({"plan_tracks", "log_tracks", "lab_tracks"})
+_CAMP_KEYS: frozenset[str] = frozenset({"ttl_days"})
+_COMMANDS_KEYS: frozenset[str] = frozenset({"fast", "full"})
+_COMMAND_ENTRY_KEYS: frozenset[str] = frozenset({"id", "cmd", "timeout"})
+
+
+def _reject_unknown_keys(
+    table: dict[str, object],
+    allowed: frozenset[str],
+    *,
+    context: str,
+    fix: str,
+) -> None:
+    unknown = sorted(set(table) - allowed)
+    if unknown:
+        raise ConfigError(
+            f"Unknown key(s) in {context}: {', '.join(unknown)}.",
+            fix=fix,
+        )
+
+
 def _is_strict_int(value: object) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
 
@@ -205,6 +249,7 @@ def _parse_budgets_section(raw: object, *, fix: str) -> BudgetsConfig:
     if raw is None:
         return BudgetsConfig()
     table = _expect_str_dict(raw, context="[budgets]", fix=fix)
+    _reject_unknown_keys(table, _BUDGETS_KEYS, context="[budgets]", fix=fix)
     return BudgetsConfig(
         agents_max_lines=_parse_positive_int(
             table, "agents_max_lines", 80, section="budgets", fix=fix
@@ -228,6 +273,7 @@ def _parse_dag_section(raw: object, *, fix: str) -> DagConfig:
     if raw is None:
         return DagConfig()
     table = _expect_str_dict(raw, context="[dag]", fix=fix)
+    _reject_unknown_keys(table, _DAG_KEYS, context="[dag]", fix=fix)
     enforce = table.get("enforce", True)
     if not isinstance(enforce, bool):
         raise ConfigError("Invalid 'dag.enforce': expected boolean.", fix=fix)
@@ -240,6 +286,7 @@ def _parse_protected_section(
     if raw is None:
         return ProtectedConfig(files=default_files)
     table = _expect_str_dict(raw, context="[protected]", fix=fix)
+    _reject_unknown_keys(table, _PROTECTED_KEYS, context="[protected]", fix=fix)
     files = (
         _expect_non_empty_str_tuple(table["files"], context="protected.files", fix=fix)
         if "files" in table
@@ -256,6 +303,7 @@ def _parse_git_section(raw: object, *, fix: str) -> GitConfig:
     if raw is None:
         return GitConfig()
     table = _expect_str_dict(raw, context="[git]", fix=fix)
+    _reject_unknown_keys(table, _GIT_KEYS, context="[git]", fix=fix)
     protect_branches: tuple[str, ...] = ()
     if "protect_branches" in table:
         raw_branches = _expect_non_empty_str_tuple(
@@ -325,6 +373,7 @@ def _parse_tracks_section(
     if raw is None:
         return defaults
     table = _expect_str_dict(raw, context="[tracks]", fix=fix)
+    _reject_unknown_keys(table, _TRACKS_KEYS, context="[tracks]", fix=fix)
     plan_tracks = (
         _parse_track_list(table["plan_tracks"], context="tracks.plan_tracks", fix=fix)
         if "plan_tracks" in table
@@ -382,6 +431,7 @@ def _parse_camp_section(raw: object, *, fix: str) -> CampConfig:
     if raw is None:
         return CampConfig()
     table = _expect_str_dict(raw, context="[camp]", fix=fix)
+    _reject_unknown_keys(table, _CAMP_KEYS, context="[camp]", fix=fix)
     ttl_days = table.get("ttl_days", DEFAULT_CAMP_TTL_DAYS)
     if not _is_strict_int(ttl_days) or ttl_days < 0:
         raise ConfigError(
@@ -416,6 +466,7 @@ def _parse_commands(value: object, *, context: str, fix: str) -> tuple[CommandSp
     for idx, entry in enumerate(raw_items):
         entry_ctx = f"{context}[{idx}]"
         table = _expect_str_dict(entry, context=entry_ctx, fix=fix)
+        _reject_unknown_keys(table, _COMMAND_ENTRY_KEYS, context=entry_ctx, fix=fix)
         cmd_id = table.get("id")
         if not isinstance(cmd_id, str) or not cmd_id.strip() or cmd_id != cmd_id.strip():
             raise ConfigError(
@@ -439,6 +490,7 @@ def _parse_commands_section(raw: object, *, fix: str) -> CommandsConfig:
     if raw is None:
         return CommandsConfig()
     table = _expect_str_dict(raw, context="[commands]", fix=fix)
+    _reject_unknown_keys(table, _COMMANDS_KEYS, context="[commands]", fix=fix)
     fast_cmds = (
         _parse_commands(table["fast"], context="commands.fast", fix=fix)
         if "fast" in table
@@ -502,6 +554,7 @@ def load_config(repo_root: Path) -> GoatMapConfig:
         raise ConfigError(f"Malformed {CONFIG_REL_PATH}: {exc}", fix=fix_config) from exc
 
     root_table = _expect_str_dict(parsed, context=CONFIG_REL_PATH, fix=fix_config)
+    _reject_unknown_keys(root_table, _ROOT_KEYS, context=CONFIG_REL_PATH, fix=fix_config)
     version = root_table.get("version")
     if not _is_strict_int(version) or version != 2:
         raise ConfigError(

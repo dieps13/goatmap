@@ -432,3 +432,46 @@ def test_branch_guard_opt_in_and_tag_activation(
         ["-C", str(repo), "check", "--only", "branch-guard"],
     )
     assert clean_after_code == 0
+
+
+def test_init_preserves_custom_fenced_agents_without_force(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "agentsrepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+
+    assert _run_baa(capsys, ["-C", str(repo), "init"])[0] == 0
+    agents_path = repo / "AGENTS.md"
+    customized = (
+        "<!-- goat:start -->\n# Custom Map\n\nCustom verification note.\n<!-- goat:end -->\n"
+    )
+    agents_path.write_text(customized, encoding="utf-8", newline="\n")
+
+    # Re-running baa init without --force preserves customized fenced AGENTS.md.
+    skip_code, skip_out, _ = _run_baa(capsys, ["-C", str(repo), "init"])
+    assert skip_code == 0
+    assert "init-skipped-existing" in skip_out
+    assert agents_path.read_text(encoding="utf-8") == customized
+
+    # --force overwrites the managed fenced block.
+    force_code, _, _ = _run_baa(capsys, ["-C", str(repo), "init", "--force"])
+    assert force_code == 0
+    forced_text = agents_path.read_text(encoding="utf-8")
+    assert "Custom verification note." not in forced_text
+    assert "<!-- goat:start -->" in forced_text
+
+    # Existing AGENTS.md without fence markers gets the managed fence appended.
+    agents_path.write_text("# Existing Guide\n\nKeep me.\n", encoding="utf-8", newline="\n")
+    append_code, _, _ = _run_baa(capsys, ["-C", str(repo), "init"])
+    assert append_code == 0
+    appended_text = agents_path.read_text(encoding="utf-8")
+    assert "# Existing Guide" in appended_text
+    assert "<!-- goat:start -->" in appended_text
+
+    # Damaged fence markers still fail with exit 2 even with --force.
+    agents_path.write_text("<!-- goat:start -->\n# Broken\n", encoding="utf-8", newline="\n")
+    err_code, _, err_out = _run_baa(capsys, ["-C", str(repo), "init", "--force"])
+    assert err_code == 2
+    assert "[ERR]" in err_out

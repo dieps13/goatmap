@@ -6,6 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -462,3 +463,29 @@ def test_map_strips_multiline_docstrings_and_block_comments(tmp_path: Path) -> N
     by_path = {entry.path: entry.symbols for entry in result.entries}
     assert by_path["src/sample.py"] == ("real_fn",)
     assert by_path["src/sample.ts"] == ("realTsFn",)
+
+
+def test_map_sets_git_terminal_prompt_zero(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _init_git_repo(tmp_path)
+    _write(tmp_path, "src/a.py", "def ok() -> None:\n    pass\n")
+    real_run = subprocess.run
+    seen_envs: list[dict[str, str]] = []
+
+    def spy_run(
+        cmd: list[str],
+        **kwargs: object,
+    ) -> subprocess.CompletedProcess[bytes] | subprocess.CompletedProcess[str]:
+        if len(cmd) >= 2 and cmd[0] == "git" and cmd[1] == "ls-files":
+            env = kwargs.get("env")
+            if isinstance(env, dict):
+                raw_env = cast(dict[object, object], env)
+                seen_envs.append({str(k): str(v) for k, v in raw_env.items()})
+        return real_run(cmd, **kwargs)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(subprocess, "run", spy_run)
+    build_codebase_map(tmp_path)
+    assert seen_envs
+    assert seen_envs[0].get("GIT_TERMINAL_PROMPT") == "0"

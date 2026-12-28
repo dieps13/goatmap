@@ -63,6 +63,7 @@ expose = [
   "ExitCode",
   "Finding",
   "GateResult",
+  "GitConfig",
   "GitError",
   "GoatMapConfig",
   "GoatMapError",
@@ -94,6 +95,7 @@ expose = [
   "has_head_commit",
   "inspect_tracks",
   "is_git_repo",
+  "list_matching_tags",
   "list_repo_files",
   "load_config",
   "read_text_and_sha256",
@@ -126,6 +128,7 @@ expose = [
 [[interfaces]]
 from = ["goatmap.gates"]
 expose = [
+  "run_branch_guard",
   "run_camp_guard",
   "run_checks",
   "run_external_command",
@@ -134,4 +137,5 @@ expose = [
   "run_markdown_dag",
   "run_protected_files",
   "run_safety_scan",
+  "run_tracks_health",
 ]

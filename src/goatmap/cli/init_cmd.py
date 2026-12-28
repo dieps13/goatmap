@@ -7,6 +7,7 @@ from pathlib import Path
 from goatmap.assets import get_init_plan, render_template
 from goatmap.core import (
     CLI_NAME,
+    FENCE_START,
     GOAT_DIR,
     ConfigError,
     ControlMode,
@@ -260,8 +261,23 @@ def run_init(
             )
             # Validate fence markers unconditionally, even with --force or --dry-run.
             rendered = update_fenced_block(existing, template_text)
-            if existing is None or existing != rendered:
-                planned_writes.append((spec.rel_path, target, rendered))
+            existing_norm = existing.replace("\r\n", "\n") if existing is not None else None
+            has_fence = existing_norm is not None and any(
+                line.strip() == FENCE_START for line in existing_norm.splitlines()
+            )
+            if existing_norm is None or not has_fence or force:
+                if existing_norm is None or existing_norm != rendered:
+                    planned_writes.append((spec.rel_path, target, rendered))
+            elif existing_norm != rendered:
+                skipped_findings.append(
+                    Finding(
+                        path=spec.rel_path,
+                        line=None,
+                        rule="init-skipped-existing",
+                        message=f"Skipped existing file: {spec.rel_path}",
+                        fix=f"{CLI_NAME} init --force",
+                    )
+                )
             continue
 
         if not target.exists() or force:

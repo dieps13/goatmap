@@ -15,33 +15,12 @@ from goatmap.core import (
     get_current_branch,
     get_dirty_count,
     is_git_repo,
-    run_git,
+    list_matching_tags,
 )
 
 _CHECK_ID = "branch-guard"
 _RULE_ERROR = "branch-guard-error"
 _RULE_PROTECTED = "protected-branch"
-
-
-def _has_matching_tag(repo_root: Path, pattern: str) -> bool:
-    if (
-        not pattern
-        or pattern != pattern.strip()
-        or pattern.startswith("-")
-        or any(ord(ch) < 32 or ord(ch) == 127 for ch in pattern)
-    ):
-        raise GitError(
-            f"Invalid git tag pattern: '{pattern}'.",
-            fix="Pass a non-empty tag glob pattern without leading '-' or control characters.",
-        )
-    proc = run_git(repo_root, ["tag", "-l", "--", pattern])
-    if proc.returncode != 0:
-        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
-        raise GitError(
-            f"Failed to list git tags matching '{pattern}': {detail}",
-            fix="Verify repository health and retry.",
-        )
-    return any(line.strip() for line in proc.stdout.splitlines())
 
 
 def run_branch_guard(
@@ -59,7 +38,7 @@ def run_branch_guard(
         safe_root = ensure_within_root(repo_root, repo_root)
         if not is_git_repo(safe_root):
             return GateResult(_CHECK_ID, "pass", elapsed_ms(started))
-        if config.git.protect_after_tag and not _has_matching_tag(
+        if config.git.protect_after_tag and not list_matching_tags(
             safe_root, config.git.protect_after_tag
         ):
             return GateResult(_CHECK_ID, "pass", elapsed_ms(started))

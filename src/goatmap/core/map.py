@@ -10,7 +10,6 @@ from pathlib import Path, PurePosixPath
 from goatmap.core.fs import ensure_within_root
 from goatmap.core.git_utils import is_git_repo
 from goatmap.core.models import (
-    CAMP_DIR_REL_PATH,
     GOAT_DIR,
     LITERATURE_ARCHIVE_REL_PATHS,
     ConfigError,
@@ -152,6 +151,7 @@ def _list_candidate_paths(safe_root: Path) -> list[str]:
         )
     env = {
         **os.environ,
+        "GIT_TERMINAL_PROMPT": "0",
         "GIT_LITERAL_PATHSPECS": "0",
         "GIT_ICASE_PATHSPECS": "0",
     }
@@ -203,8 +203,6 @@ def _list_candidate_paths(safe_root: Path) -> list[str]:
         if _CONTROL_CHAR_RE.search(rel) is not None:
             continue
         posix_path = PurePosixPath(rel)
-        if rel == CAMP_DIR_REL_PATH or rel.startswith(f"{CAMP_DIR_REL_PATH}/"):
-            continue
         if rel == GOAT_DIR or rel.startswith(f"{GOAT_DIR}/"):
             continue
         if any(
