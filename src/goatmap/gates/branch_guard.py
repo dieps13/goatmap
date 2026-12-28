@@ -13,6 +13,7 @@ from goatmap.core import (
     elapsed_ms,
     ensure_within_root,
     get_current_branch,
+    get_dirty_count,
     is_git_repo,
     run_git,
 )
@@ -63,6 +64,8 @@ def run_branch_guard(
         ):
             return GateResult(_CHECK_ID, "pass", elapsed_ms(started))
         branch = get_current_branch(safe_root)
+        is_protected = branch in config.git.protect_branches
+        dirty_count = get_dirty_count(safe_root) if is_protected else 0
     except (GitError, SafetyError, ConfigError) as exc:
         return GateResult(
             _CHECK_ID,
@@ -79,7 +82,7 @@ def run_branch_guard(
             ),
         )
 
-    if branch in config.git.protect_branches:
+    if is_protected and dirty_count > 0:
         return GateResult(
             _CHECK_ID,
             "fail",
@@ -89,7 +92,10 @@ def run_branch_guard(
                     path=None,
                     line=None,
                     rule=_RULE_PROTECTED,
-                    message=f"Active branch '{branch}' is protected by [git].protect_branches",
+                    message=(
+                        f"Uncommitted changes on protected branch '{branch}' "
+                        "are blocked by [git].protect_branches"
+                    ),
                     fix=(
                         "Switch to a feature branch (git switch -c feat/<slug>) "
                         "or pass --allow-main"

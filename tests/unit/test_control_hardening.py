@@ -85,10 +85,15 @@ def test_branch_guard_default_opt_in_and_enforcement(
     repo = tmp_path / "repo"
     _init_repo(repo, branch="main")
 
-    # Default omitted [git] leaves main unblocked.
+    # Default omitted [git] leaves main unblocked even when dirty.
     assert run_branch_guard(repo, _make_config()).status == "pass"
 
     guarded = _make_config(protect_branches=("main", "master"))
+    # Clean main checkout passes (e.g. CI or fresh clone).
+    assert run_branch_guard(repo, guarded).status == "pass"
+
+    # Dirty main fails.
+    (repo / "scratch.txt").write_text("pending change\n", encoding="utf-8")
     fail_result = run_branch_guard(repo, guarded)
     assert fail_result.status == "fail"
     assert fail_result.findings[0].rule == "protected-branch"
@@ -102,7 +107,7 @@ def test_branch_guard_default_opt_in_and_enforcement(
     monkeypatch.delenv("GOAT_ALLOW_MAIN")
     assert baa_main(["-C", str(repo), "check", "--only", "branch-guard"]) == 1
 
-    # Feature branch passes.
+    # Feature branch passes even when dirty.
     _git(repo, "switch", "-c", "feat/demo")
     assert run_branch_guard(repo, guarded).status == "pass"
 
@@ -112,6 +117,9 @@ def test_branch_guard_tag_activation_and_validation(tmp_path: Path) -> None:
     _init_repo(repo, branch="main")
     cfg = _make_config(protect_branches=("main", "master"), protect_after_tag="v*")
 
+    dirty_file = repo / "scratch.txt"
+    dirty_file.write_text("pending change\n", encoding="utf-8")
+
     assert run_branch_guard(repo, cfg).status == "pass"
     _git(repo, "tag", "alpha-1")
     assert run_branch_guard(repo, cfg).status == "pass"
@@ -120,6 +128,10 @@ def test_branch_guard_tag_activation_and_validation(tmp_path: Path) -> None:
     assert fail_result.status == "fail"
     assert fail_result.findings[0].rule == "protected-branch"
     assert list_matching_tags(repo, "v*") == ["v0.1.0"]
+
+    # Clean main passes even after matching tag exists.
+    dirty_file.unlink()
+    assert run_branch_guard(repo, cfg).status == "pass"
 
     with pytest.raises(GitError):
         list_matching_tags(repo, "--all")

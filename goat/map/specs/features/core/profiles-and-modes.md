@@ -46,7 +46,7 @@ protect_branches = []
 protect_after_tag = ""
 ```
 
-- `protect_branches`: branch names guarded by `branch-guard` (default `[]`; enabled via `baa init --protect-main` or explicit config).
+- `protect_branches`: branch names guarded by `branch-guard` (default `[]`; enabled via `baa init --protect-main` or explicit config). Blocks uncommitted working-tree or index changes (`dirty > 0`) on listed branches while allowing clean checkouts (such as CI runs on `main` or fresh clones) to pass.
 - `protect_after_tag`: optional git tag glob pattern (default `""`); when non-empty, `branch-guard` activates only after at least one git tag matches the pattern.
 - `--allow-main` / `GOAT_ALLOW_MAIN=1` bypasses `branch-guard` for an explicitly authorized commit or check.
 

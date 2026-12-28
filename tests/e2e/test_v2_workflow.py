@@ -404,6 +404,9 @@ def test_branch_guard_opt_in_and_tag_activation(
     _git(repo, "add", ".")
     _git(repo, "commit", "--no-verify", "-m", "chore: init guarded repo")
 
+    dirty_file = repo / "scratch.txt"
+    dirty_file.write_text("pending change\n", encoding="utf-8")
+
     before_code, _, _ = _run_baa(
         capsys,
         ["-C", str(repo), "check", "--only", "branch-guard"],
@@ -422,3 +425,10 @@ def test_branch_guard_opt_in_and_tag_activation(
         ["-C", str(repo), "check", "--only", "branch-guard", "--allow-main"],
     )
     assert override_code == 0
+
+    dirty_file.unlink()
+    clean_after_code, _, _ = _run_baa(
+        capsys,
+        ["-C", str(repo), "check", "--only", "branch-guard"],
+    )
+    assert clean_after_code == 0
