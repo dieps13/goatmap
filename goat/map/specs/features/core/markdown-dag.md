@@ -12,7 +12,7 @@
   - `README` -> `AGENTS`, `OTHER`.
   - `AGENTS` -> `TRAIL`, `LAWS`, `LEGEND`.
   - `TRAIL` -> `LAWS`, `LEGEND`, `CRAFT`; `LAWS` -> `LEGEND`, `CRAFT`.
-  - Leaves (`LEGEND`, `CRAFT`, `RFC_PROMOTED`, `RFC_REJECTED`) -> zero outbound links; `RFC_OPEN` -> zero canonical outbound links and zero inbound links from outside `rfcs/open/`.
+  - Leaves (`LEGEND`, `CRAFT`, `RFC_PROMOTED`, `RFC_REJECTED`) -> zero outbound links; `RFC_THREAD` -> `RFC_THREAD` only (zero canonical or `RFC_OPEN` links; inbound links forbidden outside `rfcs/open/` and `rfcs/threads/`, rule `dag-rfc-thread-link`); `RFC_OPEN` -> `RFC_OPEN` and `RFC_THREAD` only (zero canonical outbound links and zero inbound links from outside `rfcs/open/`).
   - `OTHER` -> `OTHER`, `README`, `AGENTS`.
   - Inbound links into `TRACKS` from outside `goat/tracks/` and cross-work-item links are forbidden.
 - **`prod` DAG map:**
@@ -41,5 +41,5 @@
 
 - Valid `prod` and `lab` Markdown DAG trees pass with exit `0`, including same-day acyclic ADR links and `--local` excluded `goat/` docs.
 - `literature/archive/` is excluded from `markdown-dag` scanning, and relative links targeting `literature/archive/` fail with `dag-lit-archive-link` (exit `1`).
-- Broken links, missing anchors, unclosed fences, forbidden upward/leaf/open-RFC/works links, directed cycles, budget overruns, RFC status lines, missing ADR `## Decision`, missing spec `## Acceptance Criteria`, `brief-missing-section`, and `finding-missing-section` fail with exit `1`.
+- Broken links, missing anchors, unclosed fences, forbidden upward/leaf/open-RFC/thread-RFC/works links, directed cycles, budget overruns, RFC status lines, missing ADR `## Decision`, missing spec `## Acceptance Criteria`, `brief-missing-section`, and `finding-missing-section` fail with exit `1`.
 - Symlink/reparse, git, safety, or config errors return exit `2`.

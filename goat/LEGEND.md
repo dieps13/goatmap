@@ -10,7 +10,7 @@ Shared vocabulary for humans and agents working in this repository. Pair with `A
 | **Rules** | `LAWS.md` | Rare | Hard invariants, safety laws, budgets, and anti-rationalization rules (`<= 100` lines). |
 | **Process** | `TRAIL.md` | Rare | 2-Gate Batch Autonomy, work sizing, quality loops, and closing steps (`<= 120` lines). |
 | **Craft (`craft/`)** | `goat/craft/*.md` | Rare | On-demand topic playbooks (`commit`, `decisions`, `swarm`, `testing`, `text-style`) with zero outbound links. |
-| **RFC** | `goat/map/rfcs/{open,promoted,rejected}/` | Move-only | Non-normative idea proposal; folder name is the sole status. Never implement from `open/`. |
+| **RFC** | `goat/map/rfcs/{threads,open,promoted,rejected}/` | Move-only | Non-normative discussion threads (`threads/`) and idea proposals; folder name is the sole status. Never implement from `threads/` or `open/`. |
 | **ADR** | `goat/map/adrs/YYYY-MM-DD-<slug>.md` | Append-only | Architectural decision record containing `## Decision`. Supersede with a new dated ADR. |
 | **Release Spec** | `goat/map/specs/releases/vX-Y.md` | Progress | Release scope, feature-spec links, and acceptance summary. |
 | **Feature Spec** | `goat/map/specs/features/<area>/<name>.md` | Contract | Normative contract containing `## Acceptance Criteria`. |
@@ -26,7 +26,7 @@ One-way link order enforced by `markdown-dag`:
 - Layer 1: `AGENTS.md` -> `LAWS.md`, `TRAIL.md`, `LEGEND.md`.
 - Layer 2: `TRAIL.md` -> `LAWS.md`, `LEGEND.md`, `craft/`; `LAWS.md` -> `LEGEND.md`, `craft/`.
 - Layer 3: `specs/releases/` -> `specs/features/`, `adrs/`; `specs/features/` -> `specs/features/`, `adrs/`, `craft/`; `adrs/` -> older/acyclic `adrs/`, `rfcs/promoted/`; `tracks/` -> `specs/`, `adrs/`, `craft/`.
-- Leaves (zero outbound links): `LEGEND.md`, `craft/`, `rfcs/promoted/`, `rfcs/rejected/`, and quarantined `rfcs/open/` (canonical links forbidden).
+- Leaves (zero outbound links): `LEGEND.md`, `craft/`, `rfcs/promoted/`, `rfcs/rejected/`, and quarantined `rfcs/threads/` & `rfcs/open/` (canonical links forbidden).
 
 ## 3. Core Checks and Exit Codes
 

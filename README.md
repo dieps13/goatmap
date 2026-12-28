@@ -57,7 +57,7 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
   </tr>
   <tr>
     <td valign="top"><strong>Coding unreviewed ideas:</strong> An agent spots a stray brainstorm note and builds the whole feature straight from scratch.</td>
-    <td valign="top"><strong>Quarantined RFCs:</strong> Unapproved ideas stay isolated in <code>goat/map/rfcs/open/</code> (inbound links blocked). Agents build only from approved specs and dated ADRs.</td>
+    <td valign="top"><strong>Quarantined RFCs &amp; threads:</strong> Free-form discussions stay in <code>goat/map/rfcs/threads/</code> and unapproved ideas in <code>goat/map/rfcs/open/</code> (inbound canonical links blocked). Agents build only from approved specs and dated ADRs.</td>
   </tr>
   <tr>
     <td valign="top"><strong>Stale checkboxes:</strong> Markdown files proudly say <code>Status: DONE</code> weeks after the code drifted or the plan changed.</td>
@@ -148,7 +148,7 @@ goat/
   map/
     specs/                  # Normative release and feature contracts
     adrs/                   # Append-only dated architecture decisions
-    rfcs/{open,promoted,rejected}/
+    rfcs/{threads,open,promoted,rejected}/
     briefs/                 # Research briefs (lab profile only)
   tracks/                   # Append-only build/debug (or survey/lab/deliver) runs
   gear/                     # Repo-specific Python checks run by gear-checks
@@ -196,7 +196,7 @@ flowchart LR
   TRK --> CRAFT
 ```
 
-<sub>Quarantined <code>goat/map/rfcs/open/</code> and <code>literature/archive/</code> are blocked from inbound canonical links. <code>LEGEND.md</code>, <code>craft/</code>, <code>rfcs/promoted/</code>, <code>rfcs/rejected/</code>, and <code>literature/findings/</code> are strict leaves (zero outbound links).</sub>
+<sub>Quarantined <code>goat/map/rfcs/{threads,open}/</code> and <code>literature/archive/</code> are blocked from inbound canonical links. <code>LEGEND.md</code>, <code>craft/</code>, <code>rfcs/promoted/</code>, <code>rfcs/rejected/</code>, and <code>literature/findings/</code> are strict leaves (zero outbound links).</sub>
 
 ## Pick Your Terrain
 

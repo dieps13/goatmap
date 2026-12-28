@@ -28,9 +28,9 @@ Shared vocabulary: [LEGEND.md](LEGEND.md). Style: [text-style.md](craft/text-sty
 
 ## 4. Context DAG, Budgets, and `goat/camp/` Laws
 
-- Respect the 5-layer one-way Markdown DAG and zero cycles; never link into `goat/map/rfcs/open/` or `goat/tracks/`.
+- Respect the 5-layer one-way Markdown DAG and zero cycles; never link into `goat/map/rfcs/{threads,open}/` or `goat/tracks/`.
 - Stay within `goat/config.toml` budgets (`AGENTS.md <= 80`, `LAWS.md <= 100`, `TRAIL.md <= 120`, `LEGEND.md <= 100`, each `< 20,000` bytes).
-- Keep `goat/map/rfcs/` non-normative: folder (`open/`, `promoted/`, `rejected/`) is the sole status; omit `- **Status:**` lines and implement only from specs/ADRs.
+- Keep `goat/map/rfcs/` non-normative: folder (`threads/`, `open/`, `promoted/`, `rejected/`) is the sole status; omit `- **Status:**` lines and implement only from specs/ADRs.
 - Keep `goat/map/adrs/` append-only: supersede prior decisions with a new dated ADR file.
 - Keep `goat/camp/` CLI-only and strictly whitelisted to `logs/*.log` and `cache/*.json`; never store notes or work artifacts there.
 - Keep all repo source, tests, templates, and English docs pure ASCII with zero emojis ([testing.md](craft/testing.md)).
@@ -44,4 +44,4 @@ Shared vocabulary: [LEGEND.md](LEGEND.md). Style: [text-style.md](craft/text-sty
 | "Add `# noqa` or `# type: ignore`." | Fix the root cause unless the human approves a suppression. |
 | "Edit `tach.toml` to allow import." | Respect the boundary or propose an ADR for approval first. |
 | "Only edited Markdown." | Still run `baa check --only markdown-dag` and verify budgets and anchors. |
-| "Stash notes in `goat/camp/`." | Use `goat/map/rfcs/open/` for ideas or `goat/tracks/` for task history. |
+| "Stash notes in `goat/camp/`." | Use `goat/map/rfcs/threads/` for discussions, `rfcs/open/` for ideas, or `goat/tracks/` for task history. |
