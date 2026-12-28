@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -316,3 +317,30 @@ def test_packs_archive_naming_pass_fail_and_error(tmp_path: Path) -> None:
     local_archive.mkdir(parents=True)
     (local_archive / "2026_Doe_Demo_Paper.pdf").write_bytes(b"%PDF-1.7\n")
     assert _run_check(local_script).returncode == 0
+
+
+@pytest.mark.parametrize("script_name", ("no_emoji_ascii.py", "ipynb_clean.py"))
+def test_packs_git_prompt_disabled_and_timeout_returns_exit_2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    script_name: str,
+) -> None:
+    script = _install_check(tmp_path, script_name)
+    spec = importlib.util.spec_from_file_location(f"pack_timeout_{script.stem}", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    seen_envs: list[dict[str, str]] = []
+
+    def raise_timeout(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+        env = kwargs.get("env")
+        if isinstance(env, dict):
+            raw_env = cast(dict[object, object], env)
+            seen_envs.append({str(k): str(v) for k, v in raw_env.items()})
+        raise subprocess.TimeoutExpired(["git"], 15.0)
+
+    monkeypatch.setattr(subprocess, "run", raise_timeout)
+    assert module.main() == 2
+    assert seen_envs
+    assert seen_envs[0].get("GIT_TERMINAL_PROMPT") == "0"

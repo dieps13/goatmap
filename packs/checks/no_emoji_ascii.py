@@ -1,5 +1,6 @@
 """Pack check: block emojis and non-ASCII bytes outside localization paths."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -37,9 +38,11 @@ _MAX_LINES_PER_FILE = 5
 
 
 def _list_repo_files() -> list[str]:
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     proc = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=ROOT,
+        env=env,
         shell=False,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -64,7 +67,7 @@ def _should_scan(rel: str) -> bool:
 def main() -> int:
     try:
         repo_files = _list_repo_files()
-    except (OSError, RuntimeError) as exc:
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
         print(f"no_emoji_ascii: {exc}", file=sys.stderr)
         return 2
 

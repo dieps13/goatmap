@@ -1,6 +1,7 @@
 """Pack check: fail if any tracked or non-ignored .ipynb retains cell outputs."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -9,9 +10,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _list_notebooks() -> list[str]:
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     proc = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.ipynb"],
         cwd=ROOT,
+        env=env,
         shell=False,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -30,7 +33,7 @@ def _list_notebooks() -> list[str]:
 def main() -> int:
     try:
         notebooks = _list_notebooks()
-    except (OSError, RuntimeError) as exc:
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
         print(f"ipynb_clean: {exc}", file=sys.stderr)
         return 2
 
