@@ -15,6 +15,7 @@ import tomllib
 from collections import Counter, deque
 from pathlib import Path, PurePosixPath
 from typing import Any
+from urllib.parse import unquote
 
 _EXTERNAL_SCHEMES = ("http://", "https://", "mailto:", "tel:", "data:")
 _SKIP_WALK_DIRS = frozenset(
@@ -764,7 +765,7 @@ def _check_preflight(repo_root: Path, rel_files: list[str]) -> dict[str, Any]:
             continue
         if PurePosixPath(rel).name.startswith("_"):
             continue
-        if rel.startswith(("goat/camp/", "literature/archive/")):
+        if rel.startswith(("goat/camp/", "literature/archive/", "goat/literature/archive/")):
             continue
         text = _read_text_safe(repo_root, rel, max_bytes=200_000)
         if text is None:
@@ -800,12 +801,29 @@ def _check_preflight(repo_root: Path, rel_files: list[str]) -> dict[str, Any]:
                 path_part, _, _anchor = raw.partition("#")
                 if not path_part:
                     continue
-                if path_part.startswith("/") and not path_part.startswith("//"):
-                    joined = os.path.join(str(repo_root), path_part.lstrip("/"))
+                decoded_path = unquote(path_part)
+                if "\x00" in decoded_path:
+                    md_issues.append(
+                        {
+                            "path": rel,
+                            "line": line_no,
+                            "rule": "broken-link",
+                            "message": f"Broken relative link: {raw}",
+                        }
+                    )
+                    continue
+                if decoded_path.startswith("/") and not decoded_path.startswith("//"):
+                    joined = os.path.join(str(repo_root), decoded_path.lstrip("/"))
                     cand = Path(os.path.normpath(joined))
                 else:
-                    cand = Path(os.path.normpath(os.path.join(str(parent), path_part)))
-                if not cand.exists():
+                    cand = Path(os.path.normpath(os.path.join(str(parent), decoded_path)))
+                try:
+                    within_root = os.path.commonpath(
+                        [os.path.normcase(str(repo_root)), os.path.normcase(str(cand))]
+                    ) == os.path.normcase(str(repo_root))
+                except ValueError:
+                    within_root = False
+                if not within_root or not cand.exists():
                     md_issues.append(
                         {
                             "path": rel,
@@ -884,7 +902,7 @@ def scan_repository(repo_root: Path) -> dict[str, Any]:
                 "type": node_type,
                 "layer": _classify_layer(key, node_type),
                 "fileCount": len(members),
-                "files": members[:12],
+                "files": members,
                 "churn": mod_churn,
                 "isTest": is_test,
                 "fanIn": 0,
@@ -1099,6 +1117,11 @@ def scan_repository(repo_root: Path) -> dict[str, Any]:
     if unmapped:
         risk_flags.append("unmapped_files")
 
+    detected_configs = sorted(
+        rel
+        for rel in rel_files
+        if rel in _CONFIG_FILENAMES or PurePosixPath(rel).name in _CONFIG_FILENAMES
+    )
     survey: dict[str, Any] = {
         "schemaVersion": 1,
         "projectName": configs["projectName"],
@@ -1129,6 +1152,7 @@ def scan_repository(repo_root: Path) -> dict[str, Any]:
             "pythonTools": configs["pythonTools"],
             "jsScripts": sorted(configs["scripts"]),
             "goModules": [m[1] for m in configs["goModules"]],
+            "configFiles": detected_configs,
         },
     }
     return survey
@@ -1172,8 +1196,13 @@ def build_default_blueprint(survey: dict[str, Any]) -> dict[str, Any]:
         "goat/LAWS.md",
         ".githooks/*",
     ]
+    raw_config_files = toolchain.get("configFiles")
+    if isinstance(raw_config_files, list):
+        config_names = {str(p) for p in raw_config_files}
+    else:
+        config_names = {str(n.get("name", "")) for n in survey.get("nodes", [])}
     for cfg in ("pyproject.toml", "tach.toml", "package.json", "tsconfig.json"):
-        if any(n["name"] == cfg for n in survey.get("nodes", [])):
+        if cfg in config_names:
             protected.append(cfg)
 
     init_cmd = "baa init --profile prod --mode guided --reviewer both"
@@ -1501,8 +1530,9 @@ def format_diff_report(survey: dict[str, Any]) -> str:
 
 
 def _default_output_dir(repo_root: Path) -> Path:
-    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", repo_root.name).strip("-") or "repo"
-    digest = hashlib.sha256(str(repo_root.resolve()).encode("utf-8")).hexdigest()[:8]
+    resolved = repo_root.resolve()
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", resolved.name).strip("-") or "repo"
+    digest = hashlib.sha256(str(resolved).encode("utf-8")).hexdigest()[:8]
     return Path(tempfile.gettempdir()) / "goat-scout" / f"{slug}-{digest}"
 
 

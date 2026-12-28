@@ -377,3 +377,85 @@ def test_scout_error_exit_code_2(tmp_path: Path) -> None:
     proc_bad = _run_scout(str(repo), "--survey", str(bad_json))
     assert proc_bad.returncode == 2
     assert "[ERR]" in proc_bad.stderr
+
+
+def test_scout_large_module_impact_configs_slug_and_preflight(tmp_path: Path) -> None:
+    repo = tmp_path / "big-repo"
+    repo.mkdir()
+    _git(repo, "init")
+    _git(repo, "config", "user.email", "test@example.com")
+    _git(repo, "config", "user.name", "Test User")
+
+    # Add >6 non-code files alphabetically before tach.toml so node cap would drop it.
+    for name in (
+        ".github/workflows/a.yml",
+        ".github/workflows/b.yml",
+        ".github/workflows/c.yml",
+        ".github/workflows/d.yml",
+        "AGENTS.md",
+        "Cargo.toml",
+        "Dockerfile",
+        "README.md",
+        "pyproject.toml",
+        "tach.toml",
+    ):
+        target = repo / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("# cfg\n", encoding="utf-8", newline="\n")
+
+    # Module with 15 files; target file #15 must still resolve with --impact.
+    pkg_dir = repo / "src" / "pkg" / "big"
+    pkg_dir.mkdir(parents=True)
+    for idx in range(15):
+        (pkg_dir / f"m_{idx:02d}.py").write_text(f"VAL = {idx}\n", encoding="utf-8", newline="\n")
+
+    # Preflight edge cases: %20 spaces, ../ escape to existing sibling file, local archive skip.
+    outside = tmp_path / "outside.md"
+    outside.write_text("# Outside\n", encoding="utf-8", newline="\n")
+    (repo / "spaced file.md").write_text("# Spaced\n", encoding="utf-8", newline="\n")
+    (repo / "docs").mkdir()
+    (repo / "docs" / "check.md").write_text(
+        "# Check\n"
+        "[ok](../spaced%20file.md)\n"
+        "[escape](../../outside.md)\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    local_arch = repo / "goat" / "literature" / "archive"
+    local_arch.mkdir(parents=True)
+    (local_arch / "bad.md").write_text("[broken](missing.md)\n", encoding="utf-8", newline="\n")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "chore: big fixture")
+
+    # Run with "." as repo path so default output dir uses resolved repo name.
+    proc = subprocess.run(
+        [sys.executable, str(SCOUT_PY), "."],
+        cwd=repo,
+        shell=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    survey_path = Path(proc.stdout.split("survey=", 1)[1].split(" brief=", 1)[0])
+    brief_path = Path(proc.stdout.split("brief=", 1)[1].split(" nodes=", 1)[0])
+    assert survey_path.parent.name.startswith("big-repo-")
+    assert "tach.toml" in brief_path.read_text(encoding="utf-8")
+
+    survey = cast(dict[str, object], json.loads(survey_path.read_text(encoding="utf-8")))
+    toolchain = cast(dict[str, object], survey["toolchain"])
+    assert "tach.toml" in cast(list[str], toolchain["configFiles"])
+    preflight = cast(dict[str, object], survey["preflight"])
+    issues = cast(list[dict[str, object]], preflight["mdIssues"])
+    assert any(
+        i["path"] == "docs/check.md" and "../../outside.md" in str(i["message"]) for i in issues
+    )
+    assert not any("spaced%20file.md" in str(i["message"]) for i in issues)
+    assert not any(str(i["path"]).startswith("goat/literature/archive/") for i in issues)
+
+    impact_proc = _run_scout(
+        str(repo), "--survey", str(survey_path), "--impact", "src/pkg/big/m_14.py"
+    )
+    assert impact_proc.returncode == 0, impact_proc.stderr
+    assert "[PASS] impact target=src/pkg/big" in impact_proc.stdout

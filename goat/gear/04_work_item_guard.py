@@ -1,8 +1,10 @@
 """Pack check: require a goat/tracks/ entry or active track for larger code edits."""
 
+import os
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -10,7 +12,10 @@ _CODE_PREFIXES = ("src/", "skills/")
 _TRACKS_PREFIX = "goat/tracks/"
 _MAX_UNTRACKED_CODE_FILES = 2
 _OPEN_COMMIT_MARKERS = frozenset({"", "-", "none", "pending", "tbd"})
+_EMPTY_COMMIT_MARKERS = frozenset({"", "-", "none"})
+_VALID_LAB_OUTCOMES = frozenset({"confirmed", "disproved", "inconclusive"})
 _TERMINAL_NOTE_TYPES = frozenset({"verified", "wontfix", "complete"})
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 _HEADER_RE = re.compile(
     r"^\s*(?:-\s*)?(?:\*\*)?([A-Za-z][A-Za-z0-9-]*)(?:\*\*)?:\s*(?:\*\*)?\s*(.*?)\s*$"
 )
@@ -20,9 +25,11 @@ _BOLD_HEADER_RE = re.compile(
 
 
 def _run_git(args: list[str]) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     return subprocess.run(
         ["git", *args],
         cwd=ROOT,
+        env=env,
         shell=False,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -36,10 +43,25 @@ def _run_git(args: list[str]) -> subprocess.CompletedProcess[str]:
 
 def _commit_exists(commit_ref: str) -> bool:
     cleaned = commit_ref.strip()
-    if not cleaned or cleaned.startswith("-"):
+    if _COMMIT_SHA_RE.match(cleaned) is None:
         return False
     proc = _run_git(["cat-file", "-e", f"{cleaned}^{{commit}}"])
     return proc.returncode == 0
+
+
+def _load_lab_tracks(root: Path) -> frozenset[str]:
+    config_path = root / "goat" / "config.toml"
+    if not config_path.is_file():
+        return frozenset({"lab"})
+    parsed = tomllib.loads(config_path.read_text(encoding="utf-8-sig"))
+    profile = str(parsed.get("profile", "prod"))
+    tracks = parsed.get("tracks")
+    if isinstance(tracks, dict) and "lab_tracks" in tracks:
+        raw_lab = tracks["lab_tracks"]
+        if isinstance(raw_lab, list):
+            return frozenset(str(name) for name in raw_lab)
+        return frozenset()
+    return frozenset({"lab"}) if profile == "lab" else frozenset()
 
 
 def _parse_headers(text: str) -> dict[str, str]:
@@ -57,12 +79,13 @@ def _parse_headers(text: str) -> dict[str, str]:
     return headers
 
 
-def _has_active_open_track(tracks_root: Path) -> bool:
+def _has_active_open_track(tracks_root: Path, lab_tracks: frozenset[str]) -> bool:
     if not tracks_root.is_dir():
         return False
     for track_dir in sorted(tracks_root.iterdir()):
         if not track_dir.is_dir():
             continue
+        is_lab = track_dir.name in lab_tracks
         for item_dir in sorted(track_dir.iterdir()):
             if not item_dir.is_dir():
                 continue
@@ -72,8 +95,21 @@ def _has_active_open_track(tracks_root: Path) -> bool:
                 runs = sorted(runs_dir.glob("*.md")) if runs_dir.is_dir() else []
                 if not runs:
                     return True
-                headers = _parse_headers(runs[-1].read_text(encoding="utf-8"))
+                headers = _parse_headers(runs[-1].read_text(encoding="utf-8-sig"))
+                outcome = headers.get("outcome", "").strip().lower()
+                result = headers.get("result", "").strip().lower()
                 commit = headers.get("commit", "").strip()
+                lab_outcome = outcome or (result if result in _VALID_LAB_OUTCOMES else "")
+                if is_lab and lab_outcome:
+                    if lab_outcome not in {"confirmed", "disproved"}:
+                        return True
+                    if commit.lower() in _EMPTY_COMMIT_MARKERS:
+                        continue
+                    if commit.lower() in {"pending", "tbd"} or not _commit_exists(commit):
+                        return True
+                    continue
+                if result != "pass":
+                    return True
                 if commit.lower() in _OPEN_COMMIT_MARKERS or not _commit_exists(commit):
                     return True
                 continue
@@ -84,14 +120,14 @@ def _has_active_open_track(tracks_root: Path) -> bool:
                 notes = sorted(notes_dir.glob("*.md")) if notes_dir.is_dir() else []
                 if not notes:
                     return True
-                headers = _parse_headers(notes[-1].read_text(encoding="utf-8"))
+                headers = _parse_headers(notes[-1].read_text(encoding="utf-8-sig"))
                 note_type = headers.get("type", "").strip().lower()
                 commit = headers.get("commit", "").strip()
                 if note_type not in _TERMINAL_NOTE_TYPES:
                     return True
                 if commit.lower() in {"pending", "tbd"}:
                     return True
-                if commit.lower() not in {"", "-", "none"} and not _commit_exists(commit):
+                if commit.lower() not in _EMPTY_COMMIT_MARKERS and not _commit_exists(commit):
                     return True
     return False
 
@@ -123,7 +159,7 @@ def _collect_changed_paths() -> set[str] | None:
 def main() -> int:
     try:
         changed = _collect_changed_paths()
-    except (OSError, RuntimeError) as exc:
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
         print(f"[ERR] work-item-guard: {exc}", file=sys.stderr)
         return 2
 
@@ -136,9 +172,16 @@ def main() -> int:
     if any(path.startswith(_TRACKS_PREFIX) for path in changed):
         return 0
     try:
-        if _has_active_open_track(ROOT / "goat" / "tracks"):
+        lab_tracks = _load_lab_tracks(ROOT)
+        if _has_active_open_track(ROOT / "goat" / "tracks", lab_tracks):
             return 0
-    except OSError as exc:
+    except (
+        OSError,
+        RuntimeError,
+        UnicodeError,
+        subprocess.TimeoutExpired,
+        tomllib.TOMLDecodeError,
+    ) as exc:
         print(f"[ERR] work-item-guard: {exc}", file=sys.stderr)
         return 2
 
