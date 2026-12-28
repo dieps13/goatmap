@@ -36,6 +36,8 @@ One-way link order enforced by `markdown-dag`:
 | `camp-guard` | Fast & Full | Enforces `goat/camp/{logs/*.log,cache/*.json}` whitelist and TTL pruning. |
 | `safety` | Fast & Full | Scans staged/repo files for secrets and unsafe patterns without echoing values. |
 | `protected-files` | Fast & Full | Blocks changes matching `[protected].files` unless `--allow-protected` is authorized. |
+| `tracks-health` | Fast & Full | Fails on `STALE` or `ERROR` items in `goat/tracks/`. |
+| `branch-guard` | Fast & Full | Enforces opt-in `[git].protect_branches` (and optional `protect_after_tag`). |
 | `gear-checks` | Full only | Runs executable Python checks under `goat/gear/*.py`. |
 
 Exit codes: `0` pass, `1` blocking violation, `2` config, tool, safety, or invocation error.

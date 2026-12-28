@@ -46,3 +46,4 @@ Copy only what the repository needs from this plugin's `packs/` directory into t
 | `archive_naming.py` | `lab` | Bad `literature/archive/` PDF names or missing/bad `- **Archive:**` |
 | `ipynb_clean.py` | `lab` | `.ipynb` files retaining cell outputs or execution counts |
 | `one_way_src_boundary.py` | `lab` | Python modules in `src/` importing from `scripts` or `notebooks` |
+| `work_item_guard.py` | Common | `> 2` changed/untracked `src/` or `skills/` files with no active track |

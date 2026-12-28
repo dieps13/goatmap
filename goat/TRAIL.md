@@ -6,11 +6,19 @@ Laws: [LAWS.md](LAWS.md). Terms: [LEGEND.md](LEGEND.md).
 
 Goatmap uses two human decision gates per batch instead of pausing after every tiny edit:
 
-1. **Gate 1 (Batch Alignment):** Present the batch scope, affected specs/ADRs, work items, disjoint worker ownership (if parallel), and verification commands. Start editing once the human approves the batch.
+1. **Gate 1 (Batch Alignment):** Run `baa status` and check the active git branch/worktree first. Present `Branch/Worktree | Track | Spec/ADR | Protected files?`, batch scope, disjoint worker ownership (if parallel), and verification commands. Start editing once the human approves the batch.
 2. **Autonomous Execution:** Execute approved waves end-to-end (implement, test, run checks, fix regressions, run internal review) all the way to green verification without stopping for routine progress checks. Stop early only when blocked, hitting the 3-Fix Breaker, needing a protected-file change, or facing a new architectural decision ([decisions.md](craft/decisions.md)).
 3. **Gate 2 (Delivery Review & Commit):** Present the concise summary, exact verification commands and exit codes, skipped items, remaining risks, and proposed Conventional Commit grouping ([commit.md](craft/commit.md)). Commit or push only after explicit approval.
 
-## 2. Work Sizing
+## 2. Branch and Worktree Discipline
+
+| Branch Pattern | When to Use | Isolation |
+| :--- | :--- | :--- |
+| `fix/<slug>` | Targeted bug fix or small patch | Branch from `main`; avoid direct edits on protected branches |
+| `feat/<slug>` | Multi-file feature, refactor, or build batch | Branch from `main` (or dedicated `git worktree` for parallel work) |
+| `spike/<slug>` | Throwaway experiment or prototype | Branch or worktree; keep out of `main` until promoted via ADR/spec |
+
+## 3. Work Sizing
 
 | Track | When to Use | Artifact Path |
 | :--- | :--- | :--- |
@@ -25,7 +33,7 @@ Rules for `goat/tracks/`:
 - Record `Plan-SHA` (`sha256(plan.md)[:8]`), `Result` (`pass`/`fail`/`partial`), `Actor`, and `Commit` in each run summary (`<= 50` lines).
 - Use debug note types `repro`, `hypothesis`, `fix`, `verified`, or `wontfix`.
 
-## 3. Decision Ladder
+## 4. Decision Ladder
 
 Before adding code, stop at the first rung that fully solves the task:
 
@@ -38,7 +46,7 @@ Before adding code, stop at the first rung that fully solves the task:
 
 Never cut trust-boundary validation, data-loss error handling, Windows/UTF-8 safety, security, or explicit user scope.
 
-## 4. Quality Loops
+## 5. Quality Loops
 
 - **Prove It Fails:** Every new check or non-trivial rule includes tests proving both pass (exit `0`) and real failure (exit `1` or `2`) ([testing.md](craft/testing.md)).
 - **Evidence Before Assertions:** Never claim a task passed without running verification fresh and checking full output and exit codes.
@@ -46,7 +54,7 @@ Never cut trust-boundary validation, data-loss error handling, Windows/UTF-8 saf
 - **3-Fix Breaker:** After 3 failed fix attempts on the same failure, stop patching, re-examine root cause and architecture, and report findings.
 - **Review -> Permanent Check:** Promote recurring review mistakes into `goat/gear/*.py` instead of adding prose reminders.
 
-## 5. Multi-Agent Waves
+## 6. Multi-Agent Waves
 
 For parallel tasks with strictly disjoint ownership, follow [swarm.md](craft/swarm.md):
 
@@ -54,7 +62,7 @@ For parallel tasks with strictly disjoint ownership, follow [swarm.md](craft/swa
 - Workers own strictly disjoint file sets and report exact edits and checks run.
 - Reviewers run read-only with fresh context, checking the contract, diff, and callers outside the diff.
 
-## 6. Closing a Batch
+## 7. Closing a Batch
 
 1. Run `ruff`, `pyright`, `tach`, `pytest`, `baa status`, and `baa check` fresh on the merged tree.
 2. Inspect `git status` and `git diff` to verify only intended files changed and no secrets or temporary files remain.

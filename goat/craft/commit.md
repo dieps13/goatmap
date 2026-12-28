@@ -12,6 +12,8 @@ Apply whenever preparing or authorizing git commits, branches, or pull requests.
 - Allowed types: `feat`, `fix`, `refactor`, `perf`, `style`, `test`, `docs`, `build`, `ops`, `chore`.
 - Keep commits atomic by logical concern (for example: code with tests, governance docs, specs, ADRs).
 - Stage only files belonging to the approved commit group; inspect `git diff --staged` before committing and confirm no secrets or temp artifacts are included.
+- Never commit secrets, temp files, or unapproved protected file changes.
+- Work on `fix/<slug>`, `feat/<slug>`, or `spike/<slug>` branches when `[git].protect_branches` is active; never pass `--allow-main` or set `GOAT_ALLOW_MAIN=1` without explicit human approval.
 - Never bypass `.githooks/pre-commit` with `--no-verify`.
 
 ## Verification

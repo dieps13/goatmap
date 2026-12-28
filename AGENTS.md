@@ -1,12 +1,13 @@
 <!-- goat:start -->
 # Goatmap Agent Instructions
 
-## Reading Order
+## Mandatory Session Boot
 
 1. Always read at session start: `AGENTS.md`, [goat/LAWS.md](goat/LAWS.md), [goat/TRAIL.md](goat/TRAIL.md), and [goat/LEGEND.md](goat/LEGEND.md).
-2. Read on demand: relevant files under `goat/map/specs/`, `goat/map/adrs/`, and `goat/craft/`.
-3. Do not preload `goat/map/rfcs/`, `goat/tracks/`, or `goat/camp/` unless requested.
-4. Setup and human overview live in `README.md`.
+2. Run `.venv\Scripts\baa.exe status`, `git branch --show-current`, and `git status --short` before Gate 1 or editing files.
+3. Read on demand: relevant files under `goat/map/specs/`, `goat/map/adrs/`, and `goat/craft/`.
+4. Do not preload `goat/map/rfcs/` or `goat/camp/` unless requested; rely on `baa status` for active `goat/tracks/`.
+5. Setup and human overview live in `README.md`.
 
 ## Harness Architecture
 

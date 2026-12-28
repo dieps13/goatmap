@@ -65,5 +65,6 @@ Every playbook under `packs/craft/` is pure ASCII, concise, and contains zero ou
 | [bib_citekey_parity.py](checks/bib_citekey_parity.py) | `lab` | Finding notes missing matching citekeys in `literature/sources.bib` |
 | [ipynb_clean.py](checks/ipynb_clean.py) | `lab` | `.ipynb` files retaining cell outputs or execution counts |
 | [one_way_src_boundary.py](checks/one_way_src_boundary.py) | `lab` | Python modules in `src/` importing from `scripts` or `notebooks` |
+| [work_item_guard.py](checks/work_item_guard.py) | Common | `> 2` changed/untracked files under `src/` or `skills/` without an active track |
 
 After copying scripts into `goat/gear/`, run `baa check` to execute them automatically under `gear-checks`.

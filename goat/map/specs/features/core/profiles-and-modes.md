@@ -36,6 +36,20 @@ Allowed values: `"cruise"`, `"guided"` (default), `"strict"`.
 - **`guided`:** 2-Gate Batch Autonomy (Gate 1 batch alignment -> autonomous parallel waves -> Gate 2 review and commit approval).
 - **`strict`:** Tight governance locks, expanded `[protected].files` (including `goat/TRAIL.md` and approved specs/briefs), and explicit verification evidence required before closeout.
 
+### Opt-In Branch/Tag Guard (`[git]`)
+
+Optional `[git]` table in `goat/config.toml` (defaults preserve backwards compatibility when omitted):
+
+```toml
+[git]
+protect_branches = []
+protect_after_tag = ""
+```
+
+- `protect_branches`: branch names guarded by `branch-guard` (default `[]`; enabled via `baa init --protect-main` or explicit config).
+- `protect_after_tag`: optional git tag glob pattern (default `""`); when non-empty, `branch-guard` activates only after at least one git tag matches the pattern.
+- `--allow-main` / `GOAT_ALLOW_MAIN=1` bypasses `branch-guard` for an explicitly authorized commit or check.
+
 ### Reviewers (`reviewer`)
 
 Allowed values: `"human"`, `"agent"`, `"both"`. Default is `"both"` for `guided`/`strict` and `"agent"` for `cruise`.

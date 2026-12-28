@@ -4,9 +4,11 @@ Shared vocabulary: [LEGEND.md](LEGEND.md). Style: [text-style.md](craft/text-sty
 
 ## 1. Autonomy, Authorization, and Scope
 
+- Run `baa status` and check the active git branch/worktree before Gate 1; declare `Branch/Worktree | Track | Spec/ADR | Protected files?`.
 - Follow 2-Gate Batch Autonomy: obtain Gate 1 batch alignment before editing, execute approved waves autonomously to green verification, stop early only if blocked or needing a new decision, and pause at Gate 2 for final review and commit approval.
 - Never run `git commit`, `git push`, or destructive git operations without explicit human approval ([commit.md](craft/commit.md)).
 - Never pass `--allow-protected` or set `GOAT_ALLOW_PROTECTED=1` without explicit human approval of the protected file diff (`goat/config.toml`, `goat/LAWS.md`, `.githooks/*`, `tach.toml`, `pyproject.toml`).
+- Never pass `--allow-main` or set `GOAT_ALLOW_MAIN=1` without explicit human approval when `[git].protect_branches` is active.
 - Present structured trade-offs whenever asking the user to decide ([decisions.md](craft/decisions.md)).
 
 ## 2. Architecture and Runtime Boundaries

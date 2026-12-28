@@ -19,6 +19,10 @@ files = ["goat/config.toml", "goat/LAWS.md", ".githooks/*", "tach.toml", "pyproj
 [camp]
 ttl_days = 7
 
+[git]
+protect_branches = ["main", "master"]
+protect_after_tag = ""
+
 [commands]
 fast = [
   { id = "ruff", cmd = ["ruff", "check", "."], timeout = 60 },

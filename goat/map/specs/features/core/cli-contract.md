@@ -9,9 +9,9 @@ Goatmap exposes exactly 3 top-level subcommands:
 
 | Command | Flags | Purpose |
 | :--- | :--- | :--- |
-| `baa init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--local`, `--dry-run`, `--force` | Scaffold profile layout (`prod` or `lab`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and `.githooks/pre-commit`. |
+| `baa init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold profile layout (`prod` or `lab`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and `.githooks/pre-commit`. |
 | `baa status` | `--all`, `--map` | Read-only health report showing active `profile`/`mode`/`reviewer`, derived `goat/tracks/` states, git summary, and optional symbol map. |
-| `baa check` | `--fast`, `--only <id>`, `--allow-protected` | Run the 5 core checks and configured `[commands]` (`fast` skips `gear-checks` and `[commands].full`). |
+| `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main` | Run the 7 core checks and configured `[commands]` (`fast` skips `gear-checks` and `[commands].full`). |
 
 ## Global Flags
 
@@ -27,6 +27,7 @@ Goatmap exposes exactly 3 top-level subcommands:
 - `2`: tool, config, safety, or invocation error (never masked as `0`).
 - Reconfigure `sys.stdout` and `sys.stderr` to UTF-8 (`errors="replace"`) and emit ASCII status tags (`[PASS]`, `[FAIL]`, `[ERR]`, `[SKIP]`).
 - Honor `GOAT_ALLOW_PROTECTED=1` identically to `--allow-protected`.
+- Honor `GOAT_ALLOW_MAIN=1` identically to `--allow-main`.
 
 ## Acceptance Criteria
 

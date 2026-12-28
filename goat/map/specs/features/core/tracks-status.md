@@ -31,6 +31,8 @@ Derived states:
 - `lab` runs accept `confirmed`, `disproved`, and `inconclusive`, closing `confirmed` and `disproved` as `DONE` with valid commit/evidence while keeping `inconclusive` active.
 - `survey` items accept `topic.md` and `search`, `screen`, `extract`, `complete` note types.
 - `baa status` displays active `profile`, `mode`, and `reviewer` in both text and `--json` output.
-- `STALE` items fail with exit `1`; `ERROR` items return exit `2`.
+- `STALE` items fail with exit `1`; `ERROR` items return exit `2` in `baa status`.
+- `tracks-health` runs inside both `baa check --fast` and full `baa check`, failing with exit `1` on `STALE` (`track-stale`) or `ERROR` (`track-error`) items.
+- Optional `packs/checks/work_item_guard.py` (installed in `goat/gear/04_work_item_guard.py`) fails full `baa check` when `> 2` changed/untracked files under `src/` or `skills/` have no track edits and no active open track.
 - `baa status` never mutates files, deletes expired `goat/camp/` entries, or writes git state.
 - `--map` emits deterministic symbol summaries; `--json` emits valid ASCII JSON matching the exit code.

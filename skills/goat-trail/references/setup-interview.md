@@ -32,6 +32,8 @@ Skip any question already answered by the repository or the user prompt:
 | Fast solo prototyping | `baa init --profile prod --mode cruise --reviewer human` |
 | Standard software team/repo | `baa init --profile prod --mode guided --reviewer both` |
 | High-rigor production repo | `baa init --profile prod --mode strict --reviewer both` |
+| Protect `main`/`master` after a release tag | Add `--protect-main` (and optional `--protect-after-tag "v*"`) to `baa init` |
+| Require tracks for larger code edits | Copy `packs/checks/work_item_guard.py` -> `goat/gear/` |
 | Try quietly without touching team root | Add `--local` to any `baa init` command above |
 | Research / R&D with papers and experiments | `baa init --profile lab --mode guided --reviewer both` |
 | Suppressing lints or empty `except: pass` | Copy `packs/checks/floor_guard.py` -> `goat/gear/` |
