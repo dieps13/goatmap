@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dieps13/goatmap/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dieps13/goatmap/ci.yml?branch=main&amp;style=flat-square&amp;color=2f855a&amp;label=ci" alt="CI status" /></a>
-  <img src="https://img.shields.io/badge/python-3.11%2B-1f2937?style=flat-square" alt="Python 3.11+" />
-  <img src="https://img.shields.io/badge/dependencies-0%20stdlib%20only-2f855a?style=flat-square" alt="Zero runtime dependencies" />
-  <img src="https://img.shields.io/badge/works%20with-5%2B%20agents-1f2937?style=flat-square" alt="Works with 5+ agents" />
-  <a href="https://github.com/dieps13/goatmap/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f2937?style=flat-square" alt="MIT license" /></a>
+  <a href="https://github.com/dieps13/goatmap/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dieps13/goatmap/ci.yml?branch=main&amp;style=flat-square&amp;label=ci&amp;labelColor=071e26&amp;color=129692" alt="CI status" /></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-0b5f66?style=flat-square&amp;labelColor=071e26" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/dependencies-0%20stdlib%20only-129692?style=flat-square&amp;labelColor=071e26" alt="Zero runtime dependencies" />
+  <img src="https://img.shields.io/badge/works%20with-5%2B%20agents-0b5f66?style=flat-square&amp;labelColor=071e26" alt="Works with 5+ agents" />
+  <a href="https://github.com/dieps13/goatmap/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b5f66?style=flat-square&amp;labelColor=071e26" alt="MIT license" /></a>
 </p>
 
 <p align="center">
