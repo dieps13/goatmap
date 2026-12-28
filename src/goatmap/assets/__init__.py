@@ -45,6 +45,7 @@ INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
 )
 
 INIT_EMPTY_DIRS: tuple[str, ...] = (
+    "goat/map/rfcs/threads",
     "goat/map/rfcs/open",
     "goat/map/rfcs/promoted",
     "goat/map/rfcs/rejected",
@@ -87,6 +88,7 @@ LAB_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
 )
 
 _LAB_SHARED_EMPTY_DIRS: tuple[str, ...] = (
+    "goat/map/rfcs/threads",
     "goat/map/rfcs/open",
     "goat/map/rfcs/promoted",
     "goat/map/rfcs/rejected",

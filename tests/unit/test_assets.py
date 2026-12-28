@@ -41,6 +41,9 @@ def test_all_v2_templates_load_and_are_ascii_clean() -> None:
     assert len(LAB_LOCAL_INIT_TEMPLATES) == 13
     assert "goat/camp/logs" in INIT_EMPTY_DIRS
     assert "goat/camp/cache" in INIT_EMPTY_DIRS
+    assert "goat/map/rfcs/threads" in INIT_EMPTY_DIRS
+    assert "goat/map/rfcs/threads" in LAB_INIT_EMPTY_DIRS
+    assert "goat/map/rfcs/threads" in LAB_LOCAL_INIT_EMPTY_DIRS
     assert "literature/archive" in LAB_INIT_EMPTY_DIRS
     assert "goat/literature/archive" in LAB_LOCAL_INIT_EMPTY_DIRS
     assert "goat/tracks/survey" in LAB_INIT_EMPTY_DIRS

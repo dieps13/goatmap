@@ -513,3 +513,49 @@ def test_markdown_dag_resolves_root_relative_links_safely(tmp_path: Path) -> Non
     rules = {(f.path, f.rule) for f in failed.findings}
     assert ("docs/bad.md", "dag-rfc-open-link") in rules
     assert ("docs/bad.md", "broken-link") in rules
+
+
+def test_markdown_dag_quarantines_rfcs_threads(tmp_path: Path) -> None:
+    _seed_valid_tree(tmp_path)
+    _write(
+        tmp_path,
+        "goat/map/rfcs/threads/2026-12-28-topic-a.md",
+        "# Topic A\n\nSee [Topic B](2026-12-28-topic-b.md).\n",
+    )
+    _write(
+        tmp_path,
+        "goat/map/rfcs/threads/2026-12-28-topic-b.md",
+        "# Topic B\n\nOpen notes.\n",
+    )
+    _write(
+        tmp_path,
+        "goat/map/rfcs/open/2026-12-28-idea.md",
+        "# Idea\n\nOrigin: [Topic A](../threads/2026-12-28-topic-a.md).\n",
+    )
+    passed = run_markdown_dag(tmp_path, _cfg())
+    assert passed.status == "pass"
+    assert passed.findings == ()
+
+    # Canonical inbound link -> dag-rfc-thread-link
+    _write(
+        tmp_path,
+        "AGENTS.md",
+        "# Agents\n[thread](goat/map/rfcs/threads/2026-12-28-topic-a.md)\n",
+    )
+    # Thread -> canonical doc -> dag-forbidden-link
+    # Thread -> rfcs/open/ -> dag-rfc-open-link
+    # Status line in thread -> rfc-status-line
+    _write(
+        tmp_path,
+        "goat/map/rfcs/threads/2026-12-28-bad.md",
+        "- **Status:** draft\n# Bad\n"
+        "[rules](../../LAWS.md)\n"
+        "[open](../open/2026-12-28-idea.md)\n",
+    )
+    failed = run_markdown_dag(tmp_path, _cfg())
+    assert failed.status == "fail"
+    rules = {(f.path, f.rule) for f in failed.findings}
+    assert ("AGENTS.md", "dag-rfc-thread-link") in rules
+    assert ("goat/map/rfcs/threads/2026-12-28-bad.md", "dag-forbidden-link") in rules
+    assert ("goat/map/rfcs/threads/2026-12-28-bad.md", "dag-rfc-open-link") in rules
+    assert ("goat/map/rfcs/threads/2026-12-28-bad.md", "rfc-status-line") in rules

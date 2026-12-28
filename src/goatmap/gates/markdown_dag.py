@@ -52,6 +52,7 @@ _ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "ADR": frozenset({"ADR", "RFC_PROMOTED"}),
     "RFC_PROMOTED": frozenset(),
     "RFC_REJECTED": frozenset(),
+    "RFC_THREAD": frozenset(),
     "RFC_OPEN": frozenset(),
     "TRACKS": frozenset({"SPEC_RELEASE", "SPEC_FEATURE", "ADR", "CRAFT"}),
     "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
@@ -70,6 +71,7 @@ _LAB_ALLOWED_TARGETS: dict[str, frozenset[str]] = {
     "LIT_FINDING": frozenset(),
     "RFC_PROMOTED": frozenset(),
     "RFC_REJECTED": frozenset(),
+    "RFC_THREAD": frozenset(),
     "RFC_OPEN": frozenset(),
     "TRACKS": frozenset({"BRIEF", "ADR", "LIT_SURVEY", "LIT_FINDING", "CRAFT"}),
     "OTHER": frozenset({"OTHER", "README", "AGENTS"}),
@@ -382,6 +384,8 @@ def _categorize_path(rel: str, profile: ProfileName = "prod") -> str:
         return "SPEC_FEATURE"
     if norm == "goat/map/adrs" or norm.startswith("goat/map/adrs/"):
         return "ADR"
+    if norm == "goat/map/rfcs/threads" or norm.startswith("goat/map/rfcs/threads/"):
+        return "RFC_THREAD"
     if norm == "goat/map/rfcs/open" or norm.startswith("goat/map/rfcs/open/"):
         return "RFC_OPEN"
     if norm == "goat/map/rfcs/promoted" or norm.startswith("goat/map/rfcs/promoted/"):
@@ -467,6 +471,18 @@ def _check_dag_edge(
         )
         return
 
+    if target_cat == "RFC_THREAD" and src_cat not in {"RFC_OPEN", "RFC_THREAD"}:
+        findings.append(
+            Finding(
+                path=src_rel,
+                line=line_no,
+                rule="dag-rfc-thread-link",
+                message=f"Link into quarantined rfcs/threads/ is forbidden: {raw_target}",
+                fix="Remove the link or reference the thread path in inline backticks",
+            )
+        )
+        return
+
     if target_cat == "TRACKS" and src_cat != "TRACKS":
         findings.append(
             Finding(
@@ -501,7 +517,7 @@ def _check_dag_edge(
         return
 
     if src_cat == "RFC_OPEN":
-        if target_cat == "RFC_OPEN":
+        if target_cat in {"RFC_OPEN", "RFC_THREAD"}:
             return
         findings.append(
             Finding(
@@ -510,6 +526,22 @@ def _check_dag_edge(
                 rule="dag-forbidden-link",
                 message=f"Quarantined RFC must not link to canonical doc: {raw_target}",
                 fix="Use inline backticks instead of Markdown links inside rfcs/open/",
+            )
+        )
+        return
+
+    if src_cat == "RFC_THREAD":
+        if target_cat == "RFC_THREAD":
+            return
+        findings.append(
+            Finding(
+                path=src_rel,
+                line=line_no,
+                rule="dag-forbidden-link",
+                message=(
+                    f"Quarantined discussion thread must not link to canonical doc: {raw_target}"
+                ),
+                fix="Use inline backticks instead of Markdown links inside rfcs/threads/",
             )
         )
         return
