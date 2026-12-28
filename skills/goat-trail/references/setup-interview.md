@@ -8,7 +8,7 @@ Check the target repository read-only before asking questions:
 
 - Classify footprint:
   - **Greenfield:** empty or minimal repo with little code and no existing governance docs. Proceed directly to Section 2.
-  - **Brownfield:** existing source tree, legacy Markdown docs, or pre-existing `.githooks/`. Recommend running `skills/goat-scout/SKILL.md` first to generate a module graph, offline animated goat tour, and pre-flight conflict report before running `baa init`.
+  - **Brownfield:** existing source tree, legacy Markdown docs, or pre-existing `.githooks/`. Recommend running `skills/goat-scout/SKILL.md` first to generate a module graph, Markdown briefing, blast-radius summary, and pre-flight conflict report before running `baa init`.
 - Detect stack and commands:
   - Python: `pyproject.toml`, `ruff`, `pyright`, `mypy`, `pytest`, `tach`.
   - JS/TS: `package.json`, `tsconfig.json`, `scripts.lint`, `scripts.test`, `scripts.typecheck`.

@@ -1,4 +1,4 @@
-"""Zero-dependency brownfield repository scout and offline animated goat tour renderer."""
+"""Zero-dependency brownfield repository scout, Markdown briefing, and impact radar."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-import webbrowser
 from collections import Counter, deque
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -1210,154 +1209,295 @@ def build_default_blueprint(survey: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_default_tour(survey: dict[str, Any]) -> list[dict[str, Any]]:
-    """Build a deterministic 5-6 stop starter tour when no custom tour.json is provided."""
-    nodes: list[dict[str, Any]] = survey.get("nodes", [])
-    by_id = {n["id"]: n for n in nodes}
-    if not nodes:
-        return []
+def _heuristic_tests_for(survey: dict[str, Any], node_id: str) -> list[str]:
+    nodes_by_id = {
+        str(n["id"]): n
+        for n in survey.get("nodes", [])
+        if isinstance(n, dict) and "id" in n
+    }
+    found: set[str] = set()
+    for edge in survey.get("edges", []):
+        if (
+            isinstance(edge, dict)
+            and edge.get("type") == "tested_by"
+            and str(edge.get("source", "")) == node_id
+        ):
+            tgt_id = str(edge.get("target", ""))
+            node = nodes_by_id.get(tgt_id)
+            found.add(str(node.get("name", tgt_id)) if node is not None else tgt_id)
+    return sorted(found)
 
-    steps: list[dict[str, Any]] = []
-    entries = [c["id"] for c in survey.get("entryPointCandidates", []) if c["id"] in by_id]
-    if entries:
-        steps.append(
-            {
-                "title": "Trailhead & Entrypoints",
-                "description": (
-                    "Start at the top-scored entrypoints and root documentation to see "
-                    "how this repository boots and presents its public surface."
-                ),
-                "nodeIds": entries[:3],
-                "mood": "happy",
-            }
-        )
 
-    bfs_nodes = [nid for nid in survey.get("bfsOrder", []) if nid in by_id]
-    mid_core = [nid for nid in bfs_nodes[1:] if by_id[nid]["layer"] in {"api", "service", "core"}]
-    if mid_core:
-        steps.append(
-            {
-                "title": "Core Architecture Flow",
-                "description": (
-                    "Follow forward imports outward from the main entrypoint. These ledges "
-                    "carry the primary orchestration and domain logic."
-                ),
-                "nodeIds": mid_core[:4],
-                "mood": "happy",
-            }
-        )
+def _node_names_for_ids(survey: dict[str, Any], node_ids: list[str]) -> list[str]:
+    by_id = {
+        str(n["id"]): str(n.get("name", n["id"]))
+        for n in survey.get("nodes", [])
+        if isinstance(n, dict) and "id" in n
+    }
+    return [by_id.get(nid, nid) for nid in node_ids]
 
+
+def _format_bounded_list(items: list[str], limit: int = 8) -> str:
+    if not items:
+        return "none"
+    if len(items) <= limit:
+        return ", ".join(items)
+    return ", ".join(items[:limit]) + f" (+{len(items) - limit} more)"
+
+
+def _to_ascii(text: str) -> str:
+    return text.encode("ascii", errors="replace").decode("ascii")
+
+
+def render_brief_markdown(survey: dict[str, Any], blueprint: dict[str, Any]) -> str:
+    """Render a concise pure-ASCII Markdown briefing (<= 120 lines) for humans and agents."""
+    nodes = [n for n in survey.get("nodes", []) if isinstance(n, dict)]
+    edges = [e for e in survey.get("edges", []) if isinstance(e, dict)]
+    cycles = survey.get("cycles", [])
+    preflight = survey.get("preflight", {})
+    diff_risk = survey.get("diffRisk", {})
+    cfg = blueprint.get("configDraft", {})
+
+    lines: list[str] = [
+        f"# Goat Scout Briefing: {survey.get('projectName', 'repo')}",
+        "",
+        (
+            f"- Commit: `{survey.get('gitCommitHash', 'unknown')}` "
+            f"({survey.get('freshness', 'unknown')}) | "
+            f"Files: {survey.get('totalFilesScanned', 0)} "
+            f"(code: {survey.get('totalCodeFiles', 0)}) | "
+            f"Nodes: {len(nodes)} | Edges: {len(edges)} | Cycles: {len(cycles)}"
+        ),
+        "",
+        "## Architecture Layers & Entrypoints",
+        "",
+    ]
+
+    layers = [str(layer) for layer in survey.get("layers", [])]
+    if layers:
+        for layer in layers[:9]:
+            names = sorted(
+                str(n.get("name", "")) for n in nodes if str(n.get("layer", "")) == layer
+            )
+            lines.append(f"- `{layer}` ({len(names)}): {_format_bounded_list(names, 4)}")
+    else:
+        lines.append("- (no modules detected)")
+
+    entries = [
+        str(c.get("name", c.get("id", "")))
+        for c in survey.get("entryPointCandidates", [])
+        if isinstance(c, dict)
+    ]
+    lines.append(f"- Entrypoints: {_format_bounded_list(entries, 5)}")
+
+    lines.extend(["", "## Hotspots (Loose Rocks & Cycles)", ""])
     loose = sorted(
         (n for n in nodes if n.get("looseRockReasons")),
-        key=lambda n: (-int(n["inCycle"]), -n["blastRadius"]["count"], -n["churn"]),
+        key=lambda n: (
+            -int(bool(n.get("inCycle"))),
+            -int(n.get("blastRadius", {}).get("count", 0)),
+            -int(n.get("churn", 0)),
+            str(n.get("name", "")),
+        ),
     )
     if loose:
-        steps.append(
-            {
-                "title": "Loose Rocks & Refactor Risks",
-                "description": (
-                    "Watch your footing here: these modules show import cycles, high fan-in, "
-                    "heavy git churn, or lack a heuristic test link. Check Blast Radius first."
-                ),
-                "nodeIds": [n["id"] for n in loose[:4]],
-                "mood": "alert",
-            }
+        for n in loose[:6]:
+            br_cnt = int(n.get("blastRadius", {}).get("count", 0))
+            reasons = ", ".join(str(r) for r in n.get("looseRockReasons", []))
+            test_state = "heuristic" if n.get("hasHeuristicTest") else "none"
+            lines.append(
+                f"- `{n.get('name', n.get('id', ''))}`: blast={br_cnt} "
+                f"fan_in={n.get('fanIn', 0)} churn={n.get('churn', 0)} "
+                f"test={test_state} [{reasons}]"
+            )
+    else:
+        lines.append("- None detected in module scan.")
+    for cyc in cycles[:4]:
+        if isinstance(cyc, list):
+            cyc_names = _node_names_for_ids(survey, [str(x) for x in cyc])
+            lines.append(f"- Cycle: {' -> '.join(cyc_names)}")
+    lines.append("- Note: `tested_by` links are heuristic path/import pairings, not coverage.")
+
+    existing = [str(f) for f in preflight.get("existingFiles", [])]
+    md_issues = [item for item in preflight.get("mdIssues", []) if isinstance(item, dict)]
+    risk_flags = [str(f) for f in diff_risk.get("riskFlags", [])]
+    lines.extend(
+        [
+            "",
+            "## Working-Tree Diff Risk (1-hop)",
+            "",
+            (
+                f"- Dirty files: {diff_risk.get('dirtyFileCount', 0)} | "
+                f"Changed nodes: {len(diff_risk.get('changedNodes', []))} | "
+                f"Affected (1-hop): {len(diff_risk.get('affectedNodes', []))} | "
+                f"Flags: {_format_bounded_list(risk_flags, 6)}"
+            ),
+        ]
+    )
+    changed_names = _node_names_for_ids(
+        survey, [str(nid) for nid in diff_risk.get("changedNodes", [])]
+    )
+    if changed_names:
+        lines.append(f"- Changed: {_format_bounded_list(changed_names, 6)}")
+
+    lines.extend(
+        [
+            "",
+            "## Pre-flight Conflicts (Trailhead Check)",
+            "",
+            f"- Existing governance files: {_format_bounded_list(existing, 6)}",
+            f"- Markdown issues: {preflight.get('mdIssueCount', len(md_issues))}",
+        ]
+    )
+    for item in md_issues[:8]:
+        lines.append(
+            f"  - `{item.get('path', '')}:{item.get('line', 0)}` "
+            f"[{item.get('rule', '')}] {item.get('message', '')}"
         )
 
-    data_or_cfg = [
-        n["id"]
-        for n in nodes
-        if n["layer"] in {"data", "config", "infra"} and n["id"] not in (entries[:3])
+    fast_cmds = [str(c) for c in cfg.get("fastCommands", [])][:6]
+    full_cmds = [str(c) for c in cfg.get("fullCommands", [])][:6]
+    protected = [str(p) for p in cfg.get("protectedFiles", [])]
+    packs_craft = [str(p) for p in blueprint.get("packsCraft", [])]
+    packs_checks = [str(p) for p in blueprint.get("packsChecks", [])]
+    lines.extend(
+        [
+            "",
+            "## Draft baa init Blueprint",
+            "",
+            "```sh",
+            str(blueprint.get("initCommand", "baa init")),
+            "```",
+            "",
+            f"- Packs craft: {_format_bounded_list(packs_craft, 8)}",
+            f"- Packs gear: {_format_bounded_list(packs_checks, 8)}",
+            "",
+            "```toml",
+            "[protected]",
+            f"files = {json.dumps(protected)}",
+            "",
+            "[commands]",
+            "fast = [" + ", ".join(fast_cmds) + "]",
+            "full = [" + ", ".join(full_cmds) + "]",
+            "```",
+            "",
+            f"- ADR-000 draft: {blueprint.get('adr000Draft', '')}",
+        ]
+    )
+    return _to_ascii("\n".join(lines[:120])) + "\n"
+
+
+def resolve_impact_node(survey: dict[str, Any], target: str) -> dict[str, Any] | None:
+    """Resolve a module ID, module name, or POSIX/Windows file path to one survey node."""
+    norm = target.strip().replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    norm_no_slash = norm.rstrip("/")
+    if not norm_no_slash:
+        return None
+
+    nodes = [n for n in survey.get("nodes", []) if isinstance(n, dict) and "id" in n]
+    for node in nodes:
+        if str(node["id"]) == norm_no_slash:
+            return node
+    for node in nodes:
+        if str(node.get("name", "")).rstrip("/") == norm_no_slash:
+            return node
+    for node in nodes:
+        files = [str(f).replace("\\", "/") for f in node.get("files", [])]
+        if norm_no_slash in files:
+            return node
+    suffix_matches: list[dict[str, Any]] = []
+    for node in nodes:
+        name = str(node.get("name", "")).rstrip("/")
+        files = [str(f).replace("\\", "/") for f in node.get("files", [])]
+        if name.endswith("/" + norm_no_slash) or any(
+            f.endswith("/" + norm_no_slash) for f in files
+        ):
+            suffix_matches.append(node)
+    if len(suffix_matches) == 1:
+        return suffix_matches[0]
+    return None
+
+
+def format_impact_report(survey: dict[str, Any], node: dict[str, Any]) -> str:
+    """Format a concise terminal blast-radius report for one resolved module node."""
+    nid = str(node["id"])
+    blast = node.get("blastRadius", {})
+    direct_ids = [str(x) for x in blast.get("direct", [])]
+    trans_ids = [str(x) for x in blast.get("transitive", [])]
+    direct_names = _node_names_for_ids(survey, direct_ids)
+    trans_names = _node_names_for_ids(survey, trans_ids)
+
+    outgoing_ids: set[str] = set()
+    for edge in survey.get("edges", []):
+        if (
+            isinstance(edge, dict)
+            and edge.get("type") in {"imports", "cycle"}
+            and str(edge.get("source", "")) == nid
+        ):
+            outgoing_ids.add(str(edge.get("target", "")))
+    outgoing_names = _node_names_for_ids(survey, sorted(outgoing_ids))
+    test_names = _heuristic_tests_for(survey, nid)
+    reasons = [str(r) for r in node.get("looseRockReasons", [])]
+
+    lines = [
+        (
+            f"[PASS] impact target={node.get('name', nid)} id={nid} "
+            f"layer={node.get('layer', 'unknown')} "
+            f"commit={survey.get('gitCommitHash', 'unknown')} "
+            f"({survey.get('freshness', 'unknown')})"
+        ),
+        (
+            f"Metrics: files={node.get('fileCount', 0)} fan_in={node.get('fanIn', 0)} "
+            f"fan_out={node.get('fanOut', 0)} churn={node.get('churn', 0)}"
+        ),
+        f"Risks: {', '.join(reasons) if reasons else 'none (solid)'}",
+        f"Direct dependents (+1, {len(direct_names)}): {_format_bounded_list(direct_names, 12)}",
+        f"Transitive dependents (+2, {len(trans_names)}): {_format_bounded_list(trans_names, 12)}",
+        f"Imports ({len(outgoing_names)}): {_format_bounded_list(outgoing_names, 12)}",
+        f"Heuristic tests (heuristic, {len(test_names)}): {_format_bounded_list(test_names, 12)}",
     ]
-    if data_or_cfg:
-        steps.append(
-            {
-                "title": "Configs, Assets & Infrastructure",
-                "description": (
-                    "Manifests, templates, and CI configs shape every run. Put sensitive "
-                    "config files in [protected].files before refactoring."
-                ),
-                "nodeIds": data_or_cfg[:4],
-                "mood": "happy",
-            }
-        )
-
-    tests = [n["id"] for n in nodes if n["isTest"]]
-    if tests:
-        steps.append(
-            {
-                "title": "Safety Ropes (Tests)",
-                "description": (
-                    "Heuristic tested_by links show which modules appear paired with tests. "
-                    "Verify coverage directly before changing high-blast-radius ledges."
-                ),
-                "nodeIds": tests[:3],
-                "mood": "happy",
-            }
-        )
-
-    preflight = survey.get("preflight", {})
-    if preflight.get("mdIssueCount", 0) > 0 or preflight.get("existingFiles"):
-        pf_nodes = [
-            n["id"] for n in nodes if n["name"] in preflight.get("existingFiles", [])
-        ] or [nodes[0]["id"]]
-        steps.append(
-            {
-                "title": "Trailhead Check Before baa init",
-                "description": (
-                    f"Pre-flight found {preflight.get('mdIssueCount', 0)} Markdown issue(s) "
-                    f"and {len(preflight.get('existingFiles', []))} existing governance file(s). "
-                    "Inspect the Init Blueprint tab to resolve conflicts cleanly."
-                ),
-                "nodeIds": pf_nodes[:3],
-                "mood": "helmet",
-            }
-        )
-
-    return [{"order": idx, **step} for idx, step in enumerate(steps, start=1)]
+    return _to_ascii("\n".join(lines)) + "\n"
 
 
-def validate_tour(tour: object, valid_node_ids: set[str]) -> list[str]:
-    """Validate tour JSON structure, sequential order, and real node IDs."""
-    if not isinstance(tour, list) or not tour:
-        return ["Tour must be a non-empty JSON array of steps."]
-    errors: list[str] = []
-    for idx, step in enumerate(tour, start=1):
-        if not isinstance(step, dict):
-            errors.append(f"Step {idx}: must be a JSON object.")
-            continue
-        order = step.get("order")
-        if isinstance(order, bool) or not isinstance(order, int) or order != idx:
-            errors.append(f"Step {idx}: order must be sequential integer {idx}, got {order!r}.")
-        title = step.get("title")
-        if not isinstance(title, str) or not title.strip():
-            errors.append(f"Step {idx}: title must be a non-empty string.")
-        desc = step.get("description")
-        if not isinstance(desc, str) or not desc.strip():
-            errors.append(f"Step {idx}: description must be a non-empty string.")
-        node_ids = step.get("nodeIds")
-        if not isinstance(node_ids, list) or not node_ids:
-            errors.append(f"Step {idx}: nodeIds must be a non-empty list.")
-            continue
-        for nid in node_ids:
-            if not isinstance(nid, str) or nid not in valid_node_ids:
-                errors.append(f"Step {idx}: unknown nodeId '{nid}'.")
-    return errors
+def format_diff_report(survey: dict[str, Any]) -> str:
+    """Format a concise terminal 1-hop working-tree diff risk report."""
+    dr = survey.get("diffRisk", {})
+    changed_ids = [str(x) for x in dr.get("changedNodes", [])]
+    affected_ids = [str(x) for x in dr.get("affectedNodes", [])]
+    layers = [str(x) for x in dr.get("affectedLayers", [])]
+    flags = [str(x) for x in dr.get("riskFlags", [])]
+    unmapped = [str(x) for x in dr.get("unmappedFiles", [])]
 
+    changed_names = _node_names_for_ids(survey, changed_ids)
+    affected_names = _node_names_for_ids(survey, affected_ids)
+    test_targets: set[str] = set()
+    for cid in changed_ids:
+        test_targets.update(_heuristic_tests_for(survey, cid))
+    tests_sorted = sorted(test_targets)
 
-def render_html(
-    survey: dict[str, Any],
-    tour: list[dict[str, Any]],
-    blueprint: dict[str, Any],
-    template_path: Path,
-) -> str:
-    """Embed escaped JSON payload into the self-contained offline viewer.html template."""
-    template = template_path.read_text(encoding="utf-8")
-    payload = json.dumps(
-        {"survey": survey, "tour": tour, "blueprint": blueprint},
-        ensure_ascii=True,
-    ).replace("</", r"<\/")
-    return template.replace("__GOAT_SCOUT_DATA__", payload)
+    lines = [
+        (
+            f"[PASS] diff commit={survey.get('gitCommitHash', 'unknown')} "
+            f"freshness={survey.get('freshness', 'unknown')} "
+            f"dirty_files={dr.get('dirtyFileCount', 0)}"
+        ),
+        f"Changed modules ({len(changed_names)}): {_format_bounded_list(changed_names, 12)}",
+        (
+            f"1-hop affected modules ({len(affected_names)}): "
+            f"{_format_bounded_list(affected_names, 12)}"
+        ),
+        f"Affected layers: {_format_bounded_list(layers, 10)}",
+        f"Risk flags: {_format_bounded_list(flags, 10)}",
+        (
+            f"Heuristic test targets (heuristic, {len(tests_sorted)}): "
+            f"{_format_bounded_list(tests_sorted, 12)}"
+        ),
+    ]
+    if unmapped:
+        lines.append(f"Unmapped dirty files ({len(unmapped)}): {_format_bounded_list(unmapped, 5)}")
+    return _to_ascii("\n".join(lines)) + "\n"
 
 
 def _default_output_dir(repo_root: Path) -> Path:
@@ -1378,15 +1518,28 @@ def main(argv: list[str] | None = None) -> int:
     _configure_stdio()
     parser = argparse.ArgumentParser(
         prog="scout.py",
-        description="Zero-dependency brownfield repo scout and offline animated goat tour.",
+        description="Zero-dependency headless repo scout, Markdown briefing, and impact radar.",
     )
     parser.add_argument("repo", type=Path, help="Path to target repository.")
-    parser.add_argument("--render", action="store_true", help="Render standalone HTML tour.")
     parser.add_argument("--survey", type=Path, default=None, help="Existing survey.json input.")
-    parser.add_argument("--tour", type=Path, default=None, help="Custom tour.json input.")
     parser.add_argument("--blueprint", type=Path, default=None, help="Custom blueprint JSON.")
-    parser.add_argument("-o", "--output", type=Path, default=None, help="Output file path.")
-    parser.add_argument("--open", action="store_true", help="Open rendered HTML in browser.")
+    parser.add_argument("-o", "--output", type=Path, default=None, help="Output survey.json path.")
+    parser.add_argument("--brief", type=Path, default=None, help="Output brief.md path.")
+    parser.add_argument(
+        "--stdout", action="store_true", help="Print generated brief.md to stdout."
+    )
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--impact",
+        type=str,
+        default=None,
+        help="Show blast radius and heuristic tests for a module ID, name, or file path.",
+    )
+    mode_group.add_argument(
+        "--diff",
+        action="store_true",
+        help="Show 1-hop working-tree diff risk and heuristic test targets.",
+    )
     args = parser.parse_args(argv)
 
     repo_root: Path = args.repo
@@ -1404,33 +1557,17 @@ def main(argv: list[str] | None = None) -> int:
         else:
             survey = scan_repository(repo_root)
 
-        if not args.render:
-            target = args.output if args.output is not None else out_dir / "survey.json"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(
-                json.dumps(survey, indent=2, ensure_ascii=True) + "\n", encoding="utf-8"
-            )
-            print(
-                f"[PASS] scout survey={target} "
-                f"nodes={len(survey.get('nodes', []))} "
-                f"edges={len(survey.get('edges', []))} "
-                f"cycles={len(survey.get('cycles', []))} "
-                f"md_issues={survey.get('preflight', {}).get('mdIssueCount', 0)}"
-            )
+        if args.impact is not None:
+            node = resolve_impact_node(survey, args.impact)
+            if node is None:
+                print(f"[FAIL] Unknown impact target: {args.impact}", file=sys.stderr)
+                return 1
+            print(format_impact_report(survey, node), end="")
             return 0
 
-        valid_ids = {n["id"] for n in survey.get("nodes", []) if isinstance(n, dict) and "id" in n}
-        if args.tour is not None:
-            tour_obj = _load_json_file(args.tour, "tour")
-            tour_errors = validate_tour(tour_obj, valid_ids)
-            if tour_errors:
-                for err in tour_errors:
-                    print(f"[FAIL] {err}", file=sys.stderr)
-                return 1
-            assert isinstance(tour_obj, list)
-            tour: list[dict[str, Any]] = [step for step in tour_obj if isinstance(step, dict)]
-        else:
-            tour = build_default_tour(survey)
+        if args.diff:
+            print(format_diff_report(survey), end="")
+            return 0
 
         if args.blueprint is not None:
             bp_obj = _load_json_file(args.blueprint, "blueprint")
@@ -1440,22 +1577,27 @@ def main(argv: list[str] | None = None) -> int:
         else:
             blueprint = build_default_blueprint(survey)
 
-        template_path = Path(__file__).resolve().parent / "viewer.html"
-        if not template_path.is_file():
-            print(f"[ERR] Missing viewer template: {template_path}", file=sys.stderr)
-            return 2
-
-        html = render_html(survey, tour, blueprint, template_path)
-        target_html = args.output if args.output is not None else out_dir / "goat-tour.html"
-        target_html.parent.mkdir(parents=True, exist_ok=True)
-        target_html.write_text(html, encoding="utf-8")
-        print(
-            f"[PASS] render html={target_html} "
-            f"steps={len(tour)} "
-            f"nodes={len(survey.get('nodes', []))}"
+        target_survey = args.output if args.output is not None else out_dir / "survey.json"
+        target_brief = args.brief if args.brief is not None else target_survey.parent / "brief.md"
+        target_survey.parent.mkdir(parents=True, exist_ok=True)
+        target_brief.parent.mkdir(parents=True, exist_ok=True)
+        target_survey.write_text(
+            json.dumps(survey, indent=2, ensure_ascii=True) + "\n",
+            encoding="utf-8",
+            newline="\n",
         )
-        if args.open:
-            webbrowser.open(target_html.resolve().as_uri())
+        brief_text = render_brief_markdown(survey, blueprint)
+        target_brief.write_text(brief_text, encoding="utf-8", newline="\n")
+        print(
+            f"[PASS] scout survey={target_survey} brief={target_brief} "
+            f"nodes={len(survey.get('nodes', []))} "
+            f"edges={len(survey.get('edges', []))} "
+            f"cycles={len(survey.get('cycles', []))} "
+            f"md_issues={survey.get('preflight', {}).get('mdIssueCount', 0)}"
+        )
+        if args.stdout:
+            print()
+            print(brief_text, end="")
         return 0
     except ValueError as exc:
         print(f"[ERR] {exc}", file=sys.stderr)

@@ -1,4 +1,4 @@
-"""Unit and integration tests for the zero-dependency skills/goat-scout prototype."""
+"""Unit and integration tests for the zero-dependency headless skills/goat-scout tool."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCOUT_DIR = REPO_ROOT / "skills" / "goat-scout"
 SKILL_MD = SCOUT_DIR / "SKILL.md"
 SCOUT_PY = SCOUT_DIR / "scout.py"
-VIEWER_HTML = SCOUT_DIR / "viewer.html"
 
 _ALLOWED_FRONTMATTER_KEYS = frozenset(
     {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
@@ -96,10 +95,11 @@ def _make_sample_repo(repo: Path) -> None:
     _git(repo, "config", "user.email", "test@example.com")
     _git(repo, "config", "user.name", "Test User")
 
-    (repo / "README.md").write_text("# Sample App\n", encoding="utf-8")
+    (repo / "README.md").write_text("# Sample App\n", encoding="utf-8", newline="\n")
     (repo / "pyproject.toml").write_text(
         '[project]\nname = "sample-app"\n[tool.pytest.ini_options]\ntestpaths = ["tests"]\n',
         encoding="utf-8",
+        newline="\n",
     )
     (repo / "tsconfig.json").write_text(
         '{\n  // path aliases\n  "compilerOptions": {\n'
@@ -107,8 +107,11 @@ def _make_sample_repo(repo: Path) -> None:
         '    "paths": { "@/*": ["web/*"], },\n'
         "  },\n}\n",
         encoding="utf-8",
+        newline="\n",
     )
-    (repo / "go.mod").write_text("module example.com/demo\n\ngo 1.22\n", encoding="utf-8")
+    (repo / "go.mod").write_text(
+        "module example.com/demo\n\ngo 1.22\n", encoding="utf-8", newline="\n"
+    )
 
     (repo / "src" / "pkg" / "alpha").mkdir(parents=True)
     (repo / "src" / "pkg" / "beta").mkdir(parents=True)
@@ -120,43 +123,52 @@ def _make_sample_repo(repo: Path) -> None:
     (repo / "internal" / "store").mkdir(parents=True)
     (repo / "docs").mkdir(parents=True)
 
-    (repo / "src" / "pkg" / "__init__.py").write_text("", encoding="utf-8")
+    (repo / "src" / "pkg" / "__init__.py").write_text("", encoding="utf-8", newline="\n")
     (repo / "src" / "pkg" / "alpha" / "mod_a.py").write_text(
         "from pkg.beta import mod_b\nVALUE_A = 1\n",
         encoding="utf-8",
+        newline="\n",
     )
     (repo / "src" / "pkg" / "beta" / "mod_b.py").write_text(
         "from pkg.alpha import mod_a\nVALUE_B = mod_a.VALUE_A\n",
         encoding="utf-8",
+        newline="\n",
     )
     (repo / "src" / "pkg" / "entry" / "cli.py").write_text(
         "from pkg.alpha import mod_a\n\ndef main() -> int:\n    return mod_a.VALUE_A\n",
         encoding="utf-8",
+        newline="\n",
     )
     (repo / "tests" / "unit" / "test_mod_a.py").write_text(
         "from pkg.alpha import mod_a\n\ndef test_ok() -> None:\n    assert mod_a.VALUE_A == 1\n",
         encoding="utf-8",
+        newline="\n",
     )
     (repo / "web" / "shared" / "util.ts").write_text(
         "export const hello = 'hi';\n",
         encoding="utf-8",
+        newline="\n",
     )
     (repo / "web" / "ui" / "index.ts").write_text(
         "import { hello } from '@/shared/util';\nexport const msg = hello;\n",
         encoding="utf-8",
+        newline="\n",
     )
     (repo / "internal" / "store" / "db.go").write_text(
-        "package store\n\nfunc Ping() string { return \"ok\" }\n",
+        'package store\n\nfunc Ping() string { return "ok" }\n',
         encoding="utf-8",
+        newline="\n",
     )
     (repo / "cmd" / "api" / "main.go").write_text(
         'package main\n\nimport "example.com/demo/internal/store"\n\n'
         "func main() { store.Ping() }\n",
         encoding="utf-8",
+        newline="\n",
     )
     (repo / "docs" / "legacy.md").write_text(
         "# Legacy\n\nBroken [link](missing.md).\n\n```python\nprint(1)\n",
         encoding="utf-8",
+        newline="\n",
     )
 
     _git(repo, "add", ".")
@@ -166,10 +178,13 @@ def _make_sample_repo(repo: Path) -> None:
     (repo / "src" / "pkg" / "alpha" / "mod_a.py").write_text(
         "from pkg.beta import mod_b\nVALUE_A = 2\n",
         encoding="utf-8",
+        newline="\n",
     )
 
 
-def test_goat_scout_skill_and_viewer_hygiene() -> None:
+def test_goat_scout_skill_and_headless_hygiene() -> None:
+    assert not (SCOUT_DIR / "viewer.html").exists()
+
     skill_raw = SKILL_MD.read_bytes()
     assert b"\r\n" not in skill_raw
     assert len(skill_raw) < 20480
@@ -186,27 +201,9 @@ def test_goat_scout_skill_and_viewer_hygiene() -> None:
 
     scout_raw = SCOUT_PY.read_bytes()
     assert b"\r\n" not in scout_raw
-    assert scout_raw.decode("utf-8").isascii()
-
-    html_raw = VIEWER_HTML.read_bytes()
-    assert b"\r\n" not in html_raw
-    html_text = html_raw.decode("utf-8")
-    assert html_text.isascii()
-    assert "http://" not in html_text
-    assert "https://" not in html_text
-    for marker in (
-        "__GOAT_SCOUT_DATA__",
-        "mood-happy",
-        "mood-alert",
-        "mood-helmet",
-        "prefers-reduced-motion",
-        "Overview",
-        "Tour",
-        "Deep Dive",
-        "Blast Radius",
-        "Init Blueprint",
-    ):
-        assert marker in html_text, f"Missing marker in viewer.html: {marker}"
+    scout_text = scout_raw.decode("utf-8")
+    assert scout_text.isascii()
+    assert "webbrowser" not in scout_text
 
 
 def test_strip_jsonc_preserves_strings_and_strips_comments() -> None:
@@ -229,16 +226,35 @@ def test_scout_python_ts_go_cycles_blast_radius_and_preflight(tmp_path: Path) ->
     before_entries = sorted(p.relative_to(repo).as_posix() for p in repo.rglob("*"))
 
     out_json = tmp_path / "out" / "survey.json"
-    proc = _run_scout(str(repo), "-o", str(out_json))
+    proc = _run_scout(str(repo), "-o", str(out_json), "--stdout")
     assert proc.returncode == 0, proc.stderr
-    assert "[PASS]" in proc.stdout
+    assert "[PASS] scout" in proc.stdout
     assert out_json.is_file()
+    brief_path = out_json.parent / "brief.md"
+    assert brief_path.is_file()
+    assert b"\r\n" not in out_json.read_bytes()
+    brief_raw = brief_path.read_bytes()
+    assert b"\r\n" not in brief_raw
+    brief_text = brief_raw.decode("utf-8")
+    assert brief_text.isascii()
+    assert len(brief_text.splitlines()) <= 120
+    assert "# Goat Scout Briefing:" in proc.stdout
+    for expected in (
+        "# Goat Scout Briefing:",
+        "src/pkg/alpha",
+        "broken-link",
+        "heuristic",
+        "baa init",
+        "goat/config.toml",
+    ):
+        assert expected in brief_text, f"Missing '{expected}' in brief.md"
 
     # Scanning leaves the target repository completely untouched.
     after_entries = sorted(p.relative_to(repo).as_posix() for p in repo.rglob("*"))
     assert after_entries == before_entries
 
     survey = cast(dict[str, object], json.loads(out_json.read_text(encoding="utf-8")))
+    assert survey["schemaVersion"] == 1
     assert survey["freshness"] == "dirty"
     assert isinstance(survey["gitCommitHash"], str) and len(survey["gitCommitHash"]) == 7
 
@@ -289,94 +305,63 @@ def test_scout_python_ts_go_cycles_blast_radius_and_preflight(tmp_path: Path) ->
     assert "mod:src/pkg/alpha" in cast(list[str], diff_risk["changedNodes"])
 
 
-def test_validate_tour_pass_and_fail_exit_codes(tmp_path: Path) -> None:
-    repo = tmp_path / "tour-repo"
+def test_scout_impact_and_diff_pass_and_fail(tmp_path: Path) -> None:
+    repo = tmp_path / "impact-repo"
     _make_sample_repo(repo)
     survey_path = tmp_path / "survey.json"
     assert _run_scout(str(repo), "-o", str(survey_path)).returncode == 0
 
-    good_tour = tmp_path / "good_tour.json"
-    good_tour.write_text(
-        json.dumps(
-            [
-                {
-                    "order": 1,
-                    "title": "Entry",
-                    "description": "Watch out for </script> breakout payloads.",
-                    "nodeIds": ["mod:src/pkg/alpha"],
-                }
-            ]
-        ),
-        encoding="utf-8",
-    )
-    out_html = tmp_path / "tour.html"
-    ok_proc = _run_scout(
-        "--render",
-        str(repo),
-        "--survey",
-        str(survey_path),
-        "--tour",
-        str(good_tour),
-        "-o",
-        str(out_html),
-    )
-    assert ok_proc.returncode == 0, ok_proc.stderr
-    html = out_html.read_text(encoding="utf-8")
-    payload = html.split('id="goat-scout-data">', 1)[1].split("</script>", 1)[0]
-    assert "</script>" not in payload
-    assert r"<\/script>" in payload
+    for target in (
+        "mod:src/pkg/alpha",
+        "src/pkg/alpha",
+        r"src\pkg\alpha\mod_a.py",
+    ):
+        proc = _run_scout(str(repo), "--survey", str(survey_path), "--impact", target)
+        assert proc.returncode == 0, f"{target} failed: {proc.stderr}"
+        assert "[PASS] impact target=src/pkg/alpha" in proc.stdout
+        assert "src/pkg/entry" in proc.stdout
+        assert "heuristic" in proc.stdout
+        assert "tests/unit" in proc.stdout
 
-    bad_cases: list[tuple[str, object]] = [
-        (
-            "hallucinated_id",
-            [
-                {
-                    "order": 1,
-                    "title": "Bad",
-                    "description": "Nope.",
-                    "nodeIds": ["mod:does/not/exist"],
-                }
-            ],
-        ),
-        (
-            "empty_node_ids",
-            [{"order": 1, "title": "Empty", "description": "Nope.", "nodeIds": []}],
-        ),
-        (
-            "gapped_order",
-            [
-                {
-                    "order": 1,
-                    "title": "One",
-                    "description": "Ok.",
-                    "nodeIds": ["mod:src/pkg/alpha"],
-                },
-                {
-                    "order": 3,
-                    "title": "Three",
-                    "description": "Gap.",
-                    "nodeIds": ["mod:src/pkg/beta"],
-                },
-            ],
-        ),
-    ]
-    for label, payload_obj in bad_cases:
-        tour_file = tmp_path / f"{label}.json"
-        tour_file.write_text(json.dumps(payload_obj), encoding="utf-8")
-        missing_html = tmp_path / f"{label}.html"
-        proc = _run_scout(
-            "--render",
-            str(repo),
-            "--survey",
-            str(survey_path),
-            "--tour",
-            str(tour_file),
-            "-o",
-            str(missing_html),
-        )
-        assert proc.returncode == 1, f"{label} expected exit 1, got {proc.returncode}"
-        assert "[FAIL]" in proc.stderr
-        assert not missing_html.exists(), f"{label} must not write HTML output"
+    # Prove It Fails: unknown target exits 1 with [FAIL] on stderr.
+    bad_proc = _run_scout(str(repo), "--survey", str(survey_path), "--impact", "does/not/exist.py")
+    assert bad_proc.returncode == 1
+    assert "[FAIL]" in bad_proc.stderr
+
+    # 1-hop working-tree diff report.
+    diff_proc = _run_scout(str(repo), "--survey", str(survey_path), "--diff")
+    assert diff_proc.returncode == 0, diff_proc.stderr
+    assert "[PASS] diff" in diff_proc.stdout
+    assert "freshness=dirty" in diff_proc.stdout
+    assert "src/pkg/alpha" in diff_proc.stdout
+    assert "tests/unit" in diff_proc.stdout
+
+
+def test_scout_empty_and_large_clean_repos(tmp_path: Path) -> None:
+    for size in (0, 32):
+        repo = tmp_path / f"clean-{size}"
+        repo.mkdir()
+        for index in range(size):
+            module = repo / "src" / "app" / f"long_module_name_{index:02d}"
+            module.mkdir(parents=True, exist_ok=True)
+            (module / "main.py").write_text("VALUE = 1\n", encoding="utf-8", newline="\n")
+        before = sorted(repo.rglob("*"))
+        proc = _run_scout(str(repo))
+        assert proc.returncode == 0, proc.stderr
+        survey_path = Path(proc.stdout.split("survey=", 1)[1].split(" brief=", 1)[0])
+        brief_path = Path(proc.stdout.split("brief=", 1)[1].split(" nodes=", 1)[0])
+        assert not survey_path.is_relative_to(repo)
+        assert not brief_path.is_relative_to(repo)
+        assert sorted(repo.rglob("*")) == before
+        brief_raw = brief_path.read_bytes()
+        assert b"\r\n" not in brief_raw
+        brief_text = brief_raw.decode("utf-8")
+        assert brief_text.isascii()
+        assert len(brief_text.splitlines()) <= 120
+
+        diff_proc = _run_scout(str(repo), "--survey", str(survey_path), "--diff")
+        assert diff_proc.returncode == 0, diff_proc.stderr
+        assert "dirty_files=0" in diff_proc.stdout
 
 
 def test_scout_error_exit_code_2(tmp_path: Path) -> None:
@@ -388,7 +373,7 @@ def test_scout_error_exit_code_2(tmp_path: Path) -> None:
     repo = tmp_path / "err-repo"
     _make_sample_repo(repo)
     bad_json = tmp_path / "bad.json"
-    bad_json.write_text("{not valid json", encoding="utf-8")
-    proc_bad = _run_scout("--render", str(repo), "--tour", str(bad_json))
+    bad_json.write_text("{not valid json", encoding="utf-8", newline="\n")
+    proc_bad = _run_scout(str(repo), "--survey", str(bad_json))
     assert proc_bad.returncode == 2
     assert "[ERR]" in proc_bad.stderr

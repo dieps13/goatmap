@@ -121,7 +121,7 @@ Read https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md and
 **Existing codebase (Brownfield refactor):**
 
 ```text
-Follow https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md to scout this repo, show me the offline goat tour and pre-flight report, then help me run baa init and verify by running baa check and reporting exit codes.
+Follow https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md to scout this repo, show me the Markdown briefing, hotspot/blast-radius summary, and pre-flight report, then help me run baa init and verify by running baa check and reporting exit codes.
 ```
 
 **Add `packs/` selectively (Mods style):**
@@ -229,7 +229,7 @@ Copy playbooks from `packs/craft/<name>.md` into `goat/craft/`, and copy automat
 
 ## Bring the Goat into Your Agent
 
-Two focused skills share thin manifests under `./skills/` with zero duplicated prompt files: [skills/goat-trail/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md) (bootstrap, setup interview, and daily operation) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (brownfield reconnaissance and offline animated goat tour). Install the `baa` CLI separately with Python `>= 3.11`.
+Two focused skills share thin manifests under `./skills/` with zero duplicated prompt files: [skills/goat-trail/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md) (bootstrap, setup interview, and daily operation) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (headless brownfield reconnaissance, Markdown briefing, and blast-radius/diff-risk scout). Install the `baa` CLI separately with Python `>= 3.11`.
 
 **Claude Code** (two prompts):
 
