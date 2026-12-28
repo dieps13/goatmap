@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <strong>3 commands &middot; 0 dependencies &middot; 5 core gates &middot; 20 playbooks &amp; 7 checks</strong><br />
+  <strong>3 commands &middot; 0 dependencies &middot; 7 core gates &middot; 20 playbooks &amp; 8 checks</strong><br />
   <sub>Python 3.11+ stdlib only &middot; Windows, macOS, and Linux &middot; Strict exit codes 0, 1, 2</sub>
 </p>
 
@@ -65,7 +65,7 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
   </tr>
   <tr>
     <td valign="top"><strong>Silent drift &amp; leaks:</strong> Sensitive configs get rewritten quietly, secrets sneak into commits, and doc links rot silently.</td>
-    <td valign="top"><strong>Hard gates:</strong> <code>markdown-dag</code>, <code>camp-guard</code>, <code>safety</code>, <code>protected-files</code>, and <code>gear-checks</code> run locally and in <code>.githooks/pre-commit</code>.</td>
+    <td valign="top"><strong>Hard gates:</strong> <code>markdown-dag</code>, <code>camp-guard</code>, <code>safety</code>, <code>protected-files</code>, <code>tracks-health</code>, <code>branch-guard</code>, and <code>gear-checks</code> run locally and in <code>.githooks/pre-commit</code>.</td>
   </tr>
   <tr>
     <td valign="top"><strong>Research sprawl:</strong> PDFs, citations, and takeaways tangle together until nobody knows which paper said what.</td>
@@ -104,8 +104,10 @@ Example output from a clean climb:
 [PASS] camp-guard (0 issues, 0.00s)
 [PASS] safety (0 issues, 0.17s)
 [PASS] protected-files (0 issues, 0.15s)
+[PASS] tracks-health (0 issues, 0.25s)
+[PASS] branch-guard (0 issues, 0.08s)
 [PASS] gear-checks (0 issues, 0.42s)
-SUMMARY: PASS (5 passed, 0 failed, 0 errors)
+SUMMARY: PASS (7 passed, 0 failed, 0 errors)
 ```
 
 ### Or Let Your AI Agent Set It Up (Copy & Paste)
@@ -221,7 +223,7 @@ baa init --profile lab --mode guided --reviewer both      # Research repo with l
 
 `baa init` packs light on purpose: it scaffolds only `goat/craft/_template.md` so you never drown in rules you do not need. When a trail gets steep, copy only what fits from the opt-in packs:
 
-- **Full index:** [packs/README.md](https://github.com/dieps13/goatmap/blob/main/packs/README.md) (`20` pure-ASCII zero-link playbooks + `7` stdlib Python checks)
+- **Full index:** [packs/README.md](https://github.com/dieps13/goatmap/blob/main/packs/README.md) (`20` pure-ASCII zero-link playbooks + `8` stdlib Python checks)
 - **`prod` starter pack:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (and `no_local_paths.py` when hardcoding paths is a risk)
 - **`lab` starter pack:** `text-style.md`, `env-and-config.md`, `citations.md`, `survey.md`, `data-hygiene.md`, `experiments.md` plus `bib_citekey_parity.py`, `archive_naming.py`, and `one_way_src_boundary.py`
 
@@ -263,13 +265,14 @@ agy plugin install https://github.com/dieps13/goatmap
 
 | Command | Key Flags | Purpose |
 | :--- | :--- | :--- |
-| `baa init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (plus root `literature/` for `lab`), composed rules, config, and `.githooks/pre-commit` |
+| `baa init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (plus root `literature/` for `lab`), composed rules, config, and `.githooks/pre-commit` |
 | `baa status` | `--all`, `--map` | Read-only health report: active policy, derived `goat/tracks/` states, git summary, optional symbol map |
-| `baa check` | `--fast`, `--only <id>`, `--allow-protected` | Run `markdown-dag`, `camp-guard`, `safety`, `protected-files`, `gear-checks`, plus `[commands]` |
+| `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main` | Run `markdown-dag`, `camp-guard`, `safety`, `protected-files`, `tracks-health`, `branch-guard`, `gear-checks`, plus `[commands]` |
 
 - **Global flags:** `-C <dir>` / `--directory <dir>`, `--json`, `--debug`, `--version`
 - **Exit codes:** `0` pass, `1` blocking violation, `2` config, tool, or safety error (never masked as `0`)
 - **Protected file override:** Set `GOAT_ALLOW_PROTECTED=1` (or pass `--allow-protected`) only after human approval of the diff
+- **Protected branch override:** Set `GOAT_ALLOW_MAIN=1` (or pass `--allow-main`) only after human approval when `[git].protect_branches` is active
 
 <details>
 <summary><strong>Developing Goatmap itself</strong> (local setup and verification suite)</summary>
