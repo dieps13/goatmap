@@ -27,7 +27,19 @@ Never write `Status:` manually inside `plan.md` or `issue.md`; `baa status` deri
 - **Build:** `READY`, `BLOCKED`, `IN_PROGRESS`, `STALE`, `DONE`, `ERROR`.
 - **Debug:** `OPEN`, `INVESTIGATING`, `DONE`, `ERROR`.
 
-## 3. Shared Action Verbs
+## 3. Core Checks (7 Built-In)
+
+| Check ID | Stage | Purpose |
+| :--- | :--- | :--- |
+| `markdown-dag` | Fast & Full | Link/anchor resolution, one-way DAG, 0-cycle DFS, and budgets. |
+| `camp-guard` | Fast & Full | Enforces `goat/camp/{logs/*.log,cache/*.json}` whitelist and TTL. |
+| `safety` | Fast & Full | Scans for secrets and unsafe patterns without echoing values. |
+| `protected-files` | Fast & Full | Guards `[protected].files` unless `--allow-protected` is authorized. |
+| `tracks-health` | Fast & Full | Fails on `STALE` or `ERROR` items in `goat/tracks/`. |
+| `branch-guard` | Fast & Full | Enforces opt-in `[git].protect_branches` (and optional `protect_after_tag`). |
+| `gear-checks` | Full only | Runs executable Python checks under `goat/gear/*.py`. |
+
+## 4. Shared Action Verbs
 
 - **Promote RFC:** Move an approved idea from `open/` to `promoted/` in the same commit as its ADR.
 - **Batch Approval:** Gate 1 sign-off approving major ideas, ADRs, specs, and batch scope upfront before coding begins.
@@ -36,7 +48,7 @@ Never write `Status:` manually inside `plan.md` or `issue.md`; `baa status` deri
 - **Human Gate (2-Gate):** Mandatory pause waiting for explicit human sign-off at Gate 1 (upfront batch alignment) or Gate 2 (final delivery review and commit approval).
 - **Two-Stage Review:** Spec compliance review first, then code quality and safety review.
 
-## 4. Commonly Confused Pairs
+## 5. Commonly Confused Pairs
 
 - **SPEC vs Slice Plan (`plan.md`):** SPEC defines *what* must hold long-term; `plan.md` defines *how* one unit of work is built.
 - **Batch Approval vs Commit Approval:** Gate 1 authorizes autonomous execution of the full approved batch; Gate 2 authorizes committing and pushing after green verification.

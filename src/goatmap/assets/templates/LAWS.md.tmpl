@@ -5,11 +5,13 @@ Shared vocabulary lives in [LEGEND.md](LEGEND.md). Follow these hard laws on eve
 ## 1. Scope & Human Authority
 
 - Implement only the approved scope; skip unrequested abstractions and dependencies.
+- Run `baa status` and check the active git branch/worktree before Gate 1; declare `Branch/Worktree | Track | Spec/ADR | Protected files?`.
 {{MODE_RULE}}
 - Never run `git commit`, `git push`, or destructive git operations without explicit human approval.
 - Never infer approval (commit, push, protected-file edits) from a prior session; confirm in the current session or durable artifacts.
 - Never overwrite an incomplete plan or active work artifact without explicit human confirmation.
 - Never modify files matching `[protected].files` in `goat/config.toml` or pass `--allow-protected` without explicit human approval.
+- Never pass `--allow-main` or set `GOAT_ALLOW_MAIN=1` without explicit human approval when `[git].protect_branches` is active.
 - Never cut: trust-boundary validation, data-loss error handling, security, or explicit user scope.
 
 ## 2. Architecture & Source Integrity

@@ -161,6 +161,8 @@ def run_init(
     profile: ProfileName = "prod",
     mode: ControlMode = "guided",
     reviewer: ReviewerKind | None = None,
+    protect_main: bool = False,
+    protect_after_tag: str = "",
 ) -> tuple[ExitCode, list[GateResult]]:
     """Scaffold Goatmap v2 Markdown structure, goat/config.toml, and optional pre-commit hook."""
     safe_root = ensure_within_root(repo_root, repo_root)
@@ -192,6 +194,16 @@ def run_init(
     local_exclude_plan: tuple[Path, str | None] | None = (
         _prepare_local_exclude(safe_root) if local else None
     )
+    cleaned_tag = protect_after_tag.strip()
+    if cleaned_tag.startswith("-") or any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned_tag):
+        raise ConfigError(
+            f"Invalid --protect-after-tag value: '{protect_after_tag}'.",
+            fix="Pass a git tag glob pattern without a leading '-' or control characters.",
+        )
+    protect_branches: tuple[str, ...] = (
+        ("main", "master") if (protect_main or cleaned_tag) else ()
+    )
+
     effective_reviewer = default_reviewer_for_mode(mode) if reviewer is None else reviewer
     try:
         templates, empty_dirs = get_init_plan(profile, local=local)
@@ -229,6 +241,8 @@ def run_init(
                 profile=profile,
                 mode=mode,
                 reviewer=effective_reviewer,
+                protect_branches=protect_branches,
+                protect_after_tag=cleaned_tag,
             ).replace("\r\n", "\n")
         except ValueError as exc:
             raise ConfigError(

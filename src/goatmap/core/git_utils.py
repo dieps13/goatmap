@@ -269,6 +269,28 @@ def get_dirty_count(repo_root: Path) -> int:
     return count
 
 
+def list_matching_tags(repo_root: Path, pattern: str) -> list[str]:
+    """Return sorted git tag names matching pattern without allowing flag injection."""
+    if (
+        not pattern
+        or pattern != pattern.strip()
+        or pattern.startswith("-")
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in pattern)
+    ):
+        raise GitError(
+            f"Invalid git tag pattern: '{pattern}'.",
+            fix="Pass a non-empty tag glob pattern without leading '-' or control characters.",
+        )
+    proc = run_git(repo_root, ["tag", "-l", "--", pattern])
+    if proc.returncode != 0:
+        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
+        raise GitError(
+            f"Failed to list git tags matching '{pattern}': {detail}",
+            fix="Verify repository health and retry.",
+        )
+    return sorted(line.strip() for line in proc.stdout.splitlines() if line.strip())
+
+
 def get_recent_commits(repo_root: Path, *, limit: int = 3) -> list[str]:
     """Return up to limit recent one-line commits, or [] when HEAD is unborn."""
     if limit <= 0 or not has_head_commit(repo_root):

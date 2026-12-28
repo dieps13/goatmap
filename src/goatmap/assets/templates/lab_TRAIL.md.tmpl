@@ -15,6 +15,7 @@ Hard laws are defined in [LAWS.md](LAWS.md). Shared vocabulary is defined in [LE
 - **Control Mode:** {{MODE_POLICY}}
 - **Review Policy:** {{REVIEWER_POLICY}}
 - **Commit Boundary:** Commit or push only after explicit human authorization.
+- **Branch/Worktree Discipline:** Use `fix/<slug>` for targeted fixes, `feat/<slug>` (or a dedicated git worktree for parallel tasks) for multi-file builds, and `spike/<slug>` for throwaway explorations; avoid direct edits on protected branches when `[git].protect_branches` is active.
 - **Sequence & Invariants:** De-risk the hardest unknown first, name invariants that must hold, and split work into verifiable units; do not advance until the current unit is green.
 
 ## 3. Decision Ladder

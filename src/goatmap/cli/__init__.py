@@ -31,7 +31,9 @@ from goatmap.core import (
 
 __all__ = ["build_parser", "main"]
 
-_VALUE_FLAGS = frozenset({"-C", "--directory", "--only", "--profile", "--mode", "--reviewer"})
+_VALUE_FLAGS = frozenset(
+    {"-C", "--directory", "--only", "--profile", "--mode", "--reviewer", "--protect-after-tag"}
+)
 
 
 class _CliUsageError(GoatMapError):
@@ -132,6 +134,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Review policy (default: agent for cruise, both for guided/strict).",
     )
+    init_parser.add_argument(
+        "--protect-main",
+        action="store_true",
+        help="Opt in to branch-guard protection on main and master.",
+    )
+    init_parser.add_argument(
+        "--protect-after-tag",
+        default="",
+        help="Activate branch-guard only after a git tag matches this glob pattern.",
+    )
 
     status_parser = subparsers.add_parser(
         "status",
@@ -152,7 +164,7 @@ def build_parser() -> argparse.ArgumentParser:
     check_parser = subparsers.add_parser(
         "check",
         parents=[shared_parent],
-        help="Run the 5 core checks and configured [commands].",
+        help="Run the 7 core checks and configured [commands].",
     )
     check_parser.add_argument(
         "--fast",
@@ -168,6 +180,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--allow-protected",
         action="store_true",
         help="Allow changes to files matching [protected].files.",
+    )
+    check_parser.add_argument(
+        "--allow-main",
+        action="store_true",
+        help="Allow checks on a branch listed in [git].protect_branches.",
     )
     return root_parser
 
@@ -264,6 +281,8 @@ def main(argv: list[str] | None = None) -> int:
                 profile=profile,
                 mode=mode,
                 reviewer=reviewer,
+                protect_main=bool(getattr(ns, "protect_main", False)),
+                protect_after_tag=str(getattr(ns, "protect_after_tag", "")),
             )
             if wants_json:
                 print(format_json_report("init", results, exit_code))
@@ -297,11 +316,13 @@ def main(argv: list[str] | None = None) -> int:
             only_obj: object = getattr(ns, "only", None)
             only = only_obj if isinstance(only_obj, str) else None
             allow_protected = bool(getattr(ns, "allow_protected", False))
+            allow_main = bool(getattr(ns, "allow_main", False))
             exit_code, results = run_check(
                 target_dir,
                 fast=fast,
                 only=only,
                 allow_protected=allow_protected,
+                allow_main=allow_main,
             )
             stage = "fast" if fast else "full"
             if wants_json:

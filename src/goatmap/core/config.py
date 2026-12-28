@@ -21,6 +21,8 @@ CORE_CHECK_IDS: tuple[str, ...] = (
     "camp-guard",
     "safety",
     "protected-files",
+    "tracks-health",
+    "branch-guard",
     "gear-checks",
 )
 ProfileName = Literal["prod", "lab"]
@@ -103,6 +105,14 @@ class ProtectedConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class GitConfig:
+    """Opt-in branch and tag protection settings."""
+
+    protect_branches: tuple[str, ...] = ()
+    protect_after_tag: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class CampConfig:
     """Whitelist and retention settings for CLI-owned goat/camp/."""
 
@@ -141,6 +151,7 @@ class GoatMapConfig:
     mode: ControlMode = "guided"
     reviewer: ReviewerKind = "both"
     tracks: TracksConfig = field(default_factory=TracksConfig)
+    git: GitConfig = field(default_factory=GitConfig)
 
 
 def _is_strict_int(value: object) -> TypeGuard[int]:
@@ -235,6 +246,56 @@ def _parse_protected_section(
         else default_files
     )
     return ProtectedConfig(files=files)
+
+
+def _has_control_chars(value: str) -> bool:
+    return any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
+
+
+def _parse_git_section(raw: object, *, fix: str) -> GitConfig:
+    if raw is None:
+        return GitConfig()
+    table = _expect_str_dict(raw, context="[git]", fix=fix)
+    protect_branches: tuple[str, ...] = ()
+    if "protect_branches" in table:
+        raw_branches = _expect_non_empty_str_tuple(
+            table["protect_branches"], context="git.protect_branches", fix=fix
+        )
+        for branch in raw_branches:
+            if (
+                branch != branch.strip()
+                or branch.startswith("-")
+                or _has_control_chars(branch)
+            ):
+                raise ConfigError(
+                    f"Invalid branch name '{branch}' in git.protect_branches.",
+                    fix=fix,
+                )
+        protect_branches = raw_branches
+
+    protect_after_tag = ""
+    if "protect_after_tag" in table:
+        raw_tag = table["protect_after_tag"]
+        if not isinstance(raw_tag, str):
+            raise ConfigError(
+                "Invalid 'git.protect_after_tag': expected string.",
+                fix=fix,
+            )
+        if (
+            raw_tag != raw_tag.strip()
+            or raw_tag.startswith("-")
+            or _has_control_chars(raw_tag)
+        ):
+            raise ConfigError(
+                f"Invalid 'git.protect_after_tag': '{raw_tag}'.",
+                fix=fix,
+            )
+        protect_after_tag = raw_tag
+
+    return GitConfig(
+        protect_branches=protect_branches,
+        protect_after_tag=protect_after_tag,
+    )
 
 
 def _parse_track_list(
@@ -496,4 +557,5 @@ def load_config(repo_root: Path) -> GoatMapConfig:
         mode=mode,
         reviewer=reviewer,
         tracks=_parse_tracks_section(root_table.get("tracks"), profile=profile, fix=fix_config),
+        git=_parse_git_section(root_table.get("git"), fix=fix_config),
     )

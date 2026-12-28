@@ -151,6 +151,8 @@ def render_template(
     profile: str = "prod",
     mode: str = "guided",
     reviewer: str | None = None,
+    protect_branches: tuple[str, ...] = (),
+    protect_after_tag: str = "",
 ) -> str:
     """Load and render a template with profile, mode, reviewer, and snippet placeholders."""
     if profile not in _VALID_PROFILES:
@@ -165,11 +167,20 @@ def render_template(
 
     text = load_template(template_name)
     protected_toml = json.dumps(list(_PROTECTED_BY_MODE[mode]), ensure_ascii=True)
+    if protect_branches or protect_after_tag:
+        branches_toml = json.dumps(list(protect_branches), ensure_ascii=True)
+        tag_toml = json.dumps(protect_after_tag, ensure_ascii=True)
+        git_section_toml = (
+            f"[git]\nprotect_branches = {branches_toml}\nprotect_after_tag = {tag_toml}\n\n"
+        )
+    else:
+        git_section_toml = ""
     replacements = {
         "{{PROFILE}}": profile,
         "{{MODE}}": mode,
         "{{REVIEWER}}": effective_reviewer,
         "{{PROTECTED_FILES_TOML}}": protected_toml,
+        "{{GIT_SECTION_TOML}}": git_section_toml,
     }
     for token, value in replacements.items():
         if token in text:

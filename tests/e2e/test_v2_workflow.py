@@ -384,3 +384,41 @@ def test_status_reports_both_track_error_and_track_stale(
     assert tracks_health["status"] == "error"
     rules = {finding["rule"] for finding in tracks_health["findings"]}
     assert {"track-error", "track-stale"}.issubset(rules)
+
+
+def test_branch_guard_opt_in_and_tag_activation(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "taggedrepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+    _git(repo, "checkout", "-B", "main")
+
+    init_code, _, _ = _run_baa(
+        capsys,
+        ["-C", str(repo), "init", "--protect-main", "--protect-after-tag", "v*"],
+    )
+    assert init_code == 0
+
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "chore: init guarded repo")
+
+    before_code, _, _ = _run_baa(
+        capsys,
+        ["-C", str(repo), "check", "--only", "branch-guard"],
+    )
+    assert before_code == 0
+
+    _git(repo, "tag", "v0.1.0")
+    after_code, _, _ = _run_baa(
+        capsys,
+        ["-C", str(repo), "check", "--only", "branch-guard"],
+    )
+    assert after_code == 1
+
+    override_code, _, _ = _run_baa(
+        capsys,
+        ["-C", str(repo), "check", "--only", "branch-guard", "--allow-main"],
+    )
+    assert override_code == 0

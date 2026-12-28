@@ -1,14 +1,16 @@
-"""Goatmap v2 deterministic checks: 5 core checks plus configured repo commands."""
+"""Goatmap v2 deterministic checks: 7 core checks plus configured repo commands."""
 
 from pathlib import Path
 
 from goatmap.core import CORE_CHECK_IDS, ConfigError, GateResult, GoatMapConfig
+from goatmap.gates.branch_guard import run_branch_guard
 from goatmap.gates.camp_guard import run_camp_guard
 from goatmap.gates.external_commands import run_external_command, run_external_commands
 from goatmap.gates.gear_checks import run_gear_checks
 from goatmap.gates.markdown_dag import run_markdown_dag
 from goatmap.gates.protected_files import run_protected_files
 from goatmap.gates.safety_scan import run_safety_scan
+from goatmap.gates.tracks_health import run_tracks_health
 
 
 def _dispatch_core_check(
@@ -17,6 +19,7 @@ def _dispatch_core_check(
     config: GoatMapConfig,
     *,
     allow_protected: bool,
+    allow_main: bool,
 ) -> GateResult:
     if check_id == "markdown-dag":
         return run_markdown_dag(repo_root, config)
@@ -26,6 +29,10 @@ def _dispatch_core_check(
         return run_safety_scan(repo_root, config)
     if check_id == "protected-files":
         return run_protected_files(repo_root, config, allow_protected=allow_protected)
+    if check_id == "tracks-health":
+        return run_tracks_health(repo_root, config)
+    if check_id == "branch-guard":
+        return run_branch_guard(repo_root, config, allow_main=allow_main)
     if check_id == "gear-checks":
         return run_gear_checks(repo_root, config)
     raise ConfigError(
@@ -41,6 +48,7 @@ def run_checks(
     fast: bool = False,
     only: str | None = None,
     allow_protected: bool = False,
+    allow_main: bool = False,
 ) -> list[GateResult]:
     """Run Goatmap v2 core checks and configured commands, or a single check/command by ID."""
     all_commands = (*config.commands.fast, *config.commands.full)
@@ -52,6 +60,7 @@ def run_checks(
                     repo_root,
                     config,
                     allow_protected=allow_protected,
+                    allow_main=allow_main,
                 )
             ]
         cmd_spec = next((spec for spec in all_commands if spec.id == only), None)
@@ -64,7 +73,14 @@ def run_checks(
         )
 
     core_ids = (
-        ("markdown-dag", "camp-guard", "safety", "protected-files")
+        (
+            "markdown-dag",
+            "camp-guard",
+            "safety",
+            "protected-files",
+            "tracks-health",
+            "branch-guard",
+        )
         if fast
         else CORE_CHECK_IDS
     )
@@ -74,6 +90,7 @@ def run_checks(
             repo_root,
             config,
             allow_protected=allow_protected,
+            allow_main=allow_main,
         )
         for check_id in core_ids
     ]
@@ -82,6 +99,7 @@ def run_checks(
 
 
 __all__ = [
+    "run_branch_guard",
     "run_camp_guard",
     "run_checks",
     "run_external_command",
@@ -90,4 +108,5 @@ __all__ = [
     "run_markdown_dag",
     "run_protected_files",
     "run_safety_scan",
+    "run_tracks_health",
 ]

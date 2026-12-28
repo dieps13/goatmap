@@ -13,8 +13,9 @@ def run_check(
     fast: bool = False,
     only: str | None = None,
     allow_protected: bool = False,
+    allow_main: bool = False,
 ) -> tuple[ExitCode, list[GateResult]]:
-    """Load goat/config.toml and run the 5 core checks plus configured commands."""
+    """Load goat/config.toml and run the 7 core checks plus configured commands."""
     safe_root = ensure_within_root(repo_root, repo_root)
     if not safe_root.exists() or not safe_root.is_dir():
         raise ConfigError(
@@ -24,12 +25,14 @@ def run_check(
 
     config = load_config(safe_root)
     effective_allow_protected = allow_protected or os.environ.get("GOAT_ALLOW_PROTECTED") == "1"
+    effective_allow_main = allow_main or os.environ.get("GOAT_ALLOW_MAIN") == "1"
     results = run_checks(
         safe_root,
         config,
         fast=fast,
         only=only,
         allow_protected=effective_allow_protected,
+        allow_main=effective_allow_main,
     )
     if any(result.status == "error" for result in results):
         return ExitCode.ERROR, results
