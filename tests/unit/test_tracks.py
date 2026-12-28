@@ -482,3 +482,56 @@ def test_lab_result_fallback_and_non_lab_rejection(tmp_path: Path) -> None:
     assert by_key[("lab", "04-bad-explicit-outcome")].status == "ERROR"
     assert "invalid Outcome 'maybe'" in by_key[("lab", "04-bad-explicit-outcome")].detail
     assert by_key[("deliver", "01-non-lab-confirmed")].status == "ERROR"
+
+
+def test_tracks_reject_symbolic_commits_and_block_on_error_deps(tmp_path: Path) -> None:
+    _init_git_commit(tmp_path)
+    cfg = TracksConfig(
+        plan_tracks=("build", "lab"),
+        log_tracks=("debug",),
+        lab_tracks=("lab",),
+    )
+
+    for ref in ("HEAD", "master", "main"):
+        plan_sha = _write_plan(tmp_path, "build", f"ref-{ref}", "# Ref\n")
+        _write_track_run(
+            tmp_path,
+            "build",
+            f"ref-{ref}",
+            "01.md",
+            f"Plan-SHA: {plan_sha}\nActor: agent\nResult: pass\nCommit: {ref}\n",
+        )
+    lab_sha = _write_plan(tmp_path, "lab", "lab-head", "# Lab\n")
+    _write_track_run(
+        tmp_path,
+        "lab",
+        "lab-head",
+        "01.md",
+        f"Plan-SHA: {lab_sha}\nActor: agent\nOutcome: confirmed\nCommit: HEAD\n",
+    )
+    _write_debug_issue(tmp_path, "dbg-head", "# Dbg\n")
+    _write_debug_note(
+        tmp_path,
+        "dbg-head",
+        "01.md",
+        "Actor: agent\nType: verified\nCommit: HEAD\n",
+    )
+
+    # Item with a valid run but unknown Depends-On becomes ERROR; dependent must be BLOCKED.
+    err_sha = _write_plan(tmp_path, "build", "dep-err", "# Err\n\nDepends-On: ghost\n")
+    _write_track_run(
+        tmp_path,
+        "build",
+        "dep-err",
+        "01.md",
+        f"Plan-SHA: {err_sha}\nActor: agent\nResult: pass\nCommit: -\n",
+    )
+    _write_plan(tmp_path, "build", "dep-wait", "# Wait\n\nDepends-On: dep-err\n")
+
+    by_key = {(item.track, item.item_id): item for item in inspect_tracks(tmp_path, cfg)}
+    for ref in ("HEAD", "master", "main"):
+        assert by_key[("build", f"ref-{ref}")].status == "IN_PROGRESS"
+    assert by_key[("lab", "lab-head")].status == "IN_PROGRESS"
+    assert by_key[("debug", "dbg-head")].status == "INVESTIGATING"
+    assert by_key[("build", "dep-err")].status == "ERROR"
+    assert by_key[("build", "dep-wait")].status == "BLOCKED"

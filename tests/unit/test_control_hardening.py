@@ -243,3 +243,43 @@ def test_work_item_guard_parity_and_behavior(tmp_path: Path) -> None:
     _git(repo, "add", "goat/tracks")
     _git(repo, "commit", "--no-verify", "-m", "docs: close plan")
     assert run_guard().returncode == 1
+
+    # Lab item closed via Outcome: confirmed and Commit: - stays closed.
+    (repo / "goat" / "config.toml").write_text(
+        'version = 2\nprofile = "lab"\n',
+        encoding="utf-8",
+    )
+    lab_run = repo / "goat" / "tracks" / "lab" / "2026-12-28-exp" / "runs" / "01.md"
+    lab_run.parent.mkdir(parents=True, exist_ok=True)
+    (lab_run.parent.parent / "plan.md").write_text("# Exp\n", encoding="utf-8")
+    lab_run.write_text("Outcome: confirmed\nCommit: -\n", encoding="utf-8")
+    _git(repo, "add", "goat/config.toml", "goat/tracks")
+    _git(repo, "commit", "--no-verify", "-m", "docs: close lab exp")
+    assert run_guard().returncode == 1
+
+    # Result: fail with valid commit SHA remains open -> allows edit.
+    fail_run = plan.parent / "runs" / "2026-12-29_fail.md"
+    fail_run.write_text(
+        f"Result: fail\nActor: agent\nCommit: {closed_sha}\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", "goat/tracks")
+    _git(repo, "commit", "--no-verify", "-m", "docs: add fail run")
+    assert run_guard().returncode == 0
+
+    # Result: pass with symbolic Commit: HEAD remains open -> allows edit.
+    head_run = plan.parent / "runs" / "2026-12-30_head.md"
+    head_run.write_text(
+        "Result: pass\nActor: agent\nCommit: HEAD\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", "goat/tracks")
+    _git(repo, "commit", "--no-verify", "-m", "docs: add symbolic head run")
+    assert run_guard().returncode == 0
+
+    # Corrupt UTF-8 run file returns exit 2.
+    bad_run = plan.parent / "runs" / "2026-12-31_bad.md"
+    bad_run.write_bytes(b"\xff\xfe\x00")
+    _git(repo, "add", "goat/tracks")
+    _git(repo, "commit", "--no-verify", "-m", "docs: add corrupt run")
+    assert run_guard().returncode == 2

@@ -1,10 +1,13 @@
 """Unit tests for opt-in pack standards and check scripts."""
 
+import importlib.util
 import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKS_CRAFT = REPO_ROOT / "packs" / "craft"
@@ -93,6 +96,33 @@ def test_packs_floor_guard_pass_and_fail(tmp_path: Path) -> None:
     assert "noqa-suppression" in bad_proc.stderr
     assert sentinel not in bad_proc.stderr
     assert sentinel not in bad_proc.stdout
+
+    # Untracked new file with suppression must fail before git add.
+    app.write_text("def ok() -> int:\n    return 1\n", encoding="utf-8")
+    untracked = tmp_path / "src" / "new_mod.py"
+    untracked.write_text(f"VAL = '{sentinel}'  # type: ignore\n", encoding="utf-8")
+    ut_proc = _run_check(script)
+    assert ut_proc.returncode == 1
+    assert "src/new_mod.py:1: type-ignore-suppression" in ut_proc.stderr
+    assert sentinel not in ut_proc.stderr
+    untracked.unlink()
+
+
+def test_packs_floor_guard_timeout_returns_exit_2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    script = _install_check(tmp_path, "floor_guard.py")
+    spec = importlib.util.spec_from_file_location("floor_guard_timeout", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    def raise_timeout(_args: list[str]) -> subprocess.CompletedProcess[str]:
+        raise subprocess.TimeoutExpired(["git"], 15.0)
+
+    monkeypatch.setattr(module, "_run_git", raise_timeout)
+    assert module.main() == 2
 
 
 def test_packs_bib_citekey_parity_pass_and_fail(tmp_path: Path) -> None:
@@ -221,6 +251,12 @@ def test_packs_no_local_paths_pass_fail_and_error(tmp_path: Path) -> None:
     assert "secretuser" not in bad_proc.stdout
     assert "devuser" not in bad_proc.stderr
     assert "devuser" not in bad_proc.stdout
+
+    # Binary and non-UTF-8 config files must not crash with exit 2.
+    cfg.write_text("DATA_DIR = 'data/raw'\n", encoding="utf-8")
+    (tmp_path / "blob.cfg").write_bytes(b"\x00\xff\xfe/home/ignoreduser/x")
+    (tmp_path / "latin.cfg").write_bytes(b"note = caf\xe9\n")
+    assert _run_check(script).returncode == 0
 
 
 def test_packs_archive_naming_pass_fail_and_error(tmp_path: Path) -> None:

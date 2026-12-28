@@ -4,17 +4,33 @@ All notable changes to Goatmap (`goatmap`) are documented in this file.
 
 The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 tag `v0.5-legacy` belongs to the archived Vibe prototype prior to the GoatMap v2 architecture.
 
-## [0.6.0] - 2026-12-27
+## [0.6.0] - 2026-12-28
 
 ### Added
 
-- Zero-dependency `skills/goat-scout/` v1 prototype (`SKILL.md`, `scout.py`, `viewer.html`) with offline animated mountain-goat tour, module dependency and cycle graph, blast-radius analysis, heuristic `tested_by` links, 1-hop diff risk, read-only Markdown pre-flight checks, and unit tests.
+- Headless zero-dependency `skills/goat-scout/` (`SKILL.md`, `scout.py`) with Markdown briefing (`brief.md`, `--stdout`), module dependency and cycle graph, blast-radius queries (`--impact`), heuristic `tested_by` links, 1-hop working-tree diff risk (`--diff`), and read-only Markdown pre-flight checks.
+- Control-plane hardening gates: `tracks-health` (fails on `STALE`/`ERROR` items in `goat/tracks/`) and opt-in `branch-guard` (`[git]` config, `--protect-main`, `--protect-after-tag`, `--allow-main`, `GOAT_ALLOW_MAIN=1`), bringing core checks to 7.
+- Pack check `packs/checks/work_item_guard.py` (self-hosted as `goat/gear/04_work_item_guard.py`), bringing pack checks to 8.
+- Quarantined brainstorm discussion folder `goat/map/rfcs/threads/` enforced by `markdown-dag` (`dag-rfc-thread-link`).
 - On-demand `skills/goat-trail/references/setup-interview.md` and prompt-first copy-paste onboarding blocks in `README.md` and `packs/README.md`.
 - Release and versioning checklist in `goat/craft/release.md`.
 
 ### Changed
 
 - Breaking: renamed operational skill directory and frontmatter name from `skills/goatmap/` (`name: goatmap`) to `skills/goat-trail/` (`name: goat-trail`) to pair symmetrically with `skills/goat-scout/` while preserving the `goatmap` PyPI package, plugin name, and `baa` CLI.
+- Exposed `GitConfig`, `list_matching_tags`, `run_branch_guard`, and `run_tracks_health` in `tach.toml`, reusing `list_matching_tags` in `branch_guard.py`.
+- Shared `run_subprocess_tree` helper between `external_commands.py` and `gear_checks.py`, and simplified `.githooks/pre-commit` (and its template) to delegate env overrides directly to `baa check --fast`.
+
+### Fixed
+
+- Preserved customized fenced `AGENTS.md` content during `baa init` unless `--force` is passed (still validates fence markers unconditionally).
+- Enforced on-disk filename casing in `markdown-dag` so Windows case-mismatched links cannot bypass quarantine or DAG rules.
+- Checked `cwd/.venv/{Scripts,bin}` and Windows `Scripts/` inside `resolve_executable` while refusing symlinked `.venv` and bare CWD decoys.
+- Rejected unknown/typo keys in `goat/config.toml` across root and all sections.
+- Required hex commit SHAs (`7..40` chars) before checking commit existence and derived `BLOCKED` against post-`ERROR` track states in `core/tracks.py`.
+- Kept full module file lists in `goat-scout` `survey.json` for `--impact`, tracked `configFiles` for blueprint protection hints, resolved `repo_root` in `_default_output_dir`, and hardened `_check_preflight` (`unquote`, containment, `goat/literature/archive/`).
+- Scanned untracked code files and caught `TimeoutExpired` in `packs/checks/floor_guard.py`, aligned `work_item_guard.py` (and `04_work_item_guard.py`) closing rules with `core/tracks.py` and `utf-8-sig`, and made `packs/checks/no_local_paths.py` binary/non-UTF-8 safe.
+- Added `GIT_TERMINAL_PROMPT=0` and removed redundant `CAMP_DIR_REL_PATH` filter in `core/map.py`.
 
 ## [0.5.0] - 2026-12-26
 

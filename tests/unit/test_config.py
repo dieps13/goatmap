@@ -187,3 +187,21 @@ lab_tracks = ["exp_1"]
     assert overridden.tracks.plan_tracks == ("build",)
     assert overridden.tracks.lab_tracks == ()
     assert overridden.tracks.log_tracks == ("survey",)
+
+
+def test_load_config_rejects_unknown_keys_in_all_sections(tmp_path: Path) -> None:
+    unknown_configs = [
+        "version = 2\nextra_root = 1\n",
+        "version = 2\n[budgets]\nagents_max_line = 80\n",
+        "version = 2\n[dag]\nenforced = true\n",
+        'version = 2\n[protected]\nfile = ["goat/config.toml"]\n',
+        'version = 2\n[git]\nprotected_branches = ["main"]\n',
+        'version = 2\n[tracks]\nplan_track = ["build"]\n',
+        "version = 2\n[camp]\nttl_day = 7\n",
+        "version = 2\n[commands]\nslow = []\n",
+        'version = 2\n[commands]\nfast = [{ id = "lint", cmd = ["ruff"], cwd = "." }]\n',
+    ]
+    for raw in unknown_configs:
+        _write_cfg(tmp_path, raw)
+        with pytest.raises(ConfigError, match="Unknown key"):
+            load_config(tmp_path)

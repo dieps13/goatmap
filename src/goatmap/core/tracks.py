@@ -46,6 +46,11 @@ _VALID_NOTE_TYPES = frozenset(
 )
 _TERMINAL_NOTE_TYPES = frozenset({"verified", "wontfix", "complete"})
 _EMPTY_MARKERS = frozenset({"", "-", "none"})
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
+
+
+def _has_valid_commit(safe_root: Path, commit: str, *, has_git: bool) -> bool:
+    return has_git and _COMMIT_SHA_RE.match(commit) is not None and commit_exists(safe_root, commit)
 
 
 @dataclass(frozen=True, slots=True)
@@ -254,7 +259,7 @@ def _evaluate_plan_run(
             )
         if lab_outcome in {"confirmed", "disproved"}:
             if commit.lower() not in _EMPTY_MARKERS:
-                if has_git and commit_exists(safe_root, commit):
+                if _has_valid_commit(safe_root, commit, has_git=has_git):
                     return (
                         "DONE",
                         f"plan={plan_sha}, outcome={lab_outcome}, "
@@ -274,7 +279,7 @@ def _evaluate_plan_run(
             f"invalid {label} '{result or 'missing'}' in {latest_name}",
         )
     if result == "pass" and commit.lower() not in _EMPTY_MARKERS:
-        if has_git and commit_exists(safe_root, commit):
+        if _has_valid_commit(safe_root, commit, has_git=has_git):
             return (
                 "DONE",
                 f"plan={plan_sha}, commit={commit[:7]}, actor={actor}",
@@ -377,53 +382,51 @@ def _inspect_plan_tracks(
         dep_errors_by_key[key] = (unknown, ambiguous)
 
     cycle_keys = _detect_build_cycles(resolved_deps_by_key)
-    reports: list[TrackItemReport] = []
+    resolved_items: dict[str, tuple[str, str, TrackStatus, tuple[str, ...], str | None, str]] = {}
     for key in sorted(raw_items):
         track, item_id, status, deps, latest_entry, detail = raw_items[key]
         if key in cycle_keys:
-            reports.append(
-                TrackItemReport(
-                    item_id=item_id,
-                    track=track,
-                    status="ERROR",
-                    depends_on=deps,
-                    latest_entry=latest_entry,
-                    detail="Depends-On cycle detected",
-                )
+            resolved_items[key] = (
+                track,
+                item_id,
+                "ERROR",
+                deps,
+                latest_entry,
+                "Depends-On cycle detected",
             )
             continue
 
         unknown, ambiguous = dep_errors_by_key[key]
         if unknown:
-            reports.append(
-                TrackItemReport(
-                    item_id=item_id,
-                    track=track,
-                    status="ERROR",
-                    depends_on=deps,
-                    latest_entry=latest_entry,
-                    detail=f"unknown Depends-On: {', '.join(unknown)}",
-                )
+            resolved_items[key] = (
+                track,
+                item_id,
+                "ERROR",
+                deps,
+                latest_entry,
+                f"unknown Depends-On: {', '.join(unknown)}",
             )
             continue
         if ambiguous:
-            reports.append(
-                TrackItemReport(
-                    item_id=item_id,
-                    track=track,
-                    status="ERROR",
-                    depends_on=deps,
-                    latest_entry=latest_entry,
-                    detail=f"ambiguous Depends-On: {', '.join(ambiguous)}",
-                )
+            resolved_items[key] = (
+                track,
+                item_id,
+                "ERROR",
+                deps,
+                latest_entry,
+                f"ambiguous Depends-On: {', '.join(ambiguous)}",
             )
             continue
+        resolved_items[key] = (track, item_id, status, deps, latest_entry, detail)
 
+    reports: list[TrackItemReport] = []
+    for key in sorted(resolved_items):
+        track, item_id, status, deps, latest_entry, detail = resolved_items[key]
         if status == "READY":
             unmet: list[str] = []
             for dep in deps:
                 target_key, _err = _resolve_dep_key(dep, track, raw_items, ids_by_bare)
-                if target_key is not None and raw_items[target_key][2] != "DONE":
+                if target_key is not None and resolved_items[target_key][2] != "DONE":
                     unmet.append(dep)
             if unmet:
                 status = "BLOCKED"
@@ -531,7 +534,7 @@ def _inspect_log_track(
             )
         elif note_type in _TERMINAL_NOTE_TYPES:
             if commit.lower() not in _EMPTY_MARKERS:
-                if has_git and commit_exists(safe_root, commit):
+                if _has_valid_commit(safe_root, commit, has_git=has_git):
                     reports.append(
                         TrackItemReport(
                             item_id=item_id,

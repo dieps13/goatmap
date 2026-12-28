@@ -1,11 +1,13 @@
 """Pack check: block hardcoded user-specific local filesystem paths."""
 
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+_BINARY_PROBE_BYTES = 8192
 _SCAN_SUFFIXES = frozenset(
     {
         ".py",
@@ -56,9 +58,11 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 
 def _list_repo_files() -> list[str]:
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     proc = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=ROOT,
+        env=env,
         shell=False,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -86,7 +90,7 @@ def _should_scan(rel: str) -> bool:
 def main() -> int:
     try:
         repo_files = _list_repo_files()
-    except (OSError, RuntimeError) as exc:
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
         print(f"no_local_paths: {exc}", file=sys.stderr)
         return 2
 
@@ -98,10 +102,13 @@ def main() -> int:
         if not path.is_file():
             continue
         try:
-            text = path.read_text(encoding="utf-8-sig")
-        except (OSError, UnicodeDecodeError) as exc:
+            raw = path.read_bytes()
+        except OSError as exc:
             print(f"no_local_paths: cannot read {rel}: {exc}", file=sys.stderr)
             return 2
+        if b"\x00" in raw[:_BINARY_PROBE_BYTES]:
+            continue
+        text = raw.decode("utf-8-sig", errors="replace")
         for line_no, line in enumerate(text.splitlines(), start=1):
             for rule_id, pattern in _PATTERNS:
                 if pattern.search(line):

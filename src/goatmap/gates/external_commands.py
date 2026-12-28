@@ -69,6 +69,59 @@ def first_output_line(stderr: str, stdout: str, *, default: str) -> str:
     return default
 
 
+def run_subprocess_tree(
+    cmd_argv: list[str],
+    *,
+    cwd: Path,
+    timeout: float,
+) -> tuple[int, str, str] | None:
+    """Run cmd_argv in its own process group; return (rc, stdout, stderr) or None on timeout."""
+    proc_env = child_env()
+    if sys.platform == "win32":
+        proc = subprocess.Popen(
+            cmd_argv,
+            cwd=cwd,
+            env=proc_env,
+            shell=False,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+        )
+    else:
+        proc = subprocess.Popen(
+            cmd_argv,
+            cwd=cwd,
+            env=proc_env,
+            shell=False,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            start_new_session=True,
+        )
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        terminate_process_tree(proc)
+        try:
+            proc.communicate(timeout=5.0)
+        except (subprocess.TimeoutExpired, OSError):
+            if proc.stdout is not None:
+                with contextlib.suppress(OSError):
+                    proc.stdout.close()
+            if proc.stderr is not None:
+                with contextlib.suppress(OSError):
+                    proc.stderr.close()
+        return None
+    return proc.returncode, stdout, stderr
+
+
 def run_external_command(
     repo_root: Path,
     spec: CommandSpec,
@@ -131,65 +184,11 @@ def run_external_command(
         )
 
     try:
-        cmd_argv = [resolved, *spec.cmd[1:]]
-        proc_env = child_env()
-        if sys.platform == "win32":
-            proc = subprocess.Popen(
-                cmd_argv,
-                cwd=safe_root,
-                env=proc_env,
-                shell=False,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
-            )
-        else:
-            proc = subprocess.Popen(
-                cmd_argv,
-                cwd=safe_root,
-                env=proc_env,
-                shell=False,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                start_new_session=True,
-            )
-        try:
-            stdout, stderr = proc.communicate(timeout=effective_timeout)
-        except subprocess.TimeoutExpired:
-            terminate_process_tree(proc)
-            try:
-                proc.communicate(timeout=5.0)
-            except (subprocess.TimeoutExpired, OSError):
-                if proc.stdout is not None:
-                    with contextlib.suppress(OSError):
-                        proc.stdout.close()
-                if proc.stderr is not None:
-                    with contextlib.suppress(OSError):
-                        proc.stderr.close()
-            return GateResult(
-                spec.id,
-                "error",
-                elapsed_ms(started),
-                (
-                    Finding(
-                        path=None,
-                        line=None,
-                        rule="command-timeout",
-                        message=f"Command '{spec.id}' timed out after {effective_timeout}s",
-                        fix=(
-                            f"Optimize '{spec.id}' or raise its timeout in {CONFIG_REL_PATH}"
-                        ),
-                    ),
-                ),
-            )
+        outcome = run_subprocess_tree(
+            [resolved, *spec.cmd[1:]],
+            cwd=safe_root,
+            timeout=effective_timeout,
+        )
     except OSError as exc:
         return GateResult(
             spec.id,
@@ -206,10 +205,29 @@ def run_external_command(
             ),
         )
 
+    if outcome is None:
+        return GateResult(
+            spec.id,
+            "error",
+            elapsed_ms(started),
+            (
+                Finding(
+                    path=None,
+                    line=None,
+                    rule="command-timeout",
+                    message=f"Command '{spec.id}' timed out after {effective_timeout}s",
+                    fix=(
+                        f"Optimize '{spec.id}' or raise its timeout in {CONFIG_REL_PATH}"
+                    ),
+                ),
+            ),
+        )
+
+    returncode, stdout, stderr = outcome
     elapsed = elapsed_ms(started)
-    if proc.returncode == 0:
+    if returncode == 0:
         return GateResult(spec.id, "pass", elapsed)
-    if proc.returncode == 1:
+    if returncode == 1:
         detail = first_output_line(
             stderr,
             stdout,
@@ -235,7 +253,7 @@ def run_external_command(
     detail = first_output_line(
         stderr,
         stdout,
-        default=f"Command '{spec.id}' exited with code {proc.returncode}",
+        default=f"Command '{spec.id}' exited with code {returncode}",
     )
     return GateResult(
         spec.id,

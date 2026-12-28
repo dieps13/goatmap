@@ -329,7 +329,7 @@ def _find_in_dir(directory: Path, name: str) -> str | None:
 
 
 def resolve_executable(executable: str, *, cwd: Path | None = None) -> str | None:
-    """Resolve an executable preferring the active Python environment before PATH."""
+    """Resolve an executable preferring cwd/.venv and the active Python environment before PATH."""
     cleaned = executable.strip()
     if not cleaned:
         return None
@@ -341,10 +341,25 @@ def resolve_executable(executable: str, *, cwd: Path | None = None) -> str | Non
             return found
         return shutil.which(str(base)) if exe_path.is_absolute() else None
 
+    if cwd is not None:
+        venv_rel = Path(".venv/Scripts") if os.name == "nt" else Path(".venv/bin")
+        try:
+            venv_bin = ensure_within_root(cwd, venv_rel)
+        except SafetyError:
+            venv_bin = None
+        if venv_bin is not None:
+            found = _find_in_dir(venv_bin, cleaned)
+            if found is not None:
+                return found
+
     env_bin = Path(sys.executable).parent
     found = _find_in_dir(env_bin, cleaned)
     if found is not None:
         return found
+    if os.name == "nt":
+        found = _find_in_dir(env_bin / "Scripts", cleaned)
+        if found is not None:
+            return found
 
     path_env = os.environ.get("PATH", "")
     for raw_entry in path_env.split(os.pathsep):

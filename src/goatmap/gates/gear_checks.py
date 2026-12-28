@@ -1,7 +1,5 @@
 """Gear checks runner executing repository scripts under goat/gear/*.py."""
 
-import contextlib
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -17,9 +15,8 @@ from goatmap.core import (
     ensure_within_root,
 )
 from goatmap.gates.external_commands import (
-    child_env,
     first_output_line,
-    terminate_process_tree,
+    run_subprocess_tree,
 )
 
 _CHECK_ID = "gear-checks"
@@ -86,59 +83,11 @@ def run_gear_checks(
     for script in scripts:
         rel = script.relative_to(safe_root).as_posix()
         try:
-            cmd_argv = [sys.executable, str(script)]
-            proc_env = child_env()
-            if sys.platform == "win32":
-                proc = subprocess.Popen(
-                    cmd_argv,
-                    cwd=safe_root,
-                    env=proc_env,
-                    shell=False,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
-                )
-            else:
-                proc = subprocess.Popen(
-                    cmd_argv,
-                    cwd=safe_root,
-                    env=proc_env,
-                    shell=False,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    start_new_session=True,
-                )
-            try:
-                stdout, stderr = proc.communicate(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                terminate_process_tree(proc)
-                try:
-                    proc.communicate(timeout=5.0)
-                except (subprocess.TimeoutExpired, OSError):
-                    if proc.stdout is not None:
-                        with contextlib.suppress(OSError):
-                            proc.stdout.close()
-                    if proc.stderr is not None:
-                        with contextlib.suppress(OSError):
-                            proc.stderr.close()
-                findings.append(
-                    Finding(
-                        path=rel,
-                        line=None,
-                        rule="gear-check-error",
-                        message=f"Gear check timed out after {timeout}s",
-                        fix=f"Optimize {rel} to finish within {timeout}s",
-                    )
-                )
-                continue
+            outcome = run_subprocess_tree(
+                [sys.executable, str(script)],
+                cwd=safe_root,
+                timeout=timeout,
+            )
         except OSError as exc:
             findings.append(
                 Finding(
@@ -151,9 +100,22 @@ def run_gear_checks(
             )
             continue
 
-        if proc.returncode == 0:
+        if outcome is None:
+            findings.append(
+                Finding(
+                    path=rel,
+                    line=None,
+                    rule="gear-check-error",
+                    message=f"Gear check timed out after {timeout}s",
+                    fix=f"Optimize {rel} to finish within {timeout}s",
+                )
+            )
             continue
-        if proc.returncode == 1:
+
+        returncode, stdout, stderr = outcome
+        if returncode == 0:
+            continue
+        if returncode == 1:
             findings.append(
                 Finding(
                     path=rel,
@@ -176,7 +138,7 @@ def run_gear_checks(
                     message=first_output_line(
                         stderr,
                         stdout,
-                        default=f"Gear check exited with code {proc.returncode}",
+                        default=f"Gear check exited with code {returncode}",
                     ),
                     fix=f"Ensure {rel} exits 0 on pass or 1 on failure",
                 )

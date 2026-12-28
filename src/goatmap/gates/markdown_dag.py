@@ -329,6 +329,40 @@ def _is_lexically_within(root: Path, candidate: Path) -> bool:
     return common == os.path.normcase(str(root))
 
 
+def _canonical_on_disk_rel(
+    safe_root: Path,
+    rel: str,
+    dir_cache: dict[Path, tuple[frozenset[str], dict[str, str]]],
+) -> str | None:
+    """Resolve exact on-disk casing for rel using cached directory listings."""
+    if not rel or rel == ".":
+        return rel
+    current = safe_root
+    canonical_parts: list[str] = []
+    for part in PurePosixPath(rel).parts:
+        cached = dir_cache.get(current)
+        if cached is None:
+            try:
+                exact_names = frozenset(entry.name for entry in os.scandir(current))
+            except OSError:
+                return None
+            lower_map: dict[str, str] = {}
+            for name in sorted(exact_names):
+                lower_map.setdefault(name.lower(), name)
+            cached = (exact_names, lower_map)
+            dir_cache[current] = cached
+        exact_names, lower_map = cached
+        if part in exact_names:
+            actual = part
+        else:
+            actual = lower_map.get(part.lower())
+            if actual is None:
+                return None
+        canonical_parts.append(actual)
+        current = current / actual
+    return "/".join(canonical_parts)
+
+
 def _walk_goat_markdown(safe_root: Path) -> list[str]:
     """Walk goat/ safely (excluding camp/ and literature/archive/) for --local docs."""
     goat_dir = ensure_within_root(safe_root, safe_root / GOAT_DIR)
@@ -756,6 +790,7 @@ def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
         findings: list[Finding] = []
         graph: dict[str, list[tuple[str, int]]] = {}
         brief_groups: dict[str, bool] = {}
+        dir_cache: dict[Path, tuple[frozenset[str], dict[str, str]]] = {}
 
         for rel in sorted(docs):
             non_fenced = stripped_by_rel[rel]
@@ -834,12 +869,19 @@ def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
                         ).replace("\\", "/")
                         target_exists = checked_target.exists()
 
+                    canonical_rel = (
+                        _canonical_on_disk_rel(safe_root, target_rel, dir_cache)
+                        if target_exists
+                        else None
+                    )
+                    case_mismatch = canonical_rel is not None and canonical_rel != target_rel
+                    dag_target_rel = canonical_rel if canonical_rel is not None else target_rel
                     target_is_dir = target_exists and checked_target.is_dir()
                     if config.dag.enforce:
                         _check_dag_edge(
                             src_rel=rel,
                             src_cat=src_cat,
-                            target_rel=target_rel,
+                            target_rel=dag_target_rel,
                             target_is_dir=target_is_dir,
                             line_no=line_no,
                             raw_target=raw_target,
@@ -848,18 +890,24 @@ def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
                         )
                         if (
                             target_exists
-                            and target_rel != rel
-                            and target_rel.lower().endswith(".md")
+                            and dag_target_rel != rel
+                            and dag_target_rel.lower().endswith(".md")
                         ):
-                            edges.append((target_rel, line_no))
+                            edges.append((dag_target_rel, line_no))
 
-                    if not target_exists:
+                    if not target_exists or case_mismatch:
+                        msg = (
+                            f"Case-mismatched relative link: {raw_target} "
+                            f"(expected {canonical_rel})"
+                            if case_mismatch
+                            else f"Broken relative link: {raw_target}"
+                        )
                         findings.append(
                             Finding(
                                 path=rel,
                                 line=line_no,
                                 rule="broken-link",
-                                message=f"Broken relative link: {raw_target}",
+                                message=msg,
                                 fix="Fix or remove the broken Markdown link",
                             )
                         )

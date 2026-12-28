@@ -225,6 +225,63 @@ def test_resolve_executable_prefers_active_env_and_ignores_cwd_decoy(
     assert resolve_executable("definitely_missing_goat_exe_xyz_999") is None
 
 
+def test_resolve_executable_prefers_cwd_venv_skips_symlink_and_checks_scripts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ext = ".cmd" if os.name == "nt" else ""
+    repo = tmp_path / "repo"
+    venv_bin = repo / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+    venv_bin.mkdir(parents=True)
+    venv_tool = venv_bin / f"projtool{ext}"
+    venv_tool.write_text("echo venv\n", encoding="utf-8")
+    if os.name != "nt":
+        venv_tool.chmod(0o755)
+
+    # Bare cwd decoy must still be ignored.
+    decoy = repo / f"decoytool{ext}"
+    decoy.write_text("echo decoy\n", encoding="utf-8")
+    if os.name != "nt":
+        decoy.chmod(0o755)
+
+    global_py = tmp_path / "global_py"
+    global_scripts = global_py / "Scripts"
+    global_py.mkdir()
+    global_scripts.mkdir()
+    global_tool = global_py / f"projtool{ext}"
+    global_tool.write_text("echo global\n", encoding="utf-8")
+    if os.name != "nt":
+        global_tool.chmod(0o755)
+    scripts_tool = global_scripts / f"scriptonly{ext}"
+    scripts_tool.write_text("echo scripts\n", encoding="utf-8")
+
+    monkeypatch.setattr(sys, "executable", str(global_py / "python"))
+    monkeypatch.setenv("PATH", "")
+
+    found_venv = resolve_executable("projtool", cwd=repo)
+    assert found_venv is not None
+    assert Path(found_venv).resolve() == venv_tool.resolve()
+    assert resolve_executable("decoytool", cwd=repo) is None
+
+    if os.name == "nt":
+        found_scripts = resolve_executable("scriptonly", cwd=repo)
+        assert found_scripts is not None
+        assert Path(found_scripts).resolve() == scripts_tool.resolve()
+
+    # Symlinked cwd/.venv must be skipped safely without raising SafetyError.
+    real_is_symlink = Path.is_symlink
+
+    def fake_is_symlink(self: Path) -> bool:
+        if self.name == ".venv":
+            return True
+        return real_is_symlink(self)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_is_symlink)
+    fallback = resolve_executable("projtool", cwd=repo)
+    assert fallback is not None
+    assert Path(fallback).resolve() == global_tool.resolve()
+
+
 def test_atomic_write_refuses_hardlinks(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
