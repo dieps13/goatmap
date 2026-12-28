@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dieps13/goatmap/main/.github/assets/mascot.jpg" alt="Goatmap Mascot" width="210" />
+  <img src="https://raw.githubusercontent.com/dieps13/goatmap/main/.github/assets/mascot.png" alt="Goatmap Mascot" width="210" />
 </p>
 
 <h1 align="center">Goatmap</h1>
