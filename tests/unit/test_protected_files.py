@@ -1,22 +1,22 @@
-"""Unit tests for goatmap.gates.protected_files."""
+"""Unit tests for baa.gates.protected_files."""
 
 import subprocess
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
+    BaaConfig,
     BudgetsConfig,
     CampConfig,
     CommandsConfig,
     DagConfig,
-    GoatMapConfig,
     ProtectedConfig,
 )
-from goatmap.gates.protected_files import run_protected_files
+from baa.gates.protected_files import run_protected_files
 
 
-def _cfg(files: tuple[str, ...] | None = None) -> GoatMapConfig:
+def _cfg(files: tuple[str, ...] | None = None) -> BaaConfig:
     protected = ProtectedConfig(files=files) if files is not None else ProtectedConfig()
-    return GoatMapConfig(
+    return BaaConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),

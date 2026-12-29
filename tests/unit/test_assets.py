@@ -1,4 +1,4 @@
-"""Unit tests for goatmap.assets packaged composable templates."""
+"""Unit tests for baa.assets packaged composable templates."""
 
 import itertools
 import tomllib
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from goatmap.assets import (
+from baa.assets import (
     INIT_EMPTY_DIRS,
     INIT_TEMPLATES,
     LOCAL_INIT_TEMPLATES,
@@ -14,7 +14,7 @@ from goatmap.assets import (
     load_template,
     render_template,
 )
-from goatmap.core import load_config
+from baa.core import load_config
 
 _CAPABILITY_SETS: tuple[tuple[str, ...], ...] = (
     ("specs",),
@@ -36,7 +36,7 @@ _SNIPPET_NAMES = (
     "reviewer_agent.tmpl",
     "reviewer_both.tmpl",
 )
-_TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "src" / "goatmap" / "assets" / "templates"
+_TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "src" / "baa" / "assets" / "templates"
 
 
 def test_all_v2_templates_load_and_are_ascii_clean() -> None:

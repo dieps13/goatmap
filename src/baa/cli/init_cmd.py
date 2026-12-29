@@ -3,8 +3,8 @@
 import time
 from pathlib import Path
 
-from goatmap.assets import get_init_plan, render_template
-from goatmap.core import (
+from baa.assets import get_init_plan, render_template
+from baa.core import (
     CLI_NAME,
     FENCE_START,
     GOAT_DIR,
@@ -62,7 +62,7 @@ def run_init(
     protect_main: bool = False,
     protect_after_tag: str = "",
 ) -> tuple[ExitCode, list[GateResult]]:
-    """Scaffold Goatmap v2 Markdown structure and minimal goat/config.toml."""
+    """Scaffold Show Me The Goat v2 Markdown structure and minimal goat/config.toml."""
     safe_root = ensure_within_root(repo_root, repo_root)
     if not safe_root.exists() or not safe_root.is_dir():
         raise ConfigError(
@@ -177,7 +177,7 @@ def run_init(
                             rule="agents-budget-exceeded",
                             message=(
                                 f"{spec.rel_path} has {line_count} lines (> 80) "
-                                "after appending Goatmap block"
+                                "after appending Show Me The Goat block"
                             ),
                             fix=(
                                 f"Trim legacy content in {spec.rel_path} to <= 80 lines "

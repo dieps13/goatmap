@@ -307,7 +307,7 @@ SUMMARY: PASS (7 passed, 0 failed, 0 errors)
 
 | Path | Purpose |
 | :--- | :--- |
-| `src/goatmap/` | Python `>= 3.11` stdlib-only engine (`core`, `assets`, `gates`, `cli`) |
+| `src/baa/` | Python `>= 3.11` stdlib-only engine (`core`, `assets`, `gates`, `cli`) |
 | `packs/` | Opt-in craft playbooks (`craft/`) and reusable check scripts (`checks/`) |
 | `skills/` | Shared agent skills (`goat-trail`, `goat-scout`) and `scripts/baa.py` |
 | `tests/` | Unit and end-to-end tests (`pytest`) |

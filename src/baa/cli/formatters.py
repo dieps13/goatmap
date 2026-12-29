@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from typing import cast
 
-from goatmap.core import (
+from baa.core import (
     CLI_NAME,
     STATUS_TAGS,
     CodebaseMapResult,

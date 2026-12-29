@@ -7,7 +7,7 @@
 
 1. **Two-skill plugin layout:**
    - The plugin MUST remain at two skills (`skills/goat-trail/` and `skills/goat-scout/`), with no third onboarding skill added.
-   - `src/goatmap/` and `goat/config.toml` MUST remain unchanged.
+   - `src/baa/` and `goat/config.toml` MUST remain unchanged.
 2. **On-demand interview guide (`skills/goat-trail/references/setup-interview.md`):**
    - MUST exist, use pure ASCII and LF line endings, contain zero outbound Markdown links (`](`), and omit forbidden shell or hook bypass tokens.
    - MUST be linked one-hop from `skills/goat-trail/SKILL.md`.

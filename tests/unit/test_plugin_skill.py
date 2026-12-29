@@ -1,4 +1,4 @@
-"""Unit tests for the single-source goatmap skill pack and plugin manifests."""
+"""Unit tests for the single-source show-me-the-goat skill pack and plugin manifests."""
 
 import json
 import os
@@ -9,7 +9,7 @@ import venv
 from pathlib import Path
 from typing import cast
 
-from goatmap.core import __version__
+from baa.core import __version__
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = REPO_ROOT / "skills" / "goat-trail"
@@ -233,12 +233,28 @@ def test_plugin_baa_runner_in_empty_venv_without_pip(tmp_path: Path) -> None:
             check=False,
         )
 
-    # Confirm the isolated venv has no installed goatmap package.
-    assert run_py("-c", "import goatmap").returncode != 0
+    # Confirm the isolated venv has no installed baa package.
+    assert run_py("-c", "import baa").returncode != 0
 
     ver = run_py(str(runner), "--version")
     assert ver.returncode == 0, ver.stderr
     assert ver.stdout.strip() == f"baa {__version__}"
+
+    # Simulate an editable .pth or PYTHONPATH listing src/ after scripts/.
+    shadow_env = dict(clean_env)
+    shadow_env["PYTHONPATH"] = str(REPO_ROOT / "src")
+    shadow_ver = subprocess.run(
+        [str(venv_python), str(runner), "--version"],
+        cwd=tmp_path,
+        env=shadow_env,
+        shell=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert shadow_ver.returncode == 0, shadow_ver.stderr
+    assert shadow_ver.stdout.strip() == f"baa {__version__}"
 
     repo = tmp_path / "pluginrepo"
     repo.mkdir()

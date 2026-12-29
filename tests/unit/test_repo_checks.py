@@ -19,14 +19,14 @@ def _load_module(name: str, path: Path) -> ModuleType:
 
 
 def test_zero_runtime_deps_and_no_packaging(tmp_path: Path) -> None:
-    module = _load_module("goatmap_repo_check_02", CHECK_02_SCRIPT)
+    module = _load_module("baa_repo_check_02", CHECK_02_SCRIPT)
     assert module.check_pyproject(REPO_ROOT) == []
     assert module.check_stdlib_imports(REPO_ROOT) == []
 
     (tmp_path / "pyproject.toml").write_text(
         '[build-system]\nrequires = ["hatchling"]\n'
         '[project]\nname = "x"\ndependencies = ["requests"]\n'
-        '[project.scripts]\nbaa = "goatmap.cli:main"\n',
+        '[project.scripts]\nbaa = "baa.cli:main"\n',
         encoding="utf-8",
     )
     py_errors = module.check_pyproject(tmp_path)
@@ -35,7 +35,7 @@ def test_zero_runtime_deps_and_no_packaging(tmp_path: Path) -> None:
     assert "project.dependencies" in joined
     assert "[project.scripts]" in joined
 
-    bad_src = tmp_path / "src" / "goatmap" / "bad.py"
+    bad_src = tmp_path / "src" / "baa" / "bad.py"
     bad_src.parent.mkdir(parents=True, exist_ok=True)
     bad_src.write_text("import requests\nfrom yaml import safe_load\n", encoding="utf-8")
     imp_errors = module.check_stdlib_imports(tmp_path)
@@ -44,13 +44,13 @@ def test_zero_runtime_deps_and_no_packaging(tmp_path: Path) -> None:
 
 
 def test_repo_docs_and_hook_mode_pass() -> None:
-    module = _load_module("goatmap_repo_check_03", CHECK_03_SCRIPT)
+    module = _load_module("baa_repo_check_03", CHECK_03_SCRIPT)
     assert module.check_docs_cli_drift(REPO_ROOT) == []
     assert module.check_pre_commit_exec_mode(REPO_ROOT) == []
 
 
 def test_docs_cli_drift_catches_unknown_subcommands_and_flags(tmp_path: Path) -> None:
-    module = _load_module("goatmap_repo_check_03", CHECK_03_SCRIPT)
+    module = _load_module("baa_repo_check_03", CHECK_03_SCRIPT)
     readme = tmp_path / "README.md"
     readme.write_text(
         "\n".join(
@@ -86,7 +86,7 @@ def test_docs_cli_drift_catches_unknown_subcommands_and_flags(tmp_path: Path) ->
 
 
 def test_pre_commit_exec_mode_flags_non_git_and_100644(tmp_path: Path) -> None:
-    module = _load_module("goatmap_repo_check_03", CHECK_03_SCRIPT)
+    module = _load_module("baa_repo_check_03", CHECK_03_SCRIPT)
     non_git_errors = module.check_pre_commit_exec_mode(tmp_path)
     assert non_git_errors
     assert "git ls-files failed" in non_git_errors[0]
@@ -130,7 +130,7 @@ def test_pre_commit_exec_mode_flags_non_git_and_100644(tmp_path: Path) -> None:
 
 
 def test_docs_cli_drift_scans_core_specs_and_commands_reference(tmp_path: Path) -> None:
-    module = _load_module("goatmap_repo_check_03", CHECK_03_SCRIPT)
+    module = _load_module("baa_repo_check_03", CHECK_03_SCRIPT)
     spec_file = tmp_path / "goat" / "map" / "specs" / "features" / "core" / "init-scaffold.md"
     spec_file.parent.mkdir(parents=True, exist_ok=True)
     spec_file.write_text("Use `baa init --nope-flag`.\n", encoding="utf-8")

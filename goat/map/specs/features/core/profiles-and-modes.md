@@ -5,7 +5,7 @@
 
 ## Contract
 
-Goatmap uses a single runtime-effective `goat/config.toml` (`version = 2`) with zero dead preset or mode labels:
+Show Me The Goat uses a single runtime-effective `goat/config.toml` (`version = 2`) with zero dead preset or mode labels:
 
 ```toml
 version = 2

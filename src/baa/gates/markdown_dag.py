@@ -8,15 +8,15 @@ import time
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
-from goatmap.core import (
+from baa.core import (
     CAMP_DIR_REL_PATH,
     GOAT_DIR,
     LITERATURE_ARCHIVE_REL_PATHS,
+    BaaConfig,
     ConfigError,
     Finding,
     GateResult,
     GitError,
-    GoatMapConfig,
     SafetyError,
     elapsed_ms,
     ensure_within_root,
@@ -648,7 +648,7 @@ def _detect_cycles(graph: dict[str, list[tuple[str, int]]]) -> list[Finding]:
 
 def _check_core_budgets(
     safe_root: Path,
-    config: GoatMapConfig,
+    config: BaaConfig,
     docs: dict[str, str],
     findings: list[Finding],
 ) -> None:
@@ -752,7 +752,7 @@ def _brief_group_key(rel: str) -> str:
     return f"goat/map/briefs/{parts[3]}"
 
 
-def run_markdown_dag(repo_root: Path, config: GoatMapConfig) -> GateResult:
+def run_markdown_dag(repo_root: Path, config: BaaConfig) -> GateResult:
     """Validate Markdown links, anchors, 5-layer DAG, cycles, budgets, and doc hygiene."""
     start = time.perf_counter()
     try:

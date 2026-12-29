@@ -7,9 +7,9 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from goatmap.core.fs import ensure_within_root
-from goatmap.core.git_utils import is_git_repo
-from goatmap.core.models import (
+from baa.core.fs import ensure_within_root
+from baa.core.git_utils import is_git_repo
+from baa.core.models import (
     GOAT_DIR,
     LITERATURE_ARCHIVE_REL_PATHS,
     ConfigError,

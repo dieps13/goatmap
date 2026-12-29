@@ -4,17 +4,17 @@ import sys
 import time
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
     GEAR_DIR_REL_PATH,
+    BaaConfig,
     ConfigError,
     Finding,
     GateResult,
-    GoatMapConfig,
     SafetyError,
     elapsed_ms,
     ensure_within_root,
 )
-from goatmap.gates.external_commands import (
+from baa.gates.external_commands import (
     first_output_line,
     run_subprocess_tree,
 )
@@ -53,7 +53,7 @@ def _discover_scripts(safe_root: Path) -> list[Path]:
 
 def run_gear_checks(
     repo_root: Path,
-    config: GoatMapConfig,
+    config: BaaConfig,
     *,
     timeout: float = 30.0,
 ) -> GateResult:

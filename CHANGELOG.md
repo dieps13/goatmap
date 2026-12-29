@@ -19,6 +19,7 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 
 ### Changed
 
+- Renamed internal Python engine package from `src/goatmap/` to `src/baa/` (`BaaConfig`, `BaaError`, keeping `tach.toml` one-way boundaries unchanged) and cleaned up remaining `Goatmap` labels in active templates, core specs, and `goat/craft/release.md`.
 - Routed local development, internal CI, `.githooks/pre-commit`, agent skills, and `action.yml` through one entry point: `skills/goat-trail/scripts/baa.py`.
 - Made composable `[capabilities]` (`specs`, `briefs`, `literature`) and `--with <caps|none>` the sole domain model, emitting minimal runtime-effective `goat/config.toml` files (keeping `--mode` and `--reviewer` as init-time rendering options only).
 - Rewrote `README.md` to Skills-First onboarding (install plugin, talk to agent, optional GitHub Action) and expanded `goat/gear/02_zero_runtime_deps.py` to enforce no build layer and stdlib-only imports under `src/goatmap/` and `skills/`.

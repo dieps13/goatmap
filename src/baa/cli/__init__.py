@@ -1,4 +1,4 @@
-"""CLI entry point for Goatmap v2 (3 commands: init, status, check)."""
+"""CLI entry point for Show Me The Goat v2 (3 commands: init, status, check)."""
 
 import argparse
 import sys
@@ -6,8 +6,8 @@ import traceback
 from pathlib import Path
 from typing import NoReturn, cast
 
-from goatmap.cli.check_cmd import run_check
-from goatmap.cli.formatters import (
+from baa.cli.check_cmd import run_check
+from baa.cli.formatters import (
     configure_stdio,
     format_check_text,
     format_error_text,
@@ -15,16 +15,16 @@ from goatmap.cli.formatters import (
     format_status_json,
     format_status_text,
 )
-from goatmap.cli.init_cmd import run_init
-from goatmap.cli.status_cmd import run_status
-from goatmap.core import (
+from baa.cli.init_cmd import run_init
+from baa.cli.status_cmd import run_status
+from baa.core import (
     CLI_NAME,
+    BaaError,
     ConfigError,
     ControlMode,
     ExitCode,
     Finding,
     GateResult,
-    GoatMapError,
     ReviewerKind,
     __version__,
 )
@@ -47,7 +47,7 @@ _VALUE_FLAGS = frozenset(
 _VALID_CAPABILITY_ORDER = ("specs", "briefs", "literature")
 
 
-class _CliUsageError(GoatMapError):
+class _CliUsageError(BaaError):
     """Raised when argparse encounters invalid flags or arguments."""
 
     def __init__(self, message: str) -> None:
@@ -58,7 +58,7 @@ class _CliUsageError(GoatMapError):
         )
 
 
-class _GoatMapArgumentParser(argparse.ArgumentParser):
+class _BaaArgumentParser(argparse.ArgumentParser):
     """ArgumentParser subclass converting parse failures into typed CLI errors."""
 
     def error(self, message: str) -> NoReturn:
@@ -91,7 +91,7 @@ def _add_global_flags(parser: argparse.ArgumentParser, *, suppress_defaults: boo
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the top-level CLI parser with exact 3 subcommands: init, status, check."""
-    root_parser = _GoatMapArgumentParser(
+    root_parser = _BaaArgumentParser(
         prog=CLI_NAME,
         description="Markdown-first context governance and deterministic checks CLI.",
     )
@@ -102,7 +102,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print the CLI version and exit.",
     )
 
-    shared_parent = _GoatMapArgumentParser(add_help=False)
+    shared_parent = _BaaArgumentParser(add_help=False)
     _add_global_flags(shared_parent, suppress_defaults=True)
 
     subparsers = root_parser.add_subparsers(dest="command")
@@ -282,7 +282,7 @@ def _parse_with_capabilities(raw: object) -> tuple[str, ...] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the Goatmap CLI and return a strict 0/1/2 exit code."""
+    """Run the Show Me The Goat CLI and return a strict 0/1/2 exit code."""
     configure_stdio()
     argv_list = list(sys.argv[1:] if argv is None else argv)
     wants_json = _has_global_flag(argv_list, "--json")
@@ -293,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         ns = parser.parse_args(argv_list)
     except SystemExit as exc:
         return int(ExitCode.PASS) if exc.code in (None, 0) else int(ExitCode.ERROR)
-    except GoatMapError as exc:
+    except BaaError as exc:
         return _emit_error(
             exc.message,
             fix=exc.fix,
@@ -388,7 +388,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(format_check_text(results, exit_code))
             return int(exit_code)
-    except GoatMapError as exc:
+    except BaaError as exc:
         return _emit_error(
             exc.message,
             fix=exc.fix,

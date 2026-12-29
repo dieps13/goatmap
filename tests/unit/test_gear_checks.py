@@ -1,22 +1,22 @@
-"""Unit tests for goatmap.gates.gear_checks (goat/gear/*.py)."""
+"""Unit tests for baa.gates.gear_checks (goat/gear/*.py)."""
 
 from pathlib import Path
 
 import pytest
 
-from goatmap.core import (
+from baa.core import (
+    BaaConfig,
     BudgetsConfig,
     CampConfig,
     CommandsConfig,
     DagConfig,
-    GoatMapConfig,
     ProtectedConfig,
 )
-from goatmap.gates.gear_checks import run_gear_checks
+from baa.gates.gear_checks import run_gear_checks
 
 
-def _default_config() -> GoatMapConfig:
-    return GoatMapConfig(
+def _default_config() -> BaaConfig:
+    return BaaConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),

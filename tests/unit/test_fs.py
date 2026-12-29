@@ -1,4 +1,4 @@
-"""Unit tests for goatmap.core.fs safety, atomic write, encoding, and fence primitives."""
+"""Unit tests for baa.core.fs safety, atomic write, encoding, and fence primitives."""
 
 import errno
 import os
@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from goatmap.core import (
+from baa.core import (
     SafetyError,
     atomic_write_text,
     elapsed_ms,

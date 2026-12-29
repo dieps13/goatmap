@@ -5,15 +5,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from goatmap.core.config import TracksConfig
-from goatmap.core.fs import ensure_within_root, read_text_and_sha256, read_text_utf8
-from goatmap.core.git_utils import (
+from baa.core.config import TracksConfig
+from baa.core.fs import ensure_within_root, read_text_and_sha256, read_text_utf8
+from baa.core.git_utils import (
     commit_exists,
     commit_is_ancestor,
     is_git_repo,
     is_shallow_repo,
 )
-from goatmap.core.models import TRACKS_DIR_REL_PATH, SafetyError
+from baa.core.models import TRACKS_DIR_REL_PATH, SafetyError
 
 TrackName = str
 TrackStatus = Literal[

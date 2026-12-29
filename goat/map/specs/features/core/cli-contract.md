@@ -5,7 +5,7 @@
 
 ## Commands
 
-Goatmap exposes exactly 3 top-level subcommands invoked via the plugin launcher (`skills/goat-trail/scripts/baa.py`) by agents and GitHub Actions CI:
+Show Me The Goat exposes exactly 3 top-level subcommands invoked via the plugin launcher (`skills/goat-trail/scripts/baa.py`) by agents and GitHub Actions CI:
 
 | Command | Flags | Purpose |
 | :--- | :--- | :--- |
@@ -35,6 +35,6 @@ Goatmap exposes exactly 3 top-level subcommands invoked via the plugin launcher 
 - Invalid subcommands, removed flags, invalid enum values for `--mode`/`--reviewer`, invalid `--with` values, malformed `goat/config.toml`, and safety errors return exit `2`.
 - Passing checks return exit `0`; blocking findings return exit `1`.
 - `--json` emits valid ASCII JSON with strict exit code parity.
-- `skills/goat-trail/scripts/baa.py` provides the sole zero-dependency launcher invoking `goatmap.cli:main` using bundled `../../../src/`, exiting `2` with `[ERR]` and `fix:` when `src/goatmap/` is absent.
+- `skills/goat-trail/scripts/baa.py` provides the sole zero-dependency launcher invoking `baa.cli:main` using bundled `../../../src/baa/`, exiting `2` with `[ERR]` and `fix:` when `src/baa/` is absent.
 - Root `action.yml` runs `skills/goat-trail/scripts/baa.py` for `check` and `status` in GitHub Actions with zero PyPI or package installation.
 - `03_cli_docs_and_hooks.py` confirms docs, core specs, skills, and templates match `build_parser()`.

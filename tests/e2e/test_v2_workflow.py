@@ -1,4 +1,4 @@
-"""End-to-end tests for Goatmap v2 CLI (init, status, check)."""
+"""End-to-end tests for Show Me The Goat v2 launcher (init, status, check)."""
 
 import hashlib
 import json
@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from goatmap.cli import build_parser, main
-from goatmap.core import list_repo_files
+from baa.cli import build_parser, main
+from baa.core import list_repo_files
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:

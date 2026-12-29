@@ -6,7 +6,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
     TRACKS_DIR_REL_PATH,
     ConfigError,
     ExitCode,
@@ -24,7 +24,7 @@ from goatmap.core import (
     load_config,
     read_text_and_sha256,
 )
-from goatmap.gates import run_checks
+from baa.gates import run_checks
 
 _ACTOR_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 

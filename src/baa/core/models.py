@@ -1,4 +1,4 @@
-"""Domain models, constants, exit codes, and typed exceptions for Goatmap."""
+"""Domain models, constants, exit codes, and typed exceptions for Show Me The Goat."""
 
 import time
 from dataclasses import dataclass
@@ -21,7 +21,7 @@ FENCE_END = "<!-- goat:end -->"
 
 
 class ExitCode(IntEnum):
-    """Strict CLI exit codes defined by the Goatmap CLI contract."""
+    """Strict CLI exit codes defined by the Show Me The Goat CLI contract."""
 
     PASS = 0
     FAIL = 1
@@ -78,7 +78,7 @@ class GateResult:
         }
 
 
-class GoatMapError(Exception):
+class BaaError(Exception):
     """Base error with an actionable fix hint and deterministic CLI exit code."""
 
     def __init__(
@@ -94,7 +94,7 @@ class GoatMapError(Exception):
         self.exit_code = exit_code
 
 
-class ConfigError(GoatMapError):
+class ConfigError(BaaError):
     """Raised when configuration files are malformed or invalid."""
 
 
@@ -111,11 +111,11 @@ class ConfigNotFoundError(ConfigError):
         super().__init__(message, fix=fix, exit_code=exit_code)
 
 
-class SafetyError(GoatMapError):
+class SafetyError(BaaError):
     """Raised when filesystem, encoding, symlink, or fence safety checks fail."""
 
 
-class GitError(GoatMapError):
+class GitError(BaaError):
     """Raised when invoking git fails or the target is not a valid git repository."""
 
 

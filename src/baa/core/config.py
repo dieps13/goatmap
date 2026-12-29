@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, TypeGuard, cast
 
-from goatmap.core.fs import ensure_within_root, read_text_utf8
-from goatmap.core.models import (
+from baa.core.fs import ensure_within_root, read_text_utf8
+from baa.core.models import (
     CLI_NAME,
     CONFIG_REL_PATH,
     ConfigError,
@@ -149,7 +149,7 @@ class CommandsConfig:
 
 
 @dataclass(frozen=True, slots=True)
-class GoatMapConfig:
+class BaaConfig:
     """Validated top-level representation of goat/config.toml (version = 2)."""
 
     version: int
@@ -539,7 +539,7 @@ def _parse_commands_section(raw: object, *, fix: str) -> CommandsConfig:
     return CommandsConfig(fast=fast_cmds, full=full_cmds)
 
 
-def load_config(repo_root: Path) -> GoatMapConfig:
+def load_config(repo_root: Path) -> BaaConfig:
     """Load and validate goat/config.toml (schema version 2)."""
     config_path = ensure_within_root(repo_root, Path(CONFIG_REL_PATH))
     if not config_path.exists():
@@ -593,7 +593,7 @@ def load_config(repo_root: Path) -> GoatMapConfig:
 
     capabilities = _parse_capabilities_section(root_table.get("capabilities"), fix=fix_config)
 
-    return GoatMapConfig(
+    return BaaConfig(
         version=version,
         budgets=_parse_budgets_section(root_table.get("budgets"), fix=fix_config),
         dag=_parse_dag_section(root_table.get("dag"), fix=fix_config),

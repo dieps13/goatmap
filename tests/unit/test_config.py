@@ -1,10 +1,10 @@
-"""Unit tests for goatmap.core.config (minimal goat/config.toml version 2)."""
+"""Unit tests for baa.core.config (minimal goat/config.toml version 2)."""
 
 from pathlib import Path
 
 import pytest
 
-from goatmap.core import (
+from baa.core import (
     DEFAULT_CAMP_TTL_DAYS,
     DEFAULT_COMMAND_TIMEOUT,
     DEFAULT_PROTECTED_FILES,

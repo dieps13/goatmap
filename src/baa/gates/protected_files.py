@@ -4,12 +4,12 @@ import fnmatch
 import time
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
+    BaaConfig,
     ConfigError,
     Finding,
     GateResult,
     GitError,
-    GoatMapConfig,
     SafetyError,
     elapsed_ms,
     ensure_within_root,
@@ -30,7 +30,7 @@ def _matches_any(path: str, patterns: tuple[str, ...]) -> bool:
 
 def run_protected_files(
     repo_root: Path,
-    config: GoatMapConfig,
+    config: BaaConfig,
     *,
     allow_protected: bool = False,
 ) -> GateResult:

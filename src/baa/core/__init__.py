@@ -1,10 +1,11 @@
 """Core domain models, constants, exit codes, and typed exceptions."""
 
-from goatmap.core.config import (
+from baa.core.config import (
     CORE_CHECK_IDS,
     DEFAULT_CAMP_TTL_DAYS,
     DEFAULT_COMMAND_TIMEOUT,
     DEFAULT_PROTECTED_FILES,
+    BaaConfig,
     BudgetsConfig,
     CampConfig,
     CapabilitiesConfig,
@@ -13,7 +14,6 @@ from goatmap.core.config import (
     ControlMode,
     DagConfig,
     GitConfig,
-    GoatMapConfig,
     ProtectedConfig,
     ReviewerKind,
     TracksConfig,
@@ -22,7 +22,7 @@ from goatmap.core.config import (
     default_tracks_for_capabilities,
     load_config,
 )
-from goatmap.core.fs import (
+from baa.core.fs import (
     atomic_write_text,
     ensure_within_root,
     read_text_and_sha256,
@@ -31,7 +31,7 @@ from goatmap.core.fs import (
     resolve_executable,
     update_fenced_block,
 )
-from goatmap.core.git_utils import (
+from baa.core.git_utils import (
     commit_exists,
     get_current_branch,
     get_diff_name_status,
@@ -48,14 +48,14 @@ from goatmap.core.git_utils import (
     set_hooks_path,
     validate_git_ref,
 )
-from goatmap.core.map import (
+from baa.core.map import (
     DEFAULT_MAP_BUDGET,
     CodebaseMapResult,
     MapEntry,
     build_codebase_map,
     format_codebase_map_text,
 )
-from goatmap.core.models import (
+from baa.core.models import (
     CAMP_DIR_REL_PATH,
     CLI_NAME,
     CONFIG_REL_PATH,
@@ -66,6 +66,7 @@ from goatmap.core.models import (
     LITERATURE_ARCHIVE_REL_PATHS,
     STATUS_TAGS,
     TRACKS_DIR_REL_PATH,
+    BaaError,
     CheckStatus,
     ConfigError,
     ConfigNotFoundError,
@@ -73,12 +74,11 @@ from goatmap.core.models import (
     Finding,
     GateResult,
     GitError,
-    GoatMapError,
     SafetyError,
     __version__,
     elapsed_ms,
 )
-from goatmap.core.tracks import (
+from baa.core.tracks import (
     TrackItemReport,
     TrackName,
     TrackStatus,
@@ -117,8 +117,8 @@ __all__ = [
     "GateResult",
     "GitConfig",
     "GitError",
-    "GoatMapConfig",
-    "GoatMapError",
+    "BaaConfig",
+    "BaaError",
     "MapEntry",
     "ProtectedConfig",
     "ReviewerKind",

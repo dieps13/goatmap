@@ -7,8 +7,8 @@
 
 1. **Skill packaging (`skills/goat-scout/`):**
    - `skills/goat-scout/` MUST contain exactly two zero-dependency files: `SKILL.md` and `scripts/scout.py` (no `viewer.html` or browser/frontend runtime).
-   - `skills/goat-scout/SKILL.md` MUST use LF line endings, pure ASCII (bytes `<= 127`), stay under `20480` bytes, declare valid frontmatter (`name: goat-scout`, `license: MIT`, `metadata.version` matching `goatmap.core.__version__`), and omit forbidden shell/hook bypass tokens.
-   - `skills/goat-scout/` MUST remain zero-dependency (Python `>= 3.11` stdlib only) and MUST NOT modify `src/goatmap/` or `goat/config.toml`.
+   - `skills/goat-scout/SKILL.md` MUST use LF line endings, pure ASCII (bytes `<= 127`), stay under `20480` bytes, declare valid frontmatter (`name: goat-scout`, `license: MIT`, `metadata.version` matching `baa.core.__version__`), and omit forbidden shell/hook bypass tokens.
+   - `skills/goat-scout/` MUST remain zero-dependency (Python `>= 3.11` stdlib only) and MUST NOT modify `src/baa/` or `goat/config.toml`.
 2. **Deterministic repository scout (`skills/goat-scout/scripts/scout.py`):**
    - MUST run `git ls-files -z --cached --others --exclude-standard` and `git log` with `subprocess.run(..., shell=False)` (falling back to a symlink-safe recursive walk outside git repos) and refuse symlinks/reparse paths.
    - MUST group scanned files into module-level nodes (`module`, `entry`, `config`, `docs`, `infra`) and edges (`imports`, `cycle`, `tested_by`), keeping `survey.json` at `schemaVersion: 1`.

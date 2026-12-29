@@ -1,4 +1,4 @@
-"""Unit tests for goatmap.gates.safety_scan."""
+"""Unit tests for baa.gates.safety_scan."""
 
 import json
 import subprocess
@@ -7,19 +7,19 @@ from typing import Any, BinaryIO, cast
 
 import pytest
 
-from goatmap.core import (
+from baa.core import (
+    BaaConfig,
     BudgetsConfig,
     CampConfig,
     CommandsConfig,
     DagConfig,
-    GoatMapConfig,
     ProtectedConfig,
 )
-from goatmap.gates.safety_scan import run_safety_scan
+from baa.gates.safety_scan import run_safety_scan
 
 
-def _default_config() -> GoatMapConfig:
-    return GoatMapConfig(
+def _default_config() -> BaaConfig:
+    return BaaConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),

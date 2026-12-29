@@ -5,7 +5,7 @@ import subprocess
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from goatmap.core.models import GitError
+from baa.core.models import GitError
 
 
 def run_git(

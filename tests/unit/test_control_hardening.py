@@ -7,10 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from goatmap.cli import main as baa_main
-from goatmap.cli.init_cmd import run_init
-from goatmap.core import (
+from baa.cli import main as baa_main
+from baa.cli.init_cmd import run_init
+from baa.core import (
     CORE_CHECK_IDS,
+    BaaConfig,
     BudgetsConfig,
     CampConfig,
     CommandsConfig,
@@ -18,12 +19,11 @@ from goatmap.core import (
     DagConfig,
     GitConfig,
     GitError,
-    GoatMapConfig,
     ProtectedConfig,
     list_matching_tags,
     load_config,
 )
-from goatmap.gates import run_branch_guard, run_tracks_health
+from baa.gates import run_branch_guard, run_tracks_health
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACK_WORK_ITEM_GUARD = REPO_ROOT / "packs" / "checks" / "work_item_guard.py"
@@ -57,8 +57,8 @@ def _make_config(
     *,
     protect_branches: tuple[str, ...] = (),
     protect_after_tag: str = "",
-) -> GoatMapConfig:
-    return GoatMapConfig(
+) -> BaaConfig:
+    return BaaConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),

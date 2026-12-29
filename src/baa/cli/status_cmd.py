@@ -3,7 +3,7 @@
 import time
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
     CLI_NAME,
     CodebaseMapResult,
     ConfigError,
@@ -25,7 +25,7 @@ from goatmap.core import (
     is_git_repo,
     load_config,
 )
-from goatmap.gates import run_camp_guard
+from baa.gates import run_camp_guard
 
 _CORE_DOCS = ("goat/LAWS.md", "goat/TRAIL.md", "goat/LEGEND.md")
 

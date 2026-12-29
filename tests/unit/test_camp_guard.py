@@ -1,4 +1,4 @@
-"""Unit tests for goatmap.gates.camp_guard whitelist and safe TTL pruning."""
+"""Unit tests for baa.gates.camp_guard whitelist and safe TTL pruning."""
 
 import os
 import time
@@ -6,19 +6,19 @@ from pathlib import Path
 
 import pytest
 
-from goatmap.core import (
+from baa.core import (
+    BaaConfig,
     BudgetsConfig,
     CampConfig,
     CommandsConfig,
     DagConfig,
-    GoatMapConfig,
     ProtectedConfig,
 )
-from goatmap.gates.camp_guard import run_camp_guard
+from baa.gates.camp_guard import run_camp_guard
 
 
-def _cfg(*, ttl_days: int = 7) -> GoatMapConfig:
-    return GoatMapConfig(
+def _cfg(*, ttl_days: int = 7) -> BaaConfig:
+    return BaaConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),

@@ -1,22 +1,22 @@
-"""Goatmap v2 deterministic checks: 7 core checks plus configured repo commands."""
+"""Show Me The Goat v2 deterministic checks: 7 core checks plus configured repo commands."""
 
 from pathlib import Path
 
-from goatmap.core import CORE_CHECK_IDS, ConfigError, GateResult, GoatMapConfig
-from goatmap.gates.branch_guard import run_branch_guard
-from goatmap.gates.camp_guard import run_camp_guard
-from goatmap.gates.external_commands import run_external_command, run_external_commands
-from goatmap.gates.gear_checks import run_gear_checks
-from goatmap.gates.markdown_dag import run_markdown_dag
-from goatmap.gates.protected_files import run_protected_files
-from goatmap.gates.safety_scan import run_safety_scan
-from goatmap.gates.tracks_health import run_tracks_health
+from baa.core import CORE_CHECK_IDS, BaaConfig, ConfigError, GateResult
+from baa.gates.branch_guard import run_branch_guard
+from baa.gates.camp_guard import run_camp_guard
+from baa.gates.external_commands import run_external_command, run_external_commands
+from baa.gates.gear_checks import run_gear_checks
+from baa.gates.markdown_dag import run_markdown_dag
+from baa.gates.protected_files import run_protected_files
+from baa.gates.safety_scan import run_safety_scan
+from baa.gates.tracks_health import run_tracks_health
 
 
 def _dispatch_core_check(
     check_id: str,
     repo_root: Path,
-    config: GoatMapConfig,
+    config: BaaConfig,
     *,
     allow_protected: bool,
     allow_main: bool,
@@ -43,14 +43,14 @@ def _dispatch_core_check(
 
 def run_checks(
     repo_root: Path,
-    config: GoatMapConfig,
+    config: BaaConfig,
     *,
     fast: bool = False,
     only: str | None = None,
     allow_protected: bool = False,
     allow_main: bool = False,
 ) -> list[GateResult]:
-    """Run Goatmap v2 core checks and configured commands, or a single check/command by ID."""
+    """Run baa v2 core checks and configured commands, or a single check/command by ID."""
     all_commands = (*config.commands.fast, *config.commands.full)
     if only is not None:
         if only in CORE_CHECK_IDS:

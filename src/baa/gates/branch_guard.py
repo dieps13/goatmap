@@ -3,12 +3,12 @@
 import time
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
+    BaaConfig,
     ConfigError,
     Finding,
     GateResult,
     GitError,
-    GoatMapConfig,
     SafetyError,
     elapsed_ms,
     ensure_within_root,
@@ -25,7 +25,7 @@ _RULE_PROTECTED = "protected-branch"
 
 def run_branch_guard(
     repo_root: Path,
-    config: GoatMapConfig,
+    config: BaaConfig,
     *,
     allow_main: bool = False,
 ) -> GateResult:

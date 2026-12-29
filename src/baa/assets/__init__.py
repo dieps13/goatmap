@@ -1,4 +1,4 @@
-"""Packaged starter templates and directory layout for Goatmap initialization."""
+"""Packaged starter templates and directory layout for Show Me The Goat initialization."""
 
 import json
 from dataclasses import dataclass
@@ -101,7 +101,7 @@ def _tracks_for_flags(
 
 
 def load_template(template_name: str) -> str:
-    """Load a UTF-8 template by bare filename from goatmap.assets/templates."""
+    """Load a UTF-8 template by bare filename from baa.assets/templates."""
     if (
         not template_name.strip()
         or "/" in template_name
@@ -114,7 +114,7 @@ def load_template(template_name: str) -> str:
             "expected a bare filename ending in '.tmpl' with no path separators or '..'."
         )
     return (
-        files("goatmap.assets")
+        files("baa.assets")
         .joinpath("templates", template_name)
         .read_text(encoding="utf-8")
     )

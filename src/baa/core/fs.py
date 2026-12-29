@@ -10,7 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from goatmap.core.models import FENCE_END, FENCE_START, SafetyError
+from baa.core.models import FENCE_END, FENCE_START, SafetyError
 
 _DISALLOWED_REPARSE_TAGS = frozenset({
     0xA0000003,  # IO_REPARSE_TAG_MOUNT_POINT (junction)

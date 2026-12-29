@@ -10,12 +10,12 @@ import sys
 import time
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
     CONFIG_REL_PATH,
+    BaaConfig,
     CommandSpec,
     Finding,
     GateResult,
-    GoatMapConfig,
     SafetyError,
     elapsed_ms,
     ensure_within_root,
@@ -273,7 +273,7 @@ def run_external_command(
 
 def run_external_commands(
     repo_root: Path,
-    config: GoatMapConfig,
+    config: BaaConfig,
     *,
     fast: bool = False,
     timeout: float | None = None,

@@ -6,15 +6,15 @@ import time
 from pathlib import Path
 from typing import Protocol
 
-from goatmap.core import (
+from baa.core import (
     CAMP_DIR_REL_PATH,
     GOAT_DIR,
     LITERATURE_ARCHIVE_REL_PATHS,
+    BaaConfig,
     ConfigError,
     Finding,
     GateResult,
     GitError,
-    GoatMapConfig,
     SafetyError,
     elapsed_ms,
     ensure_within_root,
@@ -168,7 +168,7 @@ def _scan_stream(rel: str, head: bytes, handle: _ReadableBytes) -> list[Finding]
     return findings
 
 
-def run_safety_scan(repo_root: Path, config: GoatMapConfig) -> GateResult:
+def run_safety_scan(repo_root: Path, config: BaaConfig) -> GateResult:
     """Scan tracked, non-ignored, and goat/ files (excluding camp/, literature/archive/)."""
     started = time.perf_counter()
     del config

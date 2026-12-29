@@ -3,14 +3,14 @@
 import time
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
     CLI_NAME,
     TRACKS_DIR_REL_PATH,
+    BaaConfig,
     ConfigError,
     Finding,
     GateResult,
     GitError,
-    GoatMapConfig,
     SafetyError,
     elapsed_ms,
     ensure_within_root,
@@ -23,7 +23,7 @@ _RULE_STALE = "track-stale"
 _RULE_TRACK_ERROR = "track-error"
 
 
-def run_tracks_health(repo_root: Path, config: GoatMapConfig) -> GateResult:
+def run_tracks_health(repo_root: Path, config: BaaConfig) -> GateResult:
     """Fail when any goat/tracks/ item derives STALE or ERROR state."""
     started = time.perf_counter()
     try:

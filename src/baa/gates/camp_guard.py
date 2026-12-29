@@ -4,11 +4,11 @@ import os
 import time
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
     CAMP_DIR_REL_PATH,
+    BaaConfig,
     Finding,
     GateResult,
-    GoatMapConfig,
     SafetyError,
     elapsed_ms,
     ensure_within_root,
@@ -76,7 +76,7 @@ def _scan_bucket(
 
 def run_camp_guard(
     repo_root: Path,
-    config: GoatMapConfig,
+    config: BaaConfig,
     *,
     prune: bool = True,
 ) -> GateResult:
