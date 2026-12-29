@@ -4,8 +4,8 @@
 
 1. Always read at session start: `AGENTS.md` and [goat/LAWS.md](goat/LAWS.md).
 2. Run `baa status`, `git branch --show-current`, and `git status --short` before Gate 1 or editing files.
-3. Read by task phase: [goat/TRAIL.md](goat/TRAIL.md) (survey, brief, lab, deliver), [goat/LEGEND.md](goat/LEGEND.md) (shared vocabulary), and `README.md` (layout and setup).
-4. Open on demand: relevant files under `goat/map/briefs/`, `literature/{findings,surveys}/`, `goat/map/adrs/`, and `goat/craft/`.
+3. Read by task phase: [goat/TRAIL.md](goat/TRAIL.md), [goat/LEGEND.md](goat/LEGEND.md) (shared vocabulary), and `README.md` (layout and setup).
+4. Open on demand: relevant files under {{BOOT_ON_DEMAND}}.
 5. Do not preload `goat/map/rfcs/`, `literature/archive/`, or `goat/camp/` unless requested; rely on `baa status` for active `goat/tracks/`.
 
 ## 2. How to Inspect Current State
@@ -20,7 +20,7 @@ Do not write active task state into `AGENTS.md`. State is derived from `goat/tra
 
 ## 3. Repository Boundaries
 
-- Keep reusable code in `src/<pkg>/`; runnable `scripts/` and `notebooks/` import one-way into `src/`.
+- Keep reusable code in `src/<pkg>/`; `experiments/`, `scripts/`, and `notebooks/` import one-way into `src/`.
 - Keep `data/raw/` immutable; never commit heavy data, artifacts, or PDFs under `literature/archive/`.
 - Run `baa status --map` for a compact deterministic symbol map.
 

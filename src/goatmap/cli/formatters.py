@@ -120,6 +120,10 @@ def format_status_text(
         for key in ("profile", "mode", "reviewer")
         if repo_info.get(key) is not None
     ]
+    raw_caps = repo_info.get("capabilities")
+    if isinstance(raw_caps, list) and raw_caps:
+        caps_str = ",".join(_sanitize_line(str(item)) for item in cast(list[object], raw_caps))
+        cfg_parts.append(f"capabilities={caps_str}")
     lines.append(f"REPO: {' '.join(cfg_parts)}" if cfg_parts else "REPO:")
     if repo_info.get("is_git"):
         branch = _sanitize_line(str(repo_info.get("branch", "")))

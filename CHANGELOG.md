@@ -4,13 +4,16 @@ All notable changes to Goatmap (`goatmap`) are documented in this file.
 
 The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 tag `v0.5-legacy` belongs to the archived Vibe prototype prior to the GoatMap v2 architecture.
 
-## [0.6.0] - 2026-12-28
+## [0.6.0] - 2026-12-29
 
 ### Added
 
 - Headless zero-dependency `skills/goat-scout/` (`SKILL.md`, `scout.py`) with Markdown briefing (`brief.md`, `--stdout`), module dependency and cycle graph, blast-radius queries (`--impact`), heuristic `tested_by` links, 1-hop working-tree diff risk (`--diff`), and read-only Markdown pre-flight checks.
 - Control-plane hardening gates: `tracks-health` (fails on `STALE`/`ERROR` items in `goat/tracks/`) and opt-in `branch-guard` (`[git]` config, `--protect-main`, `--protect-after-tag`, `--allow-main`, `GOAT_ALLOW_MAIN=1`), bringing core checks to 7.
-- Pack check `packs/checks/work_item_guard.py` (self-hosted as `goat/gear/04_work_item_guard.py`), bringing pack checks to 8.
+- Pack check `packs/checks/work_item_guard.py` (self-hosted as `goat/gear/04_work_item_guard.py`).
+- Composable `[capabilities]` (`specs`, `briefs`, `literature`) in `goat/config.toml`, `--profile rnd` preset, `--with <caps>` CLI flag, and `capabilities` reporting in `baa status` (text and JSON).
+- Pack check `packs/checks/no_emoji.py` (blocks emojis while allowing localized UTF-8 prose and math symbols), bringing pack checks to 9.
+- Cross-track `Depends-On` support allowing plan tracks to depend on log tracks (`survey`/`debug`), plus default `goat/tracks/debug` scaffolding across all presets.
 - Quarantined brainstorm discussion folder `goat/map/rfcs/threads/` enforced by `markdown-dag` (`dag-rfc-thread-link`).
 - On-demand `skills/goat-trail/references/setup-interview.md` and prompt-first copy-paste onboarding blocks in `README.md` and `packs/README.md`.
 - Release and versioning checklist in `goat/craft/release.md`.
@@ -18,6 +21,9 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 ### Changed
 
 - Breaking: renamed operational skill directory and frontmatter name from `skills/goatmap/` (`name: goatmap`) to `skills/goat-trail/` (`name: goat-trail`) to pair symmetrically with `skills/goat-scout/` while preserving the `goatmap` PyPI package, plugin name, and `baa` CLI.
+- Breaking: renamed log-track step folders from `notes/` to `steps/` across `core/tracks.py`, templates, `packs/checks/work_item_guard.py`, `goat/gear/04_work_item_guard.py`, docs, and existing tracks.
+- Upgraded `packs/checks/archive_naming.py` to support optional topic subfolders (`[topic/]YYYY_FirstAuthor_ShortTitle.pdf`) and `packs/checks/one_way_src_boundary.py` to cover `experiments`, `labs`, `scripts`, and `notebooks`.
+- Dropped default `literature/surveys/_template.md` scaffolding (use `goat/tracks/survey/` for active literature synthesis) and added `agents-budget-exceeded` warning when appending to an oversized existing `AGENTS.md`.
 - Exposed `GitConfig`, `list_matching_tags`, `run_branch_guard`, and `run_tracks_health` in `tach.toml`, reusing `list_matching_tags` in `branch_guard.py`.
 - Shared `run_subprocess_tree` helper between `external_commands.py` and `gear_checks.py`, and simplified `.githooks/pre-commit` (and its template) to delegate env overrides directly to `baa check --fast`.
 

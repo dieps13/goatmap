@@ -24,14 +24,14 @@ Goatmap uses two human decision gates per batch instead of pausing after every t
 | :--- | :--- | :--- |
 | **Tiny** | 1-2 file edit, no architecture shift | Direct edit + targeted test; no `goat/tracks/` entry required |
 | **Build** | Feature, refactor, or multi-file batch | `goat/tracks/build/<work-id>/{plan.md, runs/YYYY-MM-DD_<actor>.md}` |
-| **Debug** | Bug investigation or audit | `goat/tracks/debug/<YYYY-MM-DD-slug>/{issue.md, notes/YYYY-MM-DD_<type>_<actor>.md}` |
+| **Debug** | Bug investigation or audit | `goat/tracks/debug/<YYYY-MM-DD-slug>/{issue.md, steps/YYYY-MM-DD_<type>_<actor>.md}` |
 
 Rules for `goat/tracks/`:
 
-- Keep `plan.md`, `issue.md`, `runs/*.md`, and `notes/*.md` append-only.
+- Keep `plan.md`, `issue.md`, `runs/*.md`, and `steps/*.md` append-only.
 - Omit any hand-written `Status:` header from `plan.md` and `issue.md`; run `baa status` to derive current states.
 - Record `Plan-SHA` (`sha256(plan.md)[:8]`), `Result` (`pass`/`fail`/`partial`), `Actor`, and `Commit` in each run summary (`<= 50` lines).
-- Use debug note types `repro`, `hypothesis`, `fix`, `verified`, or `wontfix`.
+- Use debug step types `repro`, `hypothesis`, `fix`, `verified`, or `wontfix`.
 
 ## 4. Decision Ladder
 

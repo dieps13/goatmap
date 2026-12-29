@@ -1,6 +1,6 @@
 ---
 name: goat-trail
-description: Bootstrap and operate Goatmap (baa) context governance in prod or lab repositories. Use when asked to set up Goatmap, run baa init/status/check, select packs/craft playbooks or packs/checks scripts, or inspect goat/tracks state.
+description: Bootstrap and operate Goatmap (baa) context governance in prod, lab, or rnd repositories. Use when asked to set up Goatmap, run baa init/status/check, select packs/craft playbooks or packs/checks scripts, or inspect goat/tracks state.
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11 for baa CLI.
 license: MIT
 metadata:
@@ -33,7 +33,7 @@ When the user's request spans setup, adding pack files, or running checks withou
 1. Verify `baa --version` runs. If missing, guide installation from `references/commands.md` before continuing.
 2. When the user describes needs in natural language or wants selective non-destructive `packs/` setup, follow `references/setup-interview.md` (and recommend `skills/goat-scout/SKILL.md` first for brownfield repos with existing code or docs).
 3. Ask up to 3 compact choices when unspecified:
-   - Domain profile: `prod` (software delivery) or `lab` (research, R&D, root `literature/` archive).
+   - Domain profile: `prod` (software delivery), `lab` (research with briefs and literature), or `rnd` (specs + briefs + literature); refine with `--with <caps>` when needed.
    - Control mode: `cruise` (safety floor, human-approved commits), `guided` (default 2-Gate), or `strict` (locks `goat/TRAIL.md`).
    - Footprint: default (root `README.md`, managed `AGENTS.md`, `.githooks/pre-commit`) or `--local` (everything inside `goat/`, git `info/exclude`).
 4. Run `baa init` with the selected flags. Use `--dry-run` first when the user wants a preview.

@@ -1,6 +1,6 @@
 # Feature Spec: CLI Contract
 
-- **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md)
+- **ADR:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [Composable Capabilities and `rnd` Preset](../../../adrs/2026-12-29-composable-capabilities-and-rnd-preset.md)
 - **Standards:** [text-style.md](../../../../craft/text-style.md), [testing.md](../../../../craft/testing.md)
 
 ## Commands
@@ -9,7 +9,7 @@ Goatmap exposes exactly 3 top-level subcommands:
 
 | Command | Flags | Purpose |
 | :--- | :--- | :--- |
-| `baa init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold profile layout (`prod` or `lab`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and `.githooks/pre-commit`. |
+| `baa init` | `--profile {prod,lab,rnd}`, `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold preset or custom capabilities (`specs,briefs,literature`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and `.githooks/pre-commit`. |
 | `baa status` | `--all`, `--map` | Read-only health report showing active `profile`/`mode`/`reviewer`, derived `goat/tracks/` states, git summary, and optional symbol map. |
 | `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main` | Run the 7 core checks and configured `[commands]` (`fast` skips `gear-checks` and `[commands].full`). |
 

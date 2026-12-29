@@ -59,12 +59,13 @@ Every playbook under `packs/craft/` is pure ASCII, concise, and contains zero ou
 | Script | Scope | What It Catches |
 | :--- | :---: | :--- |
 | [floor_guard.py](checks/floor_guard.py) | Diff | Newly added lint suppressions or empty `except: pass` stubs |
+| [no_emoji.py](checks/no_emoji.py) | Common | Emojis or decorative icons while allowing UTF-8 localized text |
 | [no_emoji_ascii.py](checks/no_emoji_ascii.py) | Common | Emojis or non-ASCII bytes outside localization paths |
 | [no_local_paths.py](checks/no_local_paths.py) | Common | Hardcoded user-specific local filesystem paths in code/config |
-| [archive_naming.py](checks/archive_naming.py) | `lab` | Bad `literature/archive/` PDF names or missing/invalid `- **Archive:**` metadata |
+| [archive_naming.py](checks/archive_naming.py) | `lab` | Bad `literature/archive/` `[topic/]PDF` names or missing/invalid `- **Archive:**` metadata |
 | [bib_citekey_parity.py](checks/bib_citekey_parity.py) | `lab` | Finding notes missing matching citekeys in `literature/sources.bib` |
 | [ipynb_clean.py](checks/ipynb_clean.py) | `lab` | `.ipynb` files retaining cell outputs or execution counts |
-| [one_way_src_boundary.py](checks/one_way_src_boundary.py) | `lab` | Python modules in `src/` importing from `scripts` or `notebooks` |
+| [one_way_src_boundary.py](checks/one_way_src_boundary.py) | `lab` | Python modules in `src/` importing from `experiments`, `labs`, `scripts`, or `notebooks` |
 | [work_item_guard.py](checks/work_item_guard.py) | Common | `> 2` changed/untracked files under `src/` or `skills/` without an active track |
 
 After copying scripts into `goat/gear/`, run `baa check` to execute them automatically under `gear-checks`.

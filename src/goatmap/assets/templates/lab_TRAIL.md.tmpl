@@ -4,13 +4,11 @@ Hard laws are defined in [LAWS.md](LAWS.md). Shared vocabulary is defined in [LE
 
 ## 1. Work Tracks
 
-- **Survey (`goat/tracks/survey/<YYYY-MM-DD>-<slug>/`):** log track for literature reviews and scouting (`topic.md` or `issue.md` plus append-only `notes/*.md`).
-- **Lab (`goat/tracks/lab/<YYYY-MM-DD>-<slug>/`):** experiment track with `plan.md` and append-only `runs/*.md` recording hypothesis outcomes.
-- **Deliver (`goat/tracks/deliver/<YYYY-MM-DD>-<slug>/`):** packaging, artifact cleanup, or paper/code release track with `plan.md` and `runs/*.md`.
+{{TRACK_LINES}}
 
-## 2. Research Lifecycle & Control Policy
+## 2. Lifecycle & Control Policy
 
-`Survey -> Brief -> Lab (confirmed / disproved / inconclusive) -> Deliver`
+`{{LIFECYCLE_LINE}}`
 
 - **Control Mode:** {{MODE_POLICY}}
 - **Review Policy:** {{REVIEWER_POLICY}}
@@ -31,10 +29,7 @@ Stop at the first rung that solves the task (deletion beats addition):
 
 ## 4. Track Workflows
 
-1. **Survey:** collect verified papers in `literature/sources.bib`, add finding notes in `literature/findings/`, synthesize in `literature/surveys/`, and log progress in `goat/tracks/survey/`.
-2. **Brief:** write problem statement, research questions, hypotheses with kill criteria, methodology, baselines, metrics, and threats to validity under `goat/map/briefs/` as modular files (`problem-statement.md`, `research-questions.md`, `hypotheses.md`, `methodology.md`) or a single file (and ADRs under `goat/map/adrs/`).
-3. **Lab:** create `plan.md`, run a fast smoke test, execute with commit/seed/config/data snapshots, and close each run with `Plan-SHA:` plus `Outcome: confirmed`, `disproved`, or `inconclusive`.
-4. **Deliver:** verify reproducibility, citations, and tests, package final outputs, and report exact metrics with remaining gaps.
+{{WORKFLOW_LINES}}
 
 ## 5. Quality, Root-Cause & Review Loops
 

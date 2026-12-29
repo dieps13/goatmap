@@ -89,8 +89,10 @@ def _configure_hooks(
                     path=None,
                     line=None,
                     rule="hooks-not-git",
-                    message="Not a git repository; hooks not installed",
-                    fix=f"Run 'git init' then '{CLI_NAME} init'",
+                    message=(
+                        "Not a git repository; hooks not installed and 'baa check' requires git"
+                    ),
+                    fix=f"Run 'git init -b main' then '{CLI_NAME} init'",
                 ),
             ),
         )
@@ -160,6 +162,7 @@ def run_init(
     dry_run: bool = False,
     force: bool = False,
     profile: ProfileName = "prod",
+    capabilities: tuple[str, ...] | None = None,
     mode: ControlMode = "guided",
     reviewer: ReviewerKind | None = None,
     protect_main: bool = False,
@@ -207,11 +210,16 @@ def run_init(
 
     effective_reviewer = default_reviewer_for_mode(mode) if reviewer is None else reviewer
     try:
-        templates, empty_dirs = get_init_plan(profile, local=local)
+        templates, empty_dirs = get_init_plan(
+            profile, local=local, capabilities=capabilities
+        )
     except ValueError as exc:
         raise ConfigError(
             str(exc),
-            fix=f"Run '{CLI_NAME} init --help' for valid --profile, --mode, and --reviewer values.",
+            fix=(
+                f"Run '{CLI_NAME} init --help' for valid --profile, --with, "
+                "--mode, and --reviewer values."
+            ),
         ) from exc
 
     dir_started = time.perf_counter()
@@ -240,6 +248,7 @@ def run_init(
             template_text = render_template(
                 spec.template_name,
                 profile=profile,
+                capabilities=capabilities,
                 mode=mode,
                 reviewer=effective_reviewer,
                 protect_branches=protect_branches,
@@ -268,6 +277,23 @@ def run_init(
             if existing_norm is None or not has_fence or force:
                 if existing_norm is None or existing_norm != rendered:
                     planned_writes.append((spec.rel_path, target, rendered))
+                line_count = len(rendered.splitlines())
+                if existing_norm is not None and line_count > 80:
+                    skipped_findings.append(
+                        Finding(
+                            path=spec.rel_path,
+                            line=None,
+                            rule="agents-budget-exceeded",
+                            message=(
+                                f"{spec.rel_path} has {line_count} lines (> 80) "
+                                "after appending Goatmap block"
+                            ),
+                            fix=(
+                                f"Trim legacy content in {spec.rel_path} to <= 80 lines "
+                                f"before running '{CLI_NAME} check'"
+                            ),
+                        )
+                    )
             elif existing_norm != rendered:
                 skipped_findings.append(
                     Finding(

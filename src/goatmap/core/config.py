@@ -25,11 +25,11 @@ CORE_CHECK_IDS: tuple[str, ...] = (
     "branch-guard",
     "gear-checks",
 )
-ProfileName = Literal["prod", "lab"]
+ProfileName = Literal["prod", "lab", "rnd"]
 ControlMode = Literal["cruise", "guided", "strict"]
 ReviewerKind = Literal["human", "agent", "both"]
 
-_VALID_PROFILES: frozenset[str] = frozenset({"prod", "lab"})
+_VALID_PROFILES: frozenset[str] = frozenset({"prod", "lab", "rnd"})
 _VALID_MODES: frozenset[str] = frozenset({"cruise", "guided", "strict"})
 _VALID_REVIEWERS: frozenset[str] = frozenset({"human", "agent", "both"})
 _TRACK_NAME_RE = re.compile(r"^[a-z0-9_-]+$")
@@ -44,6 +44,15 @@ DEFAULT_CAMP_TTL_DAYS: int = 7
 
 
 @dataclass(frozen=True, slots=True)
+class CapabilitiesConfig:
+    """Orthogonal domain capabilities enabled for the repository."""
+
+    specs: bool = True
+    briefs: bool = False
+    literature: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class TracksConfig:
     """Configured plan-driven, log-driven, and lab tracks."""
 
@@ -52,15 +61,37 @@ class TracksConfig:
     lab_tracks: tuple[str, ...] = ()
 
 
+def default_capabilities_for_profile(profile: ProfileName) -> CapabilitiesConfig:
+    """Return default domain capabilities for the given preset profile."""
+    if profile == "lab":
+        return CapabilitiesConfig(specs=False, briefs=True, literature=True)
+    if profile == "rnd":
+        return CapabilitiesConfig(specs=True, briefs=True, literature=True)
+    return CapabilitiesConfig(specs=True, briefs=False, literature=False)
+
+
+def default_tracks_for_capabilities(capabilities: CapabilitiesConfig) -> TracksConfig:
+    """Return default goat/tracks/ layout derived from enabled capabilities."""
+    plan: list[str] = []
+    if capabilities.specs:
+        plan.append("build")
+    if capabilities.briefs:
+        plan.extend(("lab", "deliver"))
+    log: list[str] = []
+    if capabilities.literature:
+        log.append("survey")
+    log.append("debug")
+    lab: tuple[str, ...] = ("lab",) if capabilities.briefs else ()
+    return TracksConfig(
+        plan_tracks=tuple(plan),
+        log_tracks=tuple(log),
+        lab_tracks=lab,
+    )
+
+
 def default_tracks_for_profile(profile: ProfileName) -> TracksConfig:
     """Return default goat/tracks/ layout for the given profile."""
-    if profile == "lab":
-        return TracksConfig(
-            plan_tracks=("lab", "deliver"),
-            log_tracks=("survey",),
-            lab_tracks=("lab",),
-        )
-    return TracksConfig(plan_tracks=("build",), log_tracks=("debug",), lab_tracks=())
+    return default_tracks_for_capabilities(default_capabilities_for_profile(profile))
 
 
 def default_protected_for_mode(mode: ControlMode) -> tuple[str, ...]:
@@ -150,6 +181,7 @@ class GoatMapConfig:
     profile: ProfileName = "prod"
     mode: ControlMode = "guided"
     reviewer: ReviewerKind = "both"
+    capabilities: CapabilitiesConfig = field(default_factory=CapabilitiesConfig)
     tracks: TracksConfig = field(default_factory=TracksConfig)
     git: GitConfig = field(default_factory=GitConfig)
 
@@ -159,6 +191,7 @@ _ROOT_KEYS: frozenset[str] = frozenset({
     "profile",
     "mode",
     "reviewer",
+    "capabilities",
     "budgets",
     "dag",
     "protected",
@@ -167,6 +200,7 @@ _ROOT_KEYS: frozenset[str] = frozenset({
     "tracks",
     "git",
 })
+_CAPABILITIES_KEYS: frozenset[str] = frozenset({"specs", "briefs", "literature"})
 _BUDGETS_KEYS: frozenset[str] = frozenset({
     "agents_max_lines",
     "laws_max_lines",
@@ -366,10 +400,39 @@ def _parse_track_list(
     return tracks
 
 
-def _parse_tracks_section(
+def _parse_capabilities_section(
     raw: object, *, profile: ProfileName, fix: str
+) -> CapabilitiesConfig:
+    defaults = default_capabilities_for_profile(profile)
+    if raw is None:
+        return defaults
+    table = _expect_str_dict(raw, context="[capabilities]", fix=fix)
+    _reject_unknown_keys(table, _CAPABILITIES_KEYS, context="[capabilities]", fix=fix)
+    values: dict[str, bool] = {
+        "specs": defaults.specs,
+        "briefs": defaults.briefs,
+        "literature": defaults.literature,
+    }
+    for key in ("specs", "briefs", "literature"):
+        if key in table:
+            item = table[key]
+            if not isinstance(item, bool):
+                raise ConfigError(
+                    f"Invalid 'capabilities.{key}': expected boolean.",
+                    fix=fix,
+                )
+            values[key] = item
+    return CapabilitiesConfig(
+        specs=values["specs"],
+        briefs=values["briefs"],
+        literature=values["literature"],
+    )
+
+
+def _parse_tracks_section(
+    raw: object, *, capabilities: CapabilitiesConfig, fix: str
 ) -> TracksConfig:
-    defaults = default_tracks_for_profile(profile)
+    defaults = default_tracks_for_capabilities(capabilities)
     if raw is None:
         return defaults
     table = _expect_str_dict(raw, context="[tracks]", fix=fix)
@@ -593,6 +656,9 @@ def load_config(repo_root: Path) -> GoatMapConfig:
         ),
     )
     protected_defaults = default_protected_for_mode(mode)
+    capabilities = _parse_capabilities_section(
+        root_table.get("capabilities"), profile=profile, fix=fix_config
+    )
 
     return GoatMapConfig(
         version=version,
@@ -609,6 +675,9 @@ def load_config(repo_root: Path) -> GoatMapConfig:
         profile=profile,
         mode=mode,
         reviewer=reviewer,
-        tracks=_parse_tracks_section(root_table.get("tracks"), profile=profile, fix=fix_config),
+        capabilities=capabilities,
+        tracks=_parse_tracks_section(
+            root_table.get("tracks"), capabilities=capabilities, fix=fix_config
+        ),
         git=_parse_git_section(root_table.get("git"), fix=fix_config),
     )

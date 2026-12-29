@@ -203,6 +203,44 @@ def test_packs_one_way_src_boundary_pass_and_fail(tmp_path: Path) -> None:
     assert bad_proc.returncode == 1
     assert "src/pkg/bad.py:1: forbidden import of 'scripts'" in bad_proc.stderr
 
+    (pkg / "bad.py").write_text("import experiments.flight\n", encoding="utf-8")
+    exp_proc = _run_check(script)
+    assert exp_proc.returncode == 1
+    assert "forbidden import of 'experiments'" in exp_proc.stderr
+
+    (pkg / "bad.py").write_text("from labs import demo\n", encoding="utf-8")
+    labs_proc = _run_check(script)
+    assert labs_proc.returncode == 1
+    assert "forbidden import of 'labs'" in labs_proc.stderr
+
+
+def test_packs_no_emoji_pass_fail_and_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    script = _install_check(tmp_path, "no_emoji.py")
+    (tmp_path / "vi.md").write_text(
+        "# Note\nTi\u1ebfng Vi\u1ec7t 45\u00b0 \u2264 90\u00b0\n",
+        encoding="utf-8",
+    )
+    assert _run_check(script).returncode == 0
+
+    (tmp_path / "bad.md").write_text("# Bad \U0001f680\n", encoding="utf-8")
+    bad_proc = _run_check(script)
+    assert bad_proc.returncode == 1
+    assert "bad.md:1: decorative icon or emoji not allowed" in bad_proc.stderr
+
+    spec = importlib.util.spec_from_file_location("no_emoji_timeout", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    def raise_timeout(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        raise subprocess.TimeoutExpired(["git"], 15.0)
+
+    monkeypatch.setattr(subprocess, "run", raise_timeout)
+    assert module.main() == 2
+
 
 def test_packs_no_emoji_ascii_pass_fail_and_error(tmp_path: Path) -> None:
     script = _install_check(tmp_path, "no_emoji_ascii.py")
@@ -317,6 +355,25 @@ def test_packs_archive_naming_pass_fail_and_error(tmp_path: Path) -> None:
     local_archive.mkdir(parents=True)
     (local_archive / "2026_Doe_Demo_Paper.pdf").write_bytes(b"%PDF-1.7\n")
     assert _run_check(local_script).returncode == 0
+
+    # Topic subfolders under literature/archive/<topic>/ pass; deeper nesting fails.
+    sub_repo = tmp_path / "sub_repo"
+    sub_script = _install_check(sub_repo, "archive_naming.py")
+    sub_findings = sub_repo / "literature" / "findings"
+    sub_findings.mkdir(parents=True)
+    (sub_findings / "he2026flapsim.md").write_text(
+        "# FlapSim\n\n- **Archive:** `flight/2026_He_FlapSim_MuJoCo.pdf`\n",
+        encoding="utf-8",
+    )
+    sub_pdf = sub_repo / "literature" / "archive" / "flight" / "2026_He_FlapSim_MuJoCo.pdf"
+    sub_pdf.parent.mkdir(parents=True)
+    sub_pdf.write_bytes(b"%PDF-1.7\n")
+    assert _run_check(sub_script).returncode == 0
+
+    deep_pdf = sub_repo / "literature" / "archive" / "flight" / "sub" / "2026_He_TooDeep.pdf"
+    deep_pdf.parent.mkdir(parents=True)
+    deep_pdf.write_bytes(b"%PDF-1.7\n")
+    assert _run_check(sub_script).returncode == 1
 
 
 @pytest.mark.parametrize("script_name", ("no_emoji_ascii.py", "ipynb_clean.py"))

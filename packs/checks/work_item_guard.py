@@ -14,7 +14,7 @@ _MAX_UNTRACKED_CODE_FILES = 2
 _OPEN_COMMIT_MARKERS = frozenset({"", "-", "none", "pending", "tbd"})
 _EMPTY_COMMIT_MARKERS = frozenset({"", "-", "none"})
 _VALID_LAB_OUTCOMES = frozenset({"confirmed", "disproved", "inconclusive"})
-_TERMINAL_NOTE_TYPES = frozenset({"verified", "wontfix", "complete"})
+_TERMINAL_STEP_TYPES = frozenset({"verified", "wontfix", "complete"})
 _COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 _HEADER_RE = re.compile(
     r"^\s*(?:-\s*)?(?:\*\*)?([A-Za-z][A-Za-z0-9-]*)(?:\*\*)?:\s*(?:\*\*)?\s*(.*?)\s*$"
@@ -116,14 +116,14 @@ def _has_active_open_track(tracks_root: Path, lab_tracks: frozenset[str]) -> boo
             issue_path = item_dir / "issue.md"
             topic_path = item_dir / "topic.md"
             if issue_path.is_file() or topic_path.is_file():
-                notes_dir = item_dir / "notes"
-                notes = sorted(notes_dir.glob("*.md")) if notes_dir.is_dir() else []
-                if not notes:
+                steps_dir = item_dir / "steps"
+                steps = sorted(steps_dir.glob("*.md")) if steps_dir.is_dir() else []
+                if not steps:
                     return True
-                headers = _parse_headers(notes[-1].read_text(encoding="utf-8-sig"))
-                note_type = headers.get("type", "").strip().lower()
+                headers = _parse_headers(steps[-1].read_text(encoding="utf-8-sig"))
+                step_type = headers.get("type", "").strip().lower()
                 commit = headers.get("commit", "").strip()
-                if note_type not in _TERMINAL_NOTE_TYPES:
+                if step_type not in _TERMINAL_STEP_TYPES:
                     return True
                 if commit.lower() in {"pending", "tbd"}:
                     return True

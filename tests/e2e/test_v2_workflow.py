@@ -229,7 +229,8 @@ def test_v3_lab_profile_cruise_workflow(
     assert not (repo / "goat" / "craft" / "swarm.md").exists()
     assert (repo / "goat" / "map" / "briefs" / "_template.md").is_file()
     assert (repo / "literature" / "findings" / "_template.md").is_file()
-    assert (repo / "literature" / "surveys" / "_template.md").is_file()
+    assert not (repo / "literature" / "surveys").exists()
+    assert (repo / "goat" / "tracks" / "debug").is_dir()
     assert (repo / "goat" / "tracks" / "survey").is_dir()
     assert (repo / "goat" / "tracks" / "lab").is_dir()
     assert (repo / "goat" / "tracks" / "deliver").is_dir()
@@ -273,9 +274,9 @@ def test_v3_lab_profile_cruise_workflow(
         )
 
     survey_dir = repo / "goat" / "tracks" / "survey" / "2026-12-24-lit"
-    (survey_dir / "notes").mkdir(parents=True)
+    (survey_dir / "steps").mkdir(parents=True)
     (survey_dir / "topic.md").write_text("# Survey\n\nCollect baselines.\n", encoding="utf-8")
-    (survey_dir / "notes" / "20261224-1200_dev_b2c3.md").write_text(
+    (survey_dir / "steps" / "20261224-1200_dev_b2c3.md").write_text(
         "Type: search\nActor: dev\n", encoding="utf-8"
     )
 
@@ -475,3 +476,45 @@ def test_init_preserves_custom_fenced_agents_without_force(
     err_code, _, err_out = _run_baa(capsys, ["-C", str(repo), "init", "--force"])
     assert err_code == 2
     assert "[ERR]" in err_out
+
+
+def test_rnd_preset_with_flag_and_oversized_agents_warning(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    rnd_repo = tmp_path / "rndrepo"
+    rnd_repo.mkdir()
+    _init_git_repo(rnd_repo)
+    (rnd_repo / "AGENTS.md").write_text("# Legacy\n" + "line\n" * 60, encoding="utf-8")
+
+    code, out, _ = _run_baa(capsys, ["-C", str(rnd_repo), "init", "--profile", "rnd"])
+    assert code == 0
+    assert "agents-budget-exceeded" in out
+    assert (rnd_repo / "goat" / "map" / "specs" / "features" / "_template.md").is_file()
+    assert (rnd_repo / "goat" / "map" / "briefs" / "_template.md").is_file()
+    assert (rnd_repo / "literature" / "sources.bib").is_file()
+    assert not (rnd_repo / "literature" / "surveys").exists()
+    assert (rnd_repo / "goat" / "tracks" / "debug").is_dir()
+
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(rnd_repo), "status", "--json"])
+    assert st_code == 0
+    payload = json.loads(st_out)
+    assert payload["repo"]["profile"] == "rnd"
+    assert payload["repo"]["capabilities"] == ["specs", "briefs", "literature"]
+
+    custom_repo = tmp_path / "customrepo"
+    custom_repo.mkdir()
+    _init_git_repo(custom_repo)
+    c_code, _, _ = _run_baa(
+        capsys, ["-C", str(custom_repo), "init", "--with", "briefs,literature"]
+    )
+    assert c_code == 0
+    assert not (custom_repo / "goat" / "map" / "specs").exists()
+    assert (custom_repo / "goat" / "map" / "briefs" / "_template.md").is_file()
+    assert (custom_repo / "literature" / "sources.bib").is_file()
+    assert _run_baa(capsys, ["-C", str(custom_repo), "check"])[0] == 0
+
+    bad_with_code, _, _ = _run_baa(
+        capsys, ["-C", str(custom_repo), "init", "--with", "bogus"]
+    )
+    assert bad_with_code == 2

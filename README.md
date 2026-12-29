@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <strong>3 commands &middot; 0 dependencies &middot; 7 core gates &middot; 20 playbooks &amp; 8 checks</strong><br />
+  <strong>3 commands &middot; 0 dependencies &middot; 7 core gates &middot; 20 playbooks &amp; 9 checks</strong><br />
   <sub>Python 3.11+ stdlib only &middot; Windows, macOS, and Linux &middot; Strict exit codes 0, 1, 2</sub>
 </p>
 
@@ -85,7 +85,9 @@ Pick your trail and scaffold `goat/`:
 
 ```sh
 baa init                                   # Software delivery (prod, guided, both)
-baa init --profile lab --mode guided       # Research repo with root literature/
+baa init --profile lab --mode guided       # Research repo with literature/
+baa init --profile rnd --mode guided       # Hybrid robotics/R&D (specs + briefs + literature)
+baa init --with briefs,literature          # Custom capability subset
 baa init --local                           # Zero-footprint trial inside goat/ only
 baa init --dry-run                         # Preview every file before writing
 ```
@@ -165,7 +167,6 @@ literature/                 # Created in lab profile (or goat/literature/ with -
   sources.bib               # Canonical BibTeX bibliography
   archive/                  # Gitignored original whitepapers (readable PDF names)
   findings/                 # Distilled leaf notes (zero outbound links)
-  surveys/                  # Literature search logs and comparisons
 ```
 
 | Path | Mountain Role | Rule |
@@ -212,7 +213,7 @@ Goatmap separates **what you are climbing** (`--profile`) from **how tightly you
 
 | Axis | Options | What Changes |
 | :--- | :--- | :--- |
-| **Domain profile** (`--profile`) | `prod` (default), `lab` | `prod` uses `specs/` and `build`/`debug` tracks; `lab` adds `briefs/`, root `literature/`, and `survey`/`lab`/`deliver` tracks |
+| **Domain preset** (`--profile`) | `prod` (default), `lab`, `rnd` | Sets `[capabilities]` (`specs`, `briefs`, `literature`); override directly with `--with <caps>` |
 | **Control mode** (`--mode`) | `cruise`, `guided` (default), `strict` | `cruise`: safety floor + human-approved commits; `guided`: 2-Gate Batch Autonomy; `strict`: adds `goat/TRAIL.md` to protected files |
 | **Reviewer** (`--reviewer`) | `human`, `agent`, `both` (default) | Sets review expectations written into `goat/LAWS.md` and `goat/TRAIL.md` |
 
@@ -223,13 +224,14 @@ baa init --profile prod --mode cruise --reviewer human    # Fast solo hacking wi
 baa init --profile prod --mode guided --reviewer both     # Default 2-Gate software workflow
 baa init --profile prod --mode strict --reviewer both     # High-rigor repo locking TRAIL.md
 baa init --profile lab --mode guided --reviewer both      # Research repo with literature/
+baa init --profile rnd --mode guided --reviewer both      # Hybrid R&D (specs + briefs + literature)
 ```
 
 ## The Craft and Gear Packs
 
 `baa init` packs light on purpose: it scaffolds only `goat/craft/_template.md` so you never drown in rules you do not need. When a trail gets steep, copy only what fits from the opt-in packs:
 
-- **Full index:** [packs/README.md](https://github.com/dieps13/goatmap/blob/main/packs/README.md) (`20` pure-ASCII zero-link playbooks + `8` stdlib Python checks)
+- **Full index:** [packs/README.md](https://github.com/dieps13/goatmap/blob/main/packs/README.md) (`20` pure-ASCII zero-link playbooks + `9` stdlib Python checks)
 - **`prod` starter pack:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (and `no_local_paths.py` when hardcoding paths is a risk)
 - **`lab` starter pack:** `text-style.md`, `env-and-config.md`, `citations.md`, `survey.md`, `data-hygiene.md`, `experiments.md` plus `bib_citekey_parity.py`, `archive_naming.py`, and `one_way_src_boundary.py`
 
@@ -271,7 +273,7 @@ agy plugin install https://github.com/dieps13/goatmap
 
 | Command | Key Flags | Purpose |
 | :--- | :--- | :--- |
-| `baa init` | `--profile {prod,lab}`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (plus root `literature/` for `lab`), composed rules, config, and `.githooks/pre-commit` |
+| `baa init` | `--profile {prod,lab,rnd}`, `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (plus root `literature/` when `literature` enabled), composed rules, config, and `.githooks/pre-commit` |
 | `baa status` | `--all`, `--map` | Read-only health report: active policy, derived `goat/tracks/` states, git summary, optional symbol map |
 | `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main` | Run `markdown-dag`, `camp-guard`, `safety`, `protected-files`, `tracks-health`, `branch-guard`, `gear-checks`, plus `[commands]` |
 

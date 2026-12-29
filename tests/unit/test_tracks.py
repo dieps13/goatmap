@@ -59,8 +59,8 @@ def _write_debug_issue(repo_root: Path, item_id: str, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
-def _write_debug_note(repo_root: Path, item_id: str, filename: str, content: str) -> None:
-    path = repo_root / "goat" / "tracks" / "debug" / item_id / "notes" / filename
+def _write_debug_step(repo_root: Path, item_id: str, filename: str, content: str) -> None:
+    path = repo_root / "goat" / "tracks" / "debug" / item_id / "steps" / filename
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
@@ -153,7 +153,7 @@ def test_debug_track_states_and_errors(tmp_path: Path) -> None:
     _write_debug_issue(tmp_path, "01-open", "# Open\n\n## Symptom\nBoom.\n")
 
     _write_debug_issue(tmp_path, "02-inv", "# Inv\n\n## Symptom\nFlaky.\n")
-    _write_debug_note(
+    _write_debug_step(
         tmp_path,
         "02-inv",
         "20261224-1100_dev_1111.md",
@@ -161,7 +161,7 @@ def test_debug_track_states_and_errors(tmp_path: Path) -> None:
     )
 
     _write_debug_issue(tmp_path, "03-done", "# Done\n\n## Symptom\nFixed.\n")
-    _write_debug_note(
+    _write_debug_step(
         tmp_path,
         "03-done",
         "20261224-1105_dev_2222.md",
@@ -169,7 +169,7 @@ def test_debug_track_states_and_errors(tmp_path: Path) -> None:
     )
 
     _write_debug_issue(tmp_path, "04-wontfix", "# Wontfix\n\n## Symptom\nExpected.\n")
-    _write_debug_note(
+    _write_debug_step(
         tmp_path,
         "04-wontfix",
         "20261224-1110_dev_3333.md",
@@ -177,7 +177,7 @@ def test_debug_track_states_and_errors(tmp_path: Path) -> None:
     )
 
     _write_debug_issue(tmp_path, "05-bad-commit", "# Bad\n\n## Symptom\nMissing sha.\n")
-    _write_debug_note(
+    _write_debug_step(
         tmp_path,
         "05-bad-commit",
         "20261224-1115_dev_4444.md",
@@ -185,7 +185,7 @@ def test_debug_track_states_and_errors(tmp_path: Path) -> None:
     )
 
     _write_debug_issue(tmp_path, "06-bad-type", "# Bad type\n")
-    _write_debug_note(
+    _write_debug_step(
         tmp_path,
         "06-bad-type",
         "20261224-1120_dev_5555.md",
@@ -236,10 +236,10 @@ def _write_topic(repo_root: Path, track: str, item_id: str, content: str) -> Non
     path.write_text(content, encoding="utf-8")
 
 
-def _write_track_note(
+def _write_track_step(
     repo_root: Path, track: str, item_id: str, filename: str, content: str
 ) -> None:
-    path = repo_root / "goat" / "tracks" / track / item_id / "notes" / filename
+    path = repo_root / "goat" / "tracks" / track / item_id / "steps" / filename
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
@@ -338,22 +338,22 @@ def test_lab_outcomes_survey_topics_and_cross_track_depends(tmp_path: Path) -> N
         "# D2\n\nDepends-On: lab/03-inconclusive\n",
     )
 
-    # Survey log track using topic.md and research note types.
+    # Survey log track using topic.md and research step types.
     _write_topic(tmp_path, "survey", "01-open", "# Topic\n")
     _write_topic(tmp_path, "survey", "02-search", "# Topic\n")
-    _write_track_note(
+    _write_track_step(
         tmp_path, "survey", "02-search", "01.md", "Actor: dev\nType: search\n"
     )
     _write_topic(tmp_path, "survey", "03-screen", "# Topic\n")
-    _write_track_note(
+    _write_track_step(
         tmp_path, "survey", "03-screen", "01.md", "Actor: dev\nType: screen\n"
     )
     _write_topic(tmp_path, "survey", "04-extract", "# Topic\n")
-    _write_track_note(
+    _write_track_step(
         tmp_path, "survey", "04-extract", "01.md", "Actor: dev\nType: extract\n"
     )
     _write_topic(tmp_path, "survey", "05-complete", "# Topic\n")
-    _write_track_note(
+    _write_track_step(
         tmp_path,
         "survey",
         "05-complete",
@@ -361,7 +361,7 @@ def test_lab_outcomes_survey_topics_and_cross_track_depends(tmp_path: Path) -> N
         f"Actor: dev\nType: complete\nCommit: {sha}\n",
     )
     _write_topic(tmp_path, "survey", "06-complete-bad-sha", "# Topic\n")
-    _write_track_note(
+    _write_track_step(
         tmp_path,
         "survey",
         "06-complete-bad-sha",
@@ -510,7 +510,7 @@ def test_tracks_reject_symbolic_commits_and_block_on_error_deps(tmp_path: Path) 
         f"Plan-SHA: {lab_sha}\nActor: agent\nOutcome: confirmed\nCommit: HEAD\n",
     )
     _write_debug_issue(tmp_path, "dbg-head", "# Dbg\n")
-    _write_debug_note(
+    _write_debug_step(
         tmp_path,
         "dbg-head",
         "01.md",
@@ -535,3 +535,58 @@ def test_tracks_reject_symbolic_commits_and_block_on_error_deps(tmp_path: Path) 
     assert by_key[("debug", "dbg-head")].status == "INVESTIGATING"
     assert by_key[("build", "dep-err")].status == "ERROR"
     assert by_key[("build", "dep-wait")].status == "BLOCKED"
+
+
+def test_log_track_ignores_legacy_notes_dir_without_steps(tmp_path: Path) -> None:
+    _write_debug_issue(tmp_path, "01-legacy-only", "# Legacy\n\n## Symptom\nOld dir.\n")
+    legacy_file = (
+        tmp_path / "goat" / "tracks" / "debug" / "01-legacy-only" / "notes" / "01.md"
+    )
+    legacy_file.parent.mkdir(parents=True, exist_ok=True)
+    legacy_file.write_text("Actor: dev\nType: verified\nCommit: -\n", encoding="utf-8")
+
+    initial = {item.item_id: item for item in inspect_tracks(tmp_path)}
+    assert initial["01-legacy-only"].status == "OPEN"
+    assert initial["01-legacy-only"].detail == "no steps yet"
+
+    _write_debug_step(
+        tmp_path, "01-legacy-only", "01.md", "Actor: dev\nType: repro\nCommit: -\n"
+    )
+    investigating = {item.item_id: item for item in inspect_tracks(tmp_path)}
+    assert investigating["01-legacy-only"].status == "INVESTIGATING"
+
+    _write_debug_step(
+        tmp_path, "01-legacy-only", "02.md", "Actor: dev\nType: verified\nCommit: -\n"
+    )
+    closed = {item.item_id: item for item in inspect_tracks(tmp_path)}
+    assert closed["01-legacy-only"].status == "DONE"
+
+
+def test_plan_track_depends_on_log_tracks(tmp_path: Path) -> None:
+    cfg = TracksConfig(
+        plan_tracks=("build", "lab"),
+        log_tracks=("survey", "debug"),
+        lab_tracks=("lab",),
+    )
+    _write_topic(tmp_path, "survey", "lit-open", "# Lit\n")
+    _write_topic(tmp_path, "survey", "lit-done", "# Lit Done\n")
+    _write_track_step(
+        tmp_path, "survey", "lit-done", "01.md", "Actor: dev\nType: complete\nCommit: -\n"
+    )
+    _write_debug_issue(tmp_path, "shared-id", "# Bug\n")
+    _write_plan(tmp_path, "lab", "shared-id", "# Lab dup\n")
+    _write_plan(tmp_path, "lab", "exp-wait", "# Wait\n\nDepends-On: survey/lit-open\n")
+    _write_plan(tmp_path, "lab", "exp-ready", "# Ready\n\nDepends-On: lit-done\n")
+    _write_plan(tmp_path, "build", "ambig", "# Ambig\n\nDepends-On: shared-id\n")
+
+    by_key = {(item.track, item.item_id): item for item in inspect_tracks(tmp_path, cfg)}
+    assert by_key[("lab", "exp-wait")].status == "BLOCKED"
+    assert by_key[("lab", "exp-ready")].status == "READY"
+    assert by_key[("build", "ambig")].status == "ERROR"
+    assert "ambiguous" in by_key[("build", "ambig")].detail.lower()
+
+    _write_track_step(
+        tmp_path, "survey", "lit-open", "01.md", "Actor: dev\nType: complete\nCommit: -\n"
+    )
+    after = {(item.track, item.item_id): item for item in inspect_tracks(tmp_path, cfg)}
+    assert after[("lab", "exp-wait")].status == "READY"

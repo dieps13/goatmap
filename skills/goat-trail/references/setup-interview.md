@@ -20,7 +20,7 @@ Check the target repository read-only before asking questions:
 
 Skip any question already answered by the repository or the user prompt:
 
-1. **Domain profile:** Software delivery (`prod`) or research / R&D with a `literature/` archive (`lab`)?
+1. **Capabilities (3 Yes/No toggles):** Do you need normative `specs` (`build`), research `briefs` (`lab`/`deliver`), and/or a `literature` archive (`survey`)? (Presets: `prod`, `lab`, `rnd`, or override with `--with specs,briefs,literature`.)
 2. **Control mode:** Fast solo with safety floor (`cruise`), 2-Gate Batch Autonomy (`guided`, default), or high-rigor locking `goat/TRAIL.md` (`strict`)?
 3. **Footprint:** Shared repository setup (default: root `AGENTS.md`, `README.md`, `.githooks/pre-commit`) or zero-footprint local trial inside `goat/` only (`--local`)?
 4. **Top pain points (optional):** Pick only relevant guardrails (for example: lint suppressions, hardcoded local paths, architecture boundaries, notebooks, or BibTeX citations).
@@ -36,6 +36,9 @@ Skip any question already answered by the repository or the user prompt:
 | Require tracks for larger code edits | Copy `packs/checks/work_item_guard.py` -> `goat/gear/` |
 | Try quietly without touching team root | Add `--local` to any `baa init` command above |
 | Research / R&D with papers and experiments | `baa init --profile lab --mode guided --reviewer both` |
+| Hybrid robotics / applied AI (`specs` + `briefs` + `literature`) | `baa init --profile rnd --mode guided --reviewer both` |
+| Custom capability subset (example: `briefs` + `literature`) | `baa init --with briefs,literature --mode guided --reviewer both` |
+| Block emojis while keeping localized UTF-8 docs | Copy `packs/checks/no_emoji.py` -> `goat/gear/` |
 | Suppressing lints or empty `except: pass` | Copy `packs/checks/floor_guard.py` -> `goat/gear/` |
 | Hardcoded machine paths in code/config | Copy `packs/checks/no_local_paths.py` -> `goat/gear/` |
 | Circular or inverted `src/` imports | Copy `packs/checks/one_way_src_boundary.py` -> `goat/gear/` |

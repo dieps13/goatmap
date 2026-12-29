@@ -18,7 +18,7 @@ Shared vocabulary lives in [LEGEND.md](LEGEND.md). Follow these hard laws on eve
 
 - Citation integrity: never fabricate citekeys, quotes, benchmarks, or numbers; record verified sources in `literature/sources.bib`.
 - Immutable raw data: never edit `data/raw/` in place; write derived outputs to `data/processed/` and record checksums in `manifest.json`.
-- One-way `scripts/`, `notebooks/ -> src/`: put reusable code in `src/<pkg>/` and import it from `scripts/` or `notebooks/`; never import reverse.
+- One-way `experiments/`, `scripts/`, `notebooks/ -> src/`: put reusable code in `src/<pkg>/` and import it from runners or notebooks; never import reverse.
 - Reproducibility snapshots: every experiment run records commit SHA, random seed, config snapshot, and dataset version.
 - No heavy Git commits: keep `data/`, `artifacts/`, and `literature/archive/` out of git.
 - Fast smoke tests: validate pipelines end-to-end on tiny fixtures before running expensive jobs.

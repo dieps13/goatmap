@@ -283,3 +283,52 @@ def test_work_item_guard_parity_and_behavior(tmp_path: Path) -> None:
     _git(repo, "add", "goat/tracks")
     _git(repo, "commit", "--no-verify", "-m", "docs: add corrupt run")
     assert run_guard().returncode == 2
+
+
+def test_work_item_guard_log_track_steps_open_and_closed(tmp_path: Path) -> None:
+    assert PACK_WORK_ITEM_GUARD.read_bytes() == GEAR_WORK_ITEM_GUARD.read_bytes()
+
+    repo = tmp_path / "guard_steps"
+    _init_repo(repo)
+    script = repo / "goat" / "gear" / "04_work_item_guard.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_bytes(PACK_WORK_ITEM_GUARD.read_bytes())
+    (repo / "src").mkdir()
+    for name in ("a.py", "b.py", "c.py"):
+        (repo / "src" / name).write_text("x = 1\n", encoding="utf-8")
+
+    survey_dir = repo / "goat" / "tracks" / "survey" / "2026-12-29-lit"
+    survey_dir.mkdir(parents=True, exist_ok=True)
+    (survey_dir / "topic.md").write_text("# Lit\n", encoding="utf-8")
+    step_open = survey_dir / "steps" / "01.md"
+    step_open.parent.mkdir(parents=True, exist_ok=True)
+    step_open.write_text("Type: search\nActor: agent\n", encoding="utf-8")
+    _git(repo, "add", "goat/gear", "goat/tracks")
+    _git(repo, "commit", "--no-verify", "-m", "docs: add open survey step")
+
+    def run_guard() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(script)],
+            cwd=repo,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+    assert run_guard().returncode == 0
+
+    step_closed = survey_dir / "steps" / "02.md"
+    step_closed.write_text("Type: complete\nActor: agent\nCommit: -\n", encoding="utf-8")
+    _git(repo, "add", "goat/tracks")
+    _git(repo, "commit", "--no-verify", "-m", "docs: close survey step")
+    assert run_guard().returncode == 1
+
+    # Legacy notes/ directory does not reopen a closed log track once steps/ is checked.
+    legacy_open = survey_dir / "notes" / "03.md"
+    legacy_open.parent.mkdir(parents=True, exist_ok=True)
+    legacy_open.write_text("Type: search\nActor: agent\n", encoding="utf-8")
+    _git(repo, "add", "goat/tracks")
+    _git(repo, "commit", "--no-verify", "-m", "docs: add legacy notes entry")
+    assert run_guard().returncode == 1
