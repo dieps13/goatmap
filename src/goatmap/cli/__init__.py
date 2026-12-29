@@ -19,6 +19,7 @@ from goatmap.cli.init_cmd import run_init
 from goatmap.cli.status_cmd import run_status
 from goatmap.core import (
     CLI_NAME,
+    ConfigError,
     ControlMode,
     ExitCode,
     Finding,
@@ -32,8 +33,18 @@ from goatmap.core import (
 __all__ = ["build_parser", "main"]
 
 _VALUE_FLAGS = frozenset(
-    {"-C", "--directory", "--only", "--profile", "--mode", "--reviewer", "--protect-after-tag"}
+    {
+        "-C",
+        "--directory",
+        "--only",
+        "--profile",
+        "--with",
+        "--mode",
+        "--reviewer",
+        "--protect-after-tag",
+    }
 )
+_VALID_CAPABILITY_ORDER = ("specs", "briefs", "literature")
 
 
 class _CliUsageError(GoatMapError):
@@ -118,9 +129,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     init_parser.add_argument(
         "--profile",
-        choices=("prod", "lab"),
+        choices=("prod", "lab", "rnd"),
         default="prod",
-        help="Governance profile to scaffold (default: prod).",
+        help="Governance preset to scaffold (default: prod).",
+    )
+    init_parser.add_argument(
+        "--with",
+        dest="with_caps",
+        default=None,
+        help="Comma-separated capabilities (specs,briefs,literature) overriding --profile.",
     )
     init_parser.add_argument(
         "--mode",
@@ -228,6 +245,31 @@ def _has_global_flag(argv_list: list[str], target_flag: str) -> bool:
     return False
 
 
+def _parse_with_capabilities(raw: object) -> tuple[str, ...] | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ConfigError(
+            "Invalid --with value: expected comma-separated capabilities.",
+            fix="Use --with specs,briefs,literature.",
+        )
+    parts = [item.strip() for item in raw.split(",")]
+    if not raw.strip() or any(not item for item in parts):
+        raise ConfigError(
+            f"Invalid --with value: '{raw}'.",
+            fix="Pass a non-empty comma-separated list from: specs, briefs, literature.",
+        )
+    valid = set(_VALID_CAPABILITY_ORDER)
+    unknown = sorted(set(parts) - valid)
+    if unknown:
+        raise ConfigError(
+            f"Unknown capability '{unknown[0]}' in --with.",
+            fix="Use only: specs, briefs, literature.",
+        )
+    selected = set(parts)
+    return tuple(name for name in _VALID_CAPABILITY_ORDER if name in selected)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the Goatmap CLI and return a strict 0/1/2 exit code."""
     configure_stdio()
@@ -270,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if command == "init":
             profile = cast(ProfileName, getattr(ns, "profile", "prod"))
+            capabilities = _parse_with_capabilities(getattr(ns, "with_caps", None))
             mode = cast(ControlMode, getattr(ns, "mode", "guided"))
             reviewer_obj: object = getattr(ns, "reviewer", None)
             reviewer = cast(ReviewerKind, reviewer_obj) if reviewer_obj is not None else None
@@ -279,6 +322,7 @@ def main(argv: list[str] | None = None) -> int:
                 dry_run=bool(getattr(ns, "dry_run", False)),
                 force=bool(getattr(ns, "force", False)),
                 profile=profile,
+                capabilities=capabilities,
                 mode=mode,
                 reviewer=reviewer,
                 protect_main=bool(getattr(ns, "protect_main", False)),

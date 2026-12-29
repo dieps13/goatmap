@@ -31,7 +31,7 @@ _BOLD_HEADER_RE = re.compile(
 )
 _VALID_RESULTS = frozenset({"pass", "fail", "partial"})
 _VALID_LAB_OUTCOMES = frozenset({"confirmed", "disproved", "inconclusive"})
-_VALID_NOTE_TYPES = frozenset(
+_VALID_STEP_TYPES = frozenset(
     {
         "repro",
         "hypothesis",
@@ -44,7 +44,7 @@ _VALID_NOTE_TYPES = frozenset(
         "complete",
     }
 )
-_TERMINAL_NOTE_TYPES = frozenset({"verified", "wontfix", "complete"})
+_TERMINAL_STEP_TYPES = frozenset({"verified", "wontfix", "complete"})
 _EMPTY_MARKERS = frozenset({"", "-", "none"})
 _COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 
@@ -212,19 +212,19 @@ def _detect_build_cycles(deps_by_id: dict[str, tuple[str, ...]]) -> set[str]:
 def _resolve_dep_key(
     dep: str,
     owner_track: str,
-    raw_items: dict[str, tuple[str, str, TrackStatus, tuple[str, ...], str | None, str]],
+    known_keys: set[str],
     ids_by_bare: dict[str, list[str]],
 ) -> tuple[str | None, str | None]:
     """Resolve bare or track-qualified Depends-On token; return (key, error_kind)."""
     if "/" in dep:
-        return (dep, None) if dep in raw_items else (None, "unknown")
+        return (dep, None) if dep in known_keys else (None, "unknown")
     matches = ids_by_bare.get(dep, [])
     if not matches:
         return (None, "unknown")
     if len(matches) == 1:
         return (matches[0], None)
     same_track = f"{owner_track}/{dep}"
-    if same_track in raw_items:
+    if same_track in known_keys:
         return (same_track, None)
     return (None, "ambiguous")
 
@@ -298,9 +298,14 @@ def _inspect_plan_tracks(
     plan_tracks: tuple[str, ...],
     lab_tracks: frozenset[str],
     has_git: bool,
+    log_status_by_key: dict[str, TrackStatus] | None = None,
 ) -> list[TrackItemReport]:
     raw_items: dict[str, tuple[str, str, TrackStatus, tuple[str, ...], str | None, str]] = {}
     ids_by_bare: dict[str, list[str]] = {}
+    log_statuses = log_status_by_key if log_status_by_key is not None else {}
+    for log_key in log_statuses:
+        _track_name, log_item_id = log_key.split("/", 1)
+        ids_by_bare.setdefault(log_item_id, []).append(log_key)
 
     for track in plan_tracks:
         track_dir = tracks_root / track
@@ -364,6 +369,7 @@ def _inspect_plan_tracks(
             )
             raw_items[key] = (track, item_id, status, depends_on, latest_run.name, detail)
 
+    known_keys = set(raw_items) | set(log_statuses)
     resolved_deps_by_key: dict[str, tuple[str, ...]] = {}
     dep_errors_by_key: dict[str, tuple[list[str], list[str]]] = {}
     for key, (track, _item_id, _status, deps, _latest, _detail) in raw_items.items():
@@ -371,9 +377,10 @@ def _inspect_plan_tracks(
         unknown: list[str] = []
         ambiguous: list[str] = []
         for dep in deps:
-            target_key, err = _resolve_dep_key(dep, track, raw_items, ids_by_bare)
+            target_key, err = _resolve_dep_key(dep, track, known_keys, ids_by_bare)
             if target_key is not None:
-                resolved.append(target_key)
+                if target_key in raw_items:
+                    resolved.append(target_key)
             elif err == "ambiguous":
                 ambiguous.append(dep)
             else:
@@ -425,8 +432,15 @@ def _inspect_plan_tracks(
         if status == "READY":
             unmet: list[str] = []
             for dep in deps:
-                target_key, _err = _resolve_dep_key(dep, track, raw_items, ids_by_bare)
-                if target_key is not None and resolved_items[target_key][2] != "DONE":
+                target_key, _err = _resolve_dep_key(dep, track, known_keys, ids_by_bare)
+                if target_key is None:
+                    continue
+                target_status = (
+                    resolved_items[target_key][2]
+                    if target_key in resolved_items
+                    else log_statuses.get(target_key)
+                )
+                if target_status != "DONE":
                     unmet.append(dep)
             if unmet:
                 status = "BLOCKED"
@@ -500,39 +514,39 @@ def _inspect_log_track(
             )
             continue
 
-        note_files = _list_sorted_md_files(safe_root, item_dir / "notes")
-        if not note_files:
+        step_files = _list_sorted_md_files(safe_root, item_dir / "steps")
+        if not step_files:
             reports.append(
                 TrackItemReport(
                     item_id=item_id,
                     track=track,
                     status="OPEN",
-                    detail="no notes yet",
+                    detail="no steps yet",
                 )
             )
             continue
 
-        latest_note = note_files[-1]
-        note_text = read_text_utf8(
-            latest_note, root=safe_root, allow_bom=True, refuse_hardlink=True
+        latest_step = step_files[-1]
+        step_text = read_text_utf8(
+            latest_step, root=safe_root, allow_bom=True, refuse_hardlink=True
         )
-        headers = _parse_headers(note_text)
-        note_type = headers.get("type", "").strip().strip("`").lower()
+        headers = _parse_headers(step_text)
+        step_type = headers.get("type", "").strip().strip("`").lower()
         commit = headers.get("commit", "").strip().strip("`")
         actor = headers.get("actor", "").strip().strip("`") or "unknown"
-        latest_name = latest_note.name
+        latest_name = latest_step.name
 
-        if note_type not in _VALID_NOTE_TYPES:
+        if step_type not in _VALID_STEP_TYPES:
             reports.append(
                 TrackItemReport(
                     item_id=item_id,
                     track=track,
                     status="ERROR",
                     latest_entry=latest_name,
-                    detail=f"invalid or missing Type '{note_type}' in {latest_name}",
+                    detail=f"invalid or missing Type '{step_type}' in {latest_name}",
                 )
             )
-        elif note_type in _TERMINAL_NOTE_TYPES:
+        elif step_type in _TERMINAL_STEP_TYPES:
             if commit.lower() not in _EMPTY_MARKERS:
                 if _has_valid_commit(safe_root, commit, has_git=has_git):
                     reports.append(
@@ -541,7 +555,7 @@ def _inspect_log_track(
                             track=track,
                             status="DONE",
                             latest_entry=latest_name,
-                            detail=f"{note_type}, commit={commit[:7]}, actor={actor}",
+                            detail=f"{step_type}, commit={commit[:7]}, actor={actor}",
                         )
                     )
                 else:
@@ -551,7 +565,7 @@ def _inspect_log_track(
                             track=track,
                             status="INVESTIGATING",
                             latest_entry=latest_name,
-                            detail=f"{note_type} note references unknown commit '{commit}'",
+                            detail=f"{step_type} step references unknown commit '{commit}'",
                         )
                     )
             else:
@@ -561,7 +575,7 @@ def _inspect_log_track(
                         track=track,
                         status="DONE",
                         latest_entry=latest_name,
-                        detail=f"{note_type}, actor={actor}",
+                        detail=f"{step_type}, actor={actor}",
                     )
                 )
         else:
@@ -571,7 +585,7 @@ def _inspect_log_track(
                     track=track,
                     status="INVESTIGATING",
                     latest_entry=latest_name,
-                    detail=f"type={note_type}, actor={actor}",
+                    detail=f"type={step_type}, actor={actor}",
                 )
             )
     return reports
@@ -594,15 +608,9 @@ def inspect_tracks(
         )
 
     has_git = is_git_repo(safe_root)
-    reports = _inspect_plan_tracks(
-        safe_root,
-        tracks_root,
-        plan_tracks=cfg.plan_tracks,
-        lab_tracks=frozenset(cfg.lab_tracks),
-        has_git=has_git,
-    )
+    log_reports: list[TrackItemReport] = []
     for track in cfg.log_tracks:
-        reports.extend(
+        log_reports.extend(
             _inspect_log_track(
                 safe_root,
                 tracks_root / track,
@@ -610,5 +618,17 @@ def inspect_tracks(
                 has_git=has_git,
             )
         )
+    log_status_by_key: dict[str, TrackStatus] = {
+        f"{item.track}/{item.item_id}": item.status for item in log_reports
+    }
+    reports = _inspect_plan_tracks(
+        safe_root,
+        tracks_root,
+        plan_tracks=cfg.plan_tracks,
+        lab_tracks=frozenset(cfg.lab_tracks),
+        has_git=has_git,
+        log_status_by_key=log_status_by_key,
+    )
+    reports.extend(log_reports)
     reports.sort(key=lambda item: (item.track, item.item_id))
     return reports

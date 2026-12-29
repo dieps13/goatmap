@@ -6,7 +6,7 @@ Hard laws are defined in [LAWS.md](LAWS.md). Shared vocabulary is defined in [LE
 
 - **Tiny (1-2 files, obvious):** inspect code, edit, verify, and report directly. No `goat/tracks/` folder required.
 - **Build (new feature or architecture change):** create `goat/tracks/build/<YYYY-MM-DD>-<slug>/` with `plan.md` and append-only `runs/*.md`.
-- **Debug (ambiguous bug or audit):** create `goat/tracks/debug/<YYYY-MM-DD>-<slug>/` with `issue.md` and append-only `notes/*.md`.
+- **Debug (ambiguous bug or audit):** create `goat/tracks/debug/<YYYY-MM-DD>-<slug>/` with `issue.md` and append-only `steps/*.md`.
 
 ## 2. Build Lifecycle & Control Policy
 
@@ -33,7 +33,7 @@ Stop at the first rung that solves the task (deletion beats addition):
 
 1. Record symptom, repro, and suspected area in `issue.md` (omit `Status:`).
 2. Reproduce the failure first; grep every caller of the function you touch and fix the shared root cause once (a guard is a fix only when that state is legitimate).
-3. Append timestamped notes in `notes/<YYYYMMDD-HHMM>_<actor>_<4hex>.md` with `Type:` (`repro`, `hypothesis`, `fix`, `verified`, `wontfix`).
+3. Append timestamped steps in `steps/<YYYYMMDD-HHMM>_<actor>_<4hex>.md` with `Type:` (`repro`, `hypothesis`, `fix`, `verified`, `wontfix`).
 
 ## 5. Quality & Verification Loops
 

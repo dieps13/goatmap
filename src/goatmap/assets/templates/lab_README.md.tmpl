@@ -1,32 +1,19 @@
-# Research Project Name
+# Research Repository
 
-Short 1-2 sentence summary of the research question, dataset, or engineering lab.
+Configured with Goatmap (`profile={{PROFILE}}`, `mode={{MODE}}`, `reviewer={{REVIEWER}}`).
 
-## Recommended Layout
+## Layout
 
-- `src/<pkg>/` -- reusable library code and core pipelines
-- `scripts/` -- runnable Python pipelines and experiment drivers (one-way: `scripts/ -> src/`)
-- `notebooks/` -- interactive Jupyter notebooks for EDA and plotting (strip outputs before commit; one-way: `notebooks/ -> src/`)
-- `configs/` -- versioned experiment configurations
-- `data/raw/` -- immutable raw datasets (never committed to git)
-- `data/processed/` -- derived datasets plus tracked `manifest.json`
-- `artifacts/` -- checkpoints, logs, tables, and plots (gitignored)
-- `paper/` -- optional manuscript sources
-- `tests/` -- fast smoke tests and unit tests
-- `goat/` -- governance (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `craft/`, `map/`, `tracks/`, `gear/`, `camp/`)
-- `literature/` -- `sources.bib`, `archive/` (gitignored originals), `findings/`, and `surveys/`
+{{README_LAYOUT}}
 
-## Setup & Run
-
-Install project dependencies and prepare your local environment here.
+## Quickstart
 
 ```sh
 baa status
 baa check
 ```
 
-## AI Agent Workflow
+## Notes
 
-This repository uses Goatmap (`lab` profile) for Markdown-first research governance and deterministic checks.
-Like a mountain goat crossing steep terrain and marking the trail behind it, Goatmap keeps research context, archived sources, and verification clear and grounded.
-AI agents should start at [AGENTS.md](AGENTS.md).
+- Install optional standards and checks selectively from `packs/` into `goat/craft/` and `goat/gear/`.
+- Keep heavy data, artifacts, and `literature/archive/` PDFs out of git.

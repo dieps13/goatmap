@@ -43,6 +43,9 @@ def test_load_config_defaults_and_custom_values(tmp_path: Path) -> None:
     assert cfg.profile == "prod"
     assert cfg.mode == "guided"
     assert cfg.reviewer == "both"
+    assert cfg.capabilities.specs is True
+    assert cfg.capabilities.briefs is False
+    assert cfg.capabilities.literature is False
     assert cfg.tracks == TracksConfig(
         plan_tracks=("build",),
         log_tracks=("debug",),
@@ -142,7 +145,7 @@ def test_load_config_profiles_modes_reviewers_and_works(tmp_path: Path) -> None:
     assert lab_cruise.protected.files == default_protected_for_mode("cruise")
     assert lab_cruise.tracks == default_tracks_for_profile("lab")
     assert lab_cruise.tracks.plan_tracks == ("lab", "deliver")
-    assert lab_cruise.tracks.log_tracks == ("survey",)
+    assert lab_cruise.tracks.log_tracks == ("survey", "debug")
     assert lab_cruise.tracks.lab_tracks == ("lab",)
 
     _write_cfg(tmp_path, 'version = 2\nmode = "strict"\nreviewer = "human"\n')
@@ -186,7 +189,37 @@ lab_tracks = ["exp_1"]
     overridden = load_config(tmp_path)
     assert overridden.tracks.plan_tracks == ("build",)
     assert overridden.tracks.lab_tracks == ()
-    assert overridden.tracks.log_tracks == ("survey",)
+    assert overridden.tracks.log_tracks == ("survey", "debug")
+
+    _write_cfg(tmp_path, 'version = 2\nprofile = "rnd"\n')
+    rnd_cfg = load_config(tmp_path)
+    assert rnd_cfg.capabilities.specs is True
+    assert rnd_cfg.capabilities.briefs is True
+    assert rnd_cfg.capabilities.literature is True
+    assert rnd_cfg.tracks == TracksConfig(
+        plan_tracks=("build", "lab", "deliver"),
+        log_tracks=("survey", "debug"),
+        lab_tracks=("lab",),
+    )
+
+    _write_cfg(
+        tmp_path,
+        "version = 2\n[capabilities]\nspecs = false\nbriefs = true\nliterature = true\n",
+    )
+    caps_cfg = load_config(tmp_path)
+    assert caps_cfg.tracks == TracksConfig(
+        plan_tracks=("lab", "deliver"),
+        log_tracks=("survey", "debug"),
+        lab_tracks=("lab",),
+    )
+
+    for bad_caps in (
+        "version = 2\n[capabilities]\nunknown = true\n",
+        'version = 2\n[capabilities]\nspecs = "yes"\n',
+    ):
+        _write_cfg(tmp_path, bad_caps)
+        with pytest.raises(ConfigError):
+            load_config(tmp_path)
 
 
 def test_load_config_rejects_unknown_keys_in_all_sections(tmp_path: Path) -> None:

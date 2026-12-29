@@ -14,6 +14,7 @@ from goatmap.core import (
     ProtectedConfig,
     default_tracks_for_profile,
 )
+from goatmap.core.config import default_capabilities_for_profile
 from goatmap.gates.markdown_dag import run_markdown_dag
 
 
@@ -31,6 +32,7 @@ def _cfg(
         camp=CampConfig(),
         commands=CommandsConfig(),
         profile=profile,
+        capabilities=default_capabilities_for_profile(profile),
         tracks=default_tracks_for_profile(profile),
     )
 
@@ -581,3 +583,42 @@ def test_markdown_dag_flags_case_mismatched_links(tmp_path: Path) -> None:
         assert any("Case-mismatched" in f.message for f in broken)
         rules = {(f.path, f.rule) for f in result.findings}
         assert ("README.md", "dag-rfc-open-link") in rules
+
+
+def test_markdown_dag_rnd_allows_specs_briefs_and_literature_together(tmp_path: Path) -> None:
+    _init_git(tmp_path)
+    _write(
+        tmp_path,
+        "goat/map/specs/features/core/flight.md",
+        "# Flight Spec\n\n## Acceptance Criteria\nStable.\n",
+    )
+    _write(
+        tmp_path,
+        "goat/map/briefs/foundations/overview.md",
+        "# Overview\n\n## Hypotheses & Kill Criteria\nH1.\n\n"
+        "[spec](../../specs/features/core/flight.md)\n"
+        "[paper](../../../../literature/findings/he2026.md)\n",
+    )
+    _write(
+        tmp_path,
+        "literature/findings/he2026.md",
+        "# He 2026\n\n## Key Numbers & Claims\n10 Hz.\n",
+    )
+    _write(
+        tmp_path,
+        "goat/tracks/lab/exp1/plan.md",
+        "# Exp\n\n[spec](../../../map/specs/features/core/flight.md) "
+        "[brief](../../../map/briefs/foundations/overview.md)\n",
+    )
+    rnd_cfg = _cfg(profile="rnd")
+    assert run_markdown_dag(tmp_path, rnd_cfg).status == "pass"
+
+    # Capability-gated hygiene: specs=False skips spec-missing-section while checking briefs.
+    _write(tmp_path, "goat/map/specs/features/core/incomplete.md", "# Draft Spec\n")
+    lab_res = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    lab_rules = {(f.path, f.rule) for f in lab_res.findings}
+    assert ("goat/map/specs/features/core/incomplete.md", "spec-missing-section") not in lab_rules
+
+    rnd_res = run_markdown_dag(tmp_path, rnd_cfg)
+    rnd_rules = {(f.path, f.rule) for f in rnd_res.findings}
+    assert ("goat/map/specs/features/core/incomplete.md", "spec-missing-section") in rnd_rules

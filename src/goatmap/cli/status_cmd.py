@@ -152,6 +152,15 @@ def run_status(
         repo_info["profile"] = config.profile
         repo_info["mode"] = config.mode
         repo_info["reviewer"] = config.reviewer
+        repo_info["capabilities"] = [
+            name
+            for name, enabled in (
+                ("specs", config.capabilities.specs),
+                ("briefs", config.capabilities.briefs),
+                ("literature", config.capabilities.literature),
+            )
+            if enabled
+        ]
         results.append(GateResult("config", "pass", elapsed_ms(cfg_started)))
     except ConfigNotFoundError as exc:
         results.append(
