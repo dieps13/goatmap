@@ -10,14 +10,14 @@ metadata:
 
 # Goat Scout
 
-Scout the cliff before staking the trail. `goat-scout` is a zero-dependency, read-only headless reconnaissance tool (two files: `SKILL.md` and `scout.py`) that turns an existing repository into a structured `survey.json`, a concise `brief.md` (`<= 120` lines), and fast terminal impact/diff queries.
+Scout the cliff before staking the trail. `goat-scout` is a zero-dependency, read-only headless reconnaissance tool (two files: `SKILL.md` and `scripts/scout.py`) that turns an existing repository into a structured `survey.json`, a concise `brief.md` (`<= 120` lines), and fast terminal impact/diff queries.
 
 ## Brownfield Onboarding Workflow (3 Steps)
 
 1. **Deterministic scan (0 LLM tokens, read-only):**
    Run the bundled stdlib script against the target repository (replace `<skill-dir>` with this skill's directory):
    ```sh
-   python "<skill-dir>/scout.py" "<repo-path>" --stdout
+   python "<skill-dir>/scripts/scout.py" "<repo-path>" --stdout
    ```
    Output defaults to an OS temporary directory outside `<repo-path>` (`survey.json` + `brief.md`) so git status and `goat/camp/` stay untouched.
 
@@ -32,8 +32,8 @@ Scout the cliff before staking the trail. `goat-scout` is a zero-dependency, rea
 Reuse a fresh `survey.json` (check `gitCommitHash` and `freshness` first, or omit `--survey` to re-scan) before writing `plan.md` or committing:
 
 ```sh
-python "<skill-dir>/scout.py" "<repo-path>" --impact "<module-or-file>" [--survey "<survey.json>"]
-python "<skill-dir>/scout.py" "<repo-path>" --diff [--survey "<survey.json>"]
+python "<skill-dir>/scripts/scout.py" "<repo-path>" --impact "<module-or-file>" [--survey "<survey.json>"]
+python "<skill-dir>/scripts/scout.py" "<repo-path>" --diff [--survey "<survey.json>"]
 ```
 
 - `--impact <target>` accepts a node ID, module name, or POSIX/Windows file path and prints metrics, risks, direct (`+1`) and transitive (`+2`) dependents, outgoing imports, and heuristic `tested_by` links. Exits `1` if the target is unknown or ambiguous.

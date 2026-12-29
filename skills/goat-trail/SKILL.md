@@ -30,21 +30,21 @@ When the user's request spans setup, adding pack files, or running checks withou
 
 ## Bootstrap Workflow (New or Unmanaged Repo)
 
-1. Verify `baa --version` runs. If missing, guide installation from `references/commands.md` before continuing.
+1. Verify `python "<skill-dir>/scripts/baa.py" --version` runs (no `pip` or PyPI install required when using the full plugin repo; installed `baa` on PATH is optional). See `references/commands.md` for optional CLI and GitHub Action setup.
 2. When the user describes needs in natural language or wants selective non-destructive `packs/` setup, follow `references/setup-interview.md` (and recommend `skills/goat-scout/SKILL.md` first for brownfield repos with existing code or docs).
 3. Ask up to 3 compact choices when unspecified:
    - Domain profile: `prod` (software delivery), `lab` (research with briefs and literature), or `rnd` (specs + briefs + literature); refine with `--with <caps>` when needed.
    - Control mode: `cruise` (safety floor, human-approved commits), `guided` (default 2-Gate), or `strict` (locks `goat/TRAIL.md`).
-   - Footprint: default (root `README.md`, managed `AGENTS.md`, `.githooks/pre-commit`) or `--local` (everything inside `goat/`, git `info/exclude`).
-4. Run `baa init` with the selected flags. Use `--dry-run` first when the user wants a preview.
+   - Footprint: default (root `README.md` and managed `AGENTS.md`; add `--hooks` only if local `.githooks/pre-commit` is wanted) or `--local` (everything inside `goat/`, git `info/exclude`).
+4. Run `python "<skill-dir>/scripts/baa.py" -C "<repo>" init` with the selected flags. Use `--dry-run` first when the user wants a preview.
 5. Read `references/packs-menu.md`, recommend a minimal starter subset matching the repository, and copy approved items from this plugin's `packs/craft/` into `goat/craft/` and from `packs/checks/` into `goat/gear/` without overwriting existing files.
-6. Run `baa status` and `baa check` fresh and report exact exit codes (`0`, `1`, or `2`).
+6. Run `python "<skill-dir>/scripts/baa.py" -C "<repo>" status` and `check` fresh and report exact exit codes (`0`, `1`, or `2`).
 
 ## Daily Operating Workflow (Existing Goatmap Repo)
 
 1. Read `AGENTS.md`, `goat/LAWS.md`, `goat/TRAIL.md`, and `goat/LEGEND.md` at session start. Open only task-relevant files under `goat/craft/` and `goat/map/` on demand.
-2. Run `baa status`, `git branch --show-current`, and `git status --short` before Gate 1 or editing files instead of relying on memory.
-3. Run `baa check` fresh in the final turn before reporting completion.
+2. Run `python "<skill-dir>/scripts/baa.py" -C "<repo>" status` (or `baa status` if installed), `git branch --show-current`, and `git status --short` before Gate 1 or editing files instead of relying on memory.
+3. Run `python "<skill-dir>/scripts/baa.py" -C "<repo>" check` (or `baa check`) fresh in the final turn before reporting completion, and wire `uses: dieps13/goatmap@v0.6.0` in GitHub CI (`action.yml`).
 
 ## Hard Boundaries
 

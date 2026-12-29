@@ -65,7 +65,7 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
   </tr>
   <tr>
     <td valign="top"><strong>Silent drift &amp; leaks:</strong> Sensitive configs get rewritten quietly, secrets sneak into commits, and doc links rot silently.</td>
-    <td valign="top"><strong>Hard gates:</strong> <code>markdown-dag</code>, <code>camp-guard</code>, <code>safety</code>, <code>protected-files</code>, <code>tracks-health</code>, <code>branch-guard</code>, and <code>gear-checks</code> run locally and in <code>.githooks/pre-commit</code>.</td>
+    <td valign="top"><strong>Hard gates:</strong> <code>markdown-dag</code>, <code>camp-guard</code>, <code>safety</code>, <code>protected-files</code>, <code>tracks-health</code>, <code>branch-guard</code>, and <code>gear-checks</code> run via the plugin script, GitHub Action (<code>action.yml</code>), or optional <code>.githooks/pre-commit</code>.</td>
   </tr>
   <tr>
     <td valign="top"><strong>Research sprawl:</strong> PDFs, citations, and takeaways tangle together until nobody knows which paper said what.</td>
@@ -75,10 +75,11 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
 
 ## 30-Second Climb
 
-Install `baa` with Python `>= 3.11` (zero runtime dependencies):
+Install Goatmap once as an agent plugin (Python `>= 3.11`, zero runtime dependencies, no PyPI package required) and run `skills/goat-trail/scripts/baa.py` directly, or run `uses: dieps13/goatmap@v0.6.0` in GitHub Actions CI (`action.yml`). Optional standalone CLI install from GitHub:
 
 ```sh
-pip install goatmap
+uvx --from git+https://github.com/dieps13/goatmap.git baa --version
+pip install git+https://github.com/dieps13/goatmap.git
 ```
 
 Pick your trail and scaffold `goat/`:
@@ -142,7 +143,7 @@ One clean folder holds the entire map. Nothing leaks across your repository unle
 
 ```text
 AGENTS.md                   # Short session-start router (<= 80 lines)
-.githooks/pre-commit        # Runs fast checks before every commit
+.githooks/pre-commit        # Optional (--hooks): runs fast checks before commit
 goat/
   config.toml               # Active profile, mode, reviewer, budgets, commands
   LAWS.md                   # Hard rules and safety invariants (<= 100 lines)
@@ -239,7 +240,7 @@ Copy playbooks from `packs/craft/<name>.md` into `goat/craft/`, and copy automat
 
 ## Bring the Goat into Your Agent
 
-Two focused skills share thin manifests under `./skills/` with zero duplicated prompt files: [skills/goat-trail/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md) (bootstrap, setup interview, and daily operation) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (headless brownfield reconnaissance, Markdown briefing, and blast-radius/diff-risk scout). Install the `baa` CLI separately with Python `>= 3.11`.
+Two focused skills share thin manifests under `./skills/` with zero duplicated prompt files: [skills/goat-trail/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md) (bootstrap, setup interview, daily operation, and `scripts/baa.py`) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (headless brownfield reconnaissance and `scripts/scout.py`). No separate PyPI or `pip` install is needed when installed as a plugin repo; add `uses: dieps13/goatmap@v0.6.0` to downstream GitHub Actions CI to run `action.yml`.
 
 **Claude Code** (two prompts):
 
@@ -273,7 +274,7 @@ agy plugin install https://github.com/dieps13/goatmap
 
 | Command | Key Flags | Purpose |
 | :--- | :--- | :--- |
-| `baa init` | `--profile {prod,lab,rnd}`, `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (plus root `literature/` when `literature` enabled), composed rules, config, and `.githooks/pre-commit` |
+| `baa init` | `--profile {prod,lab,rnd}`, `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--hooks`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (plus root `literature/` when `literature` enabled), composed rules, config, and optional `.githooks/pre-commit` (`--hooks`) |
 | `baa status` | `--all`, `--map` | Read-only health report: active policy, derived `goat/tracks/` states, git summary, optional symbol map |
 | `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main` | Run `markdown-dag`, `camp-guard`, `safety`, `protected-files`, `tracks-health`, `branch-guard`, `gear-checks`, plus `[commands]` |
 

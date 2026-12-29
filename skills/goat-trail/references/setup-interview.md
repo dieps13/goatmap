@@ -22,7 +22,7 @@ Skip any question already answered by the repository or the user prompt:
 
 1. **Capabilities (3 Yes/No toggles):** Do you need normative `specs` (`build`), research `briefs` (`lab`/`deliver`), and/or a `literature` archive (`survey`)? (Presets: `prod`, `lab`, `rnd`, or override with `--with specs,briefs,literature`.)
 2. **Control mode:** Fast solo with safety floor (`cruise`), 2-Gate Batch Autonomy (`guided`, default), or high-rigor locking `goat/TRAIL.md` (`strict`)?
-3. **Footprint:** Shared repository setup (default: root `AGENTS.md`, `README.md`, `.githooks/pre-commit`) or zero-footprint local trial inside `goat/` only (`--local`)?
+3. **Footprint:** Shared repository setup (default: root `AGENTS.md` and `README.md`; add `--hooks` only if local `.githooks/pre-commit` is wanted) or zero-footprint local trial inside `goat/` only (`--local`)?
 4. **Top pain points (optional):** Pick only relevant guardrails (for example: lint suppressions, hardcoded local paths, architecture boundaries, notebooks, or BibTeX citations).
 
 ## 3. Decision Matrix (Needs -> Flags & Packs)
@@ -34,6 +34,7 @@ Skip any question already answered by the repository or the user prompt:
 | High-rigor production repo | `baa init --profile prod --mode strict --reviewer both` |
 | Protect `main`/`master` after a release tag | Add `--protect-main` (and optional `--protect-after-tag "v*"`) to `baa init` |
 | Require tracks for larger code edits | Copy `packs/checks/work_item_guard.py` -> `goat/gear/` |
+| Enforce fast checks before local `git commit` | Add `--hooks` to `baa init` |
 | Try quietly without touching team root | Add `--local` to any `baa init` command above |
 | Research / R&D with papers and experiments | `baa init --profile lab --mode guided --reviewer both` |
 | Hybrid robotics / applied AI (`specs` + `briefs` + `literature`) | `baa init --profile rnd --mode guided --reviewer both` |
@@ -59,7 +60,7 @@ Treat `packs/` items like opt-in mods installed alongside existing rules:
 ## 5. Gate 1 Approval and Verification Floor
 
 1. Present one compact Gate 1 plan listing:
-   - Whether `baa` is installed (`baa --version`) or needs `pip install goatmap`.
+   - Whether `python "<skill-dir>/scripts/baa.py" --version` (or installed `baa --version`) runs cleanly.
    - Exact `baa init` command (offer `--dry-run` first when unsure).
    - Selected `packs/craft/` and `packs/checks/` items (marking skipped existing files).
    - Draft `[commands].fast` and `[commands].full` entries for `goat/config.toml`.
