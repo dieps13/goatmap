@@ -1194,8 +1194,9 @@ def build_default_blueprint(survey: dict[str, Any]) -> dict[str, Any]:
     protected = [
         "goat/config.toml",
         "goat/LAWS.md",
-        ".githooks/*",
     ]
+    if has_existing_hooks:
+        protected.append(".githooks/*")
     raw_config_files = toolchain.get("configFiles")
     if isinstance(raw_config_files, list):
         config_names = {str(p) for p in raw_config_files}
@@ -1205,14 +1206,14 @@ def build_default_blueprint(survey: dict[str, Any]) -> dict[str, Any]:
         if cfg in config_names:
             protected.append(cfg)
 
-    init_cmd = "baa init --profile prod --mode guided --reviewer both"
+    init_cmd = "baa init --with specs --mode guided --reviewer both"
     if has_existing_hooks:
         init_cmd += "  # inspect existing .githooks/pre-commit first"
 
     loose = [n["name"] for n in survey.get("nodes", []) if n.get("looseRockReasons")][:5]
     return {
         "initCommand": init_cmd,
-        "recommendedProfile": "prod",
+        "recommendedCapabilities": ["specs"],
         "recommendedMode": "guided",
         "configDraft": {
             "protectedFiles": protected,

@@ -23,8 +23,8 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         print(
-            "fix: Install the full Goatmap plugin repository or run "
-            "'pip install git+https://github.com/dieps13/goatmap.git'.",
+            "fix: Install the full Goatmap plugin repository so src/goatmap/ sits "
+            "alongside skills/.",
             file=sys.stderr,
         )
         return 2

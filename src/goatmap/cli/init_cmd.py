@@ -1,6 +1,5 @@
 """Repository scaffolding for `baa init` (default and --local modes)."""
 
-import os
 import time
 from pathlib import Path
 
@@ -15,23 +14,18 @@ from goatmap.core import (
     Finding,
     GateResult,
     GitError,
-    ProfileName,
     ReviewerKind,
     SafetyError,
     atomic_write_text,
     default_reviewer_for_mode,
     elapsed_ms,
     ensure_within_root,
-    get_hooks_path,
     is_git_repo,
     read_text_utf8,
     refuse_reparse_chain,
     resolve_git_path,
-    set_hooks_path,
     update_fenced_block,
 )
-
-_PRE_COMMIT_REL_PATH = ".githooks/pre-commit"
 
 
 def _prepare_local_exclude(safe_root: Path) -> tuple[Path, str | None]:
@@ -56,136 +50,19 @@ def _prepare_local_exclude(safe_root: Path) -> tuple[Path, str | None]:
     return exclude_path, f"{normalized}{sep}{entry}\n"
 
 
-def _configure_hooks(
-    safe_root: Path,
-    *,
-    local: bool,
-    hooks: bool,
-    dry_run: bool,
-    force: bool,
-) -> GateResult:
-    started = time.perf_counter()
-    if local:
-        return GateResult(
-            "hooks",
-            "skip",
-            elapsed_ms(started),
-            (
-                Finding(
-                    path=None,
-                    line=None,
-                    rule="hooks-local-manual",
-                    message="Local mode left git hooks untouched",
-                    fix=f"Add '{CLI_NAME} check --fast' to your existing pre-commit hook",
-                ),
-            ),
-        )
-    if not hooks:
-        return GateResult(
-            "hooks",
-            "skip",
-            elapsed_ms(started),
-            (
-                Finding(
-                    path=None,
-                    line=None,
-                    rule="hooks-opt-in",
-                    message="Git pre-commit hooks not enabled (opt-in)",
-                    fix=f"Re-run '{CLI_NAME} init --hooks' if you want a local pre-commit hook",
-                ),
-            ),
-        )
-    if not is_git_repo(safe_root):
-        return GateResult(
-            "hooks",
-            "skip",
-            elapsed_ms(started),
-            (
-                Finding(
-                    path=None,
-                    line=None,
-                    rule="hooks-not-git",
-                    message=(
-                        "Not a git repository; hooks not installed and 'baa check' requires git"
-                    ),
-                    fix=f"Run 'git init -b main' then '{CLI_NAME} init'",
-                ),
-            ),
-        )
-
-    existing_hooks_path = get_hooks_path(safe_root)
-    normalized_hooks_path = (
-        existing_hooks_path.replace("\\", "/").removeprefix("./").rstrip("/")
-        if existing_hooks_path is not None
-        else None
-    )
-    if normalized_hooks_path == ".githooks":
-        return GateResult("hooks", "pass", elapsed_ms(started))
-
-    default_hook_path = resolve_git_path(safe_root, "hooks/pre-commit")
-    has_hooks_path_conflict = normalized_hooks_path is not None
-    has_default_hook_conflict = existing_hooks_path is None and os.path.lexists(
-        default_hook_path
-    )
-    if (has_hooks_path_conflict or has_default_hook_conflict) and not force:
-        conflict_label = (
-            existing_hooks_path
-            if has_hooks_path_conflict and existing_hooks_path
-            else "hooks/pre-commit"
-        )
-        return GateResult(
-            "hooks",
-            "skip",
-            elapsed_ms(started),
-            (
-                Finding(
-                    path=conflict_label,
-                    line=None,
-                    rule="hooks-conflict",
-                    message=f"Existing git hook configuration preserved: {conflict_label}",
-                    fix=(
-                        f"Add '{CLI_NAME} check --fast' to your existing hook "
-                        f"or re-run '{CLI_NAME} init --force'"
-                    ),
-                ),
-            ),
-        )
-
-    if dry_run:
-        return GateResult(
-            "hooks",
-            "skip",
-            elapsed_ms(started),
-            (
-                Finding(
-                    path=None,
-                    line=None,
-                    rule="hooks-dry-run",
-                    message="Dry run did not update git core.hooksPath",
-                    fix=None,
-                ),
-            ),
-        )
-
-    set_hooks_path(safe_root, ".githooks")
-    return GateResult("hooks", "pass", elapsed_ms(started))
-
-
 def run_init(
     repo_root: Path,
     *,
     local: bool = False,
-    hooks: bool = False,
     dry_run: bool = False,
     force: bool = False,
-    profile: ProfileName = "prod",
     capabilities: tuple[str, ...] | None = None,
     mode: ControlMode = "guided",
     reviewer: ReviewerKind | None = None,
     protect_main: bool = False,
     protect_after_tag: str = "",
 ) -> tuple[ExitCode, list[GateResult]]:
-    """Scaffold Goatmap v2 Markdown structure, goat/config.toml, and optional pre-commit hook."""
+    """Scaffold Goatmap v2 Markdown structure and minimal goat/config.toml."""
     safe_root = ensure_within_root(repo_root, repo_root)
     if not safe_root.exists() or not safe_root.is_dir():
         raise ConfigError(
@@ -227,14 +104,12 @@ def run_init(
 
     effective_reviewer = default_reviewer_for_mode(mode) if reviewer is None else reviewer
     try:
-        templates, empty_dirs = get_init_plan(
-            profile, local=local, hooks=hooks, capabilities=capabilities
-        )
+        templates, empty_dirs = get_init_plan(capabilities=capabilities, local=local)
     except ValueError as exc:
         raise ConfigError(
             str(exc),
             fix=(
-                f"Run '{CLI_NAME} init --help' for valid --profile, --with, "
+                f"Run '{CLI_NAME} init --help' for valid --with, "
                 "--mode, and --reviewer values."
             ),
         ) from exc
@@ -264,11 +139,9 @@ def run_init(
         try:
             template_text = render_template(
                 spec.template_name,
-                profile=profile,
                 capabilities=capabilities,
                 mode=mode,
                 reviewer=effective_reviewer,
-                hooks=hooks and not local,
                 protect_branches=protect_branches,
                 protect_after_tag=cleaned_tag,
             ).replace("\r\n", "\n")
@@ -276,7 +149,7 @@ def run_init(
             raise ConfigError(
                 str(exc),
                 fix=(
-                    f"Run '{CLI_NAME} init --help' for valid --profile, "
+                    f"Run '{CLI_NAME} init --help' for valid --with, "
                     "--mode, and --reviewer values."
                 ),
             ) from exc
@@ -348,10 +221,8 @@ def run_init(
             dir_path.mkdir(parents=True, exist_ok=True)
         dir_duration_ms += elapsed_ms(dir_apply_started)
 
-        for rel_path, target, content in planned_writes:
+        for _rel_path, target, content in planned_writes:
             atomic_write_text(target, content, root=safe_root)
-            if os.name != "nt" and rel_path == _PRE_COMMIT_REL_PATH:
-                target.chmod(0o755)
         if local_exclude_plan is not None:
             exclude_path, exclude_content = local_exclude_plan
             if exclude_content is not None:
@@ -365,10 +236,7 @@ def run_init(
         if skipped_findings
         else GateResult("files", "pass", files_duration_ms)
     )
-    hooks_result = _configure_hooks(
-        safe_root, local=local, hooks=hooks, dry_run=dry_run, force=force
-    )
-    results = [directories_result, files_result, hooks_result]
+    results = [directories_result, files_result]
     exit_code = (
         ExitCode.FAIL if any(result.status == "fail" for result in results) else ExitCode.PASS
     )

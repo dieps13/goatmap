@@ -18,7 +18,6 @@ DOC_FILES = (
     "skills/goat-trail/SKILL.md",
     "skills/goat-trail/references/commands.md",
     "src/goatmap/assets/templates/AGENTS.md.tmpl",
-    "src/goatmap/assets/templates/githooks_pre-commit.tmpl",
 )
 
 
@@ -40,7 +39,7 @@ HOOK_PATH = ".githooks/pre-commit"
 _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 _CHAIN_SPLIT_RE = re.compile(r"&&|\|\||[|;>]")
-_BAA_INVOCATION_RE = re.compile(r"(?:^|\s|[/\\])baa(?:\.exe)?\s+([^\n]+)")
+_BAA_INVOCATION_RE = re.compile(r"(?:^|\s|[/\\])baa(?:\.py|\.exe)?\s+([^\n]+)")
 _SHELL_INTERP_WORDS = frozenset({"command", "cli", "harness", "is", "not", "or", "baa"})
 
 

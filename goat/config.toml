@@ -1,7 +1,9 @@
 version = 2
-profile = "prod"
-mode = "guided"
-reviewer = "both"
+
+[capabilities]
+specs = true
+briefs = false
+literature = false
 
 [budgets]
 agents_max_lines = 80

@@ -54,14 +54,16 @@ def _load_lab_tracks(root: Path) -> frozenset[str]:
     if not config_path.is_file():
         return frozenset({"lab"})
     parsed = tomllib.loads(config_path.read_text(encoding="utf-8-sig"))
-    profile = str(parsed.get("profile", "prod"))
     tracks = parsed.get("tracks")
     if isinstance(tracks, dict) and "lab_tracks" in tracks:
         raw_lab = tracks["lab_tracks"]
         if isinstance(raw_lab, list):
             return frozenset(str(name) for name in raw_lab)
         return frozenset()
-    return frozenset({"lab"}) if profile == "lab" else frozenset()
+    capabilities = parsed.get("capabilities")
+    if isinstance(capabilities, dict):
+        return frozenset({"lab"}) if bool(capabilities.get("briefs", False)) else frozenset()
+    return frozenset()
 
 
 def _parse_headers(text: str) -> dict[str, str]:

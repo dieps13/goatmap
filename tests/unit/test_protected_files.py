@@ -14,12 +14,13 @@ from goatmap.core import (
 from goatmap.gates.protected_files import run_protected_files
 
 
-def _cfg() -> GoatMapConfig:
+def _cfg(files: tuple[str, ...] | None = None) -> GoatMapConfig:
+    protected = ProtectedConfig(files=files) if files is not None else ProtectedConfig()
     return GoatMapConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),
-        protected=ProtectedConfig(),
+        protected=protected,
         camp=CampConfig(),
         commands=CommandsConfig(),
     )
@@ -72,7 +73,14 @@ def test_protected_files_pass_fail_allow_and_error(tmp_path: Path) -> None:
 
     (repo / "goat" / "LAWS.md").write_text("# Changed\n", encoding="utf-8")
     (repo / ".githooks" / "pre-commit").unlink()
-    failed = run_protected_files(repo, _cfg())
+    default_failed = run_protected_files(repo, _cfg())
+    assert default_failed.id == "protected-files"
+    assert default_failed.status == "fail"
+    assert {f.path for f in default_failed.findings} == {"goat/LAWS.md"}
+
+    failed = run_protected_files(
+        repo, _cfg(files=("goat/config.toml", "goat/LAWS.md", ".githooks/*"))
+    )
     assert failed.id == "protected-files"
     assert failed.status == "fail"
     assert {f.path for f in failed.findings} == {"goat/LAWS.md", ".githooks/pre-commit"}

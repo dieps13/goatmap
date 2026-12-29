@@ -7,14 +7,13 @@ from pathlib import Path
 from goatmap.core import (
     BudgetsConfig,
     CampConfig,
+    CapabilitiesConfig,
     CommandsConfig,
     DagConfig,
     GoatMapConfig,
-    ProfileName,
     ProtectedConfig,
-    default_tracks_for_profile,
+    default_tracks_for_capabilities,
 )
-from goatmap.core.config import default_capabilities_for_profile
 from goatmap.gates.markdown_dag import run_markdown_dag
 
 
@@ -22,8 +21,9 @@ def _cfg(
     *,
     enforce: bool = True,
     budgets: BudgetsConfig | None = None,
-    profile: ProfileName = "prod",
+    capabilities: CapabilitiesConfig | None = None,
 ) -> GoatMapConfig:
+    caps = capabilities or CapabilitiesConfig(specs=True, briefs=False, literature=False)
     return GoatMapConfig(
         version=2,
         budgets=budgets or BudgetsConfig(),
@@ -31,9 +31,8 @@ def _cfg(
         protected=ProtectedConfig(),
         camp=CampConfig(),
         commands=CommandsConfig(),
-        profile=profile,
-        capabilities=default_capabilities_for_profile(profile),
-        tracks=default_tracks_for_profile(profile),
+        capabilities=caps,
+        tracks=default_tracks_for_capabilities(caps),
     )
 
 
@@ -349,14 +348,15 @@ def _seed_valid_lab_tree(root: Path) -> None:
     _write(root, "literature/archive/notes.md", "# Ignored\n[broken](missing.md)\n")
 
 
-def test_markdown_dag_lab_profile_valid_tree(tmp_path: Path) -> None:
+def test_markdown_dag_research_capabilities_valid_tree(tmp_path: Path) -> None:
     _seed_valid_lab_tree(tmp_path)
-    result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    research_caps = CapabilitiesConfig(specs=False, briefs=True, literature=True)
+    result = run_markdown_dag(tmp_path, _cfg(capabilities=research_caps))
     assert result.status == "pass"
     assert result.findings == ()
 
 
-def test_markdown_dag_lab_profile_rules_and_refs_pdf_link(tmp_path: Path) -> None:
+def test_markdown_dag_research_rules_and_refs_pdf_link(tmp_path: Path) -> None:
     _seed_valid_lab_tree(tmp_path)
     _write(tmp_path, "literature/archive/smith2025.pdf", "%PDF-1.7\n")
     # LIT_FINDING strict 0-link leaf
@@ -406,7 +406,8 @@ def test_markdown_dag_lab_profile_rules_and_refs_pdf_link(tmp_path: Path) -> Non
         "# Ship\n\n[exp](../../lab/01-exp/plan.md)\n",
     )
 
-    lab_result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    research_caps = CapabilitiesConfig(specs=False, briefs=True, literature=True)
+    lab_result = run_markdown_dag(tmp_path, _cfg(capabilities=research_caps))
     assert lab_result.status == "fail"
     rules_by_path = {(f.path, f.rule) for f in lab_result.findings}
     assert ("literature/findings/bad-leaf.md", "dag-forbidden-link") in rules_by_path
@@ -418,8 +419,8 @@ def test_markdown_dag_lab_profile_rules_and_refs_pdf_link(tmp_path: Path) -> Non
     assert ("literature/surveys/pdf-link.md", "dag-lit-archive-link") in rules_by_path
     assert ("goat/tracks/deliver/01-ship/plan.md", "dag-forbidden-link") in rules_by_path
 
-    # Prod profile also forbids literature/archive/ links, without enforcing lab sections.
-    prod_result = run_markdown_dag(tmp_path, _cfg(profile="prod"))
+    # specs-only also forbids literature/archive/ links, without enforcing research sections.
+    prod_result = run_markdown_dag(tmp_path, _cfg())
     prod_rules = {(f.path, f.rule) for f in prod_result.findings}
     assert ("literature/surveys/pdf-link.md", "dag-lit-archive-link") in prod_rules
     assert ("goat/map/briefs/missing-hyp", "brief-missing-section") not in prod_rules
@@ -431,7 +432,8 @@ def test_markdown_dag_lab_brief_groups_and_cycles(tmp_path: Path) -> None:
     # Root brief files missing Hypotheses & Kill Criteria fail on goat/map/briefs.
     _write(tmp_path, "goat/map/briefs/problem-statement.md", "# Problem\n")
     _write(tmp_path, "goat/map/briefs/methodology.md", "# Methodology\n")
-    root_missing = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    research_caps = CapabilitiesConfig(specs=False, briefs=True, literature=True)
+    root_missing = run_markdown_dag(tmp_path, _cfg(capabilities=research_caps))
     assert root_missing.status == "fail"
     assert ("goat/map/briefs", "brief-missing-section") in {
         (f.path, f.rule) for f in root_missing.findings
@@ -451,7 +453,7 @@ def test_markdown_dag_lab_brief_groups_and_cycles(tmp_path: Path) -> None:
     )
     _write(tmp_path, "goat/map/briefs/study-b/problem-statement.md", "# B\n")
     _write(tmp_path, "goat/map/briefs/study-b/methodology.md", "# B Method\n")
-    multi_result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    multi_result = run_markdown_dag(tmp_path, _cfg(capabilities=research_caps))
     assert multi_result.status == "fail"
     multi_rules = {(f.path, f.rule) for f in multi_result.findings}
     assert ("goat/map/briefs/study-b", "brief-missing-section") in multi_rules
@@ -463,7 +465,7 @@ def test_markdown_dag_lab_brief_groups_and_cycles(tmp_path: Path) -> None:
     _write(tmp_path, "goat/map/briefs/b.md", "# B\n\n[a](a.md)\n")
     _write(tmp_path, "literature/surveys/s1.md", "# S1\n\n[s2](s2.md)\n")
     _write(tmp_path, "literature/surveys/s2.md", "# S2\n\n[s1](s1.md)\n")
-    cycle_result = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    cycle_result = run_markdown_dag(tmp_path, _cfg(capabilities=research_caps))
     assert cycle_result.status == "fail"
     cycle_paths = {f.path for f in cycle_result.findings if f.rule == "dag-cycle"}
     assert cycle_paths & {"goat/map/briefs/a.md", "goat/map/briefs/b.md"}
@@ -610,15 +612,16 @@ def test_markdown_dag_rnd_allows_specs_briefs_and_literature_together(tmp_path: 
         "# Exp\n\n[spec](../../../map/specs/features/core/flight.md) "
         "[brief](../../../map/briefs/foundations/overview.md)\n",
     )
-    rnd_cfg = _cfg(profile="rnd")
-    assert run_markdown_dag(tmp_path, rnd_cfg).status == "pass"
+    all_cfg = _cfg(capabilities=CapabilitiesConfig(specs=True, briefs=True, literature=True))
+    assert run_markdown_dag(tmp_path, all_cfg).status == "pass"
 
     # Capability-gated hygiene: specs=False skips spec-missing-section while checking briefs.
     _write(tmp_path, "goat/map/specs/features/core/incomplete.md", "# Draft Spec\n")
-    lab_res = run_markdown_dag(tmp_path, _cfg(profile="lab"))
+    no_specs_caps = CapabilitiesConfig(specs=False, briefs=True, literature=True)
+    lab_res = run_markdown_dag(tmp_path, _cfg(capabilities=no_specs_caps))
     lab_rules = {(f.path, f.rule) for f in lab_res.findings}
     assert ("goat/map/specs/features/core/incomplete.md", "spec-missing-section") not in lab_rules
 
-    rnd_res = run_markdown_dag(tmp_path, rnd_cfg)
-    rnd_rules = {(f.path, f.rule) for f in rnd_res.findings}
-    assert ("goat/map/specs/features/core/incomplete.md", "spec-missing-section") in rnd_rules
+    all_res = run_markdown_dag(tmp_path, all_cfg)
+    all_rules = {(f.path, f.rule) for f in all_res.findings}
+    assert ("goat/map/specs/features/core/incomplete.md", "spec-missing-section") in all_rules

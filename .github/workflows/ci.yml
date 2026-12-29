@@ -28,10 +28,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install package and dev tools
+      - name: Install dev tools
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          python -m pip install "ruff>=0.11" "pyright>=1.1.390" "pytest>=8.3" "tach>=0.30"
 
       - name: Run ruff
         run: ruff check .
@@ -46,7 +46,7 @@ jobs:
         run: pytest -q
 
       - name: Run baa status
-        run: baa status
+        run: python skills/goat-trail/scripts/baa.py status
 
       - name: Run baa check
-        run: baa check
+        run: python skills/goat-trail/scripts/baa.py check

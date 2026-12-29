@@ -106,10 +106,7 @@ def _check_hooks(safe_root: Path, *, has_git: bool) -> GateResult:
                 line=None,
                 rule="hooks-not-configured",
                 message="git core.hooksPath is not set to .githooks",
-                fix=(
-                    f"Run '{CLI_NAME} init --hooks' "
-                    f"(or add '{CLI_NAME} check --fast' to your hook)"
-                ),
+                fix="Run 'git config core.hooksPath .githooks'",
             ),
         ),
     )
@@ -154,9 +151,6 @@ def run_status(
     cfg_started = time.perf_counter()
     try:
         config = load_config(safe_root)
-        repo_info["profile"] = config.profile
-        repo_info["mode"] = config.mode
-        repo_info["reviewer"] = config.reviewer
         repo_info["capabilities"] = [
             name
             for name, enabled in (

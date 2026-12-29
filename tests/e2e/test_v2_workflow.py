@@ -230,7 +230,7 @@ def test_v3_lab_profile_cruise_workflow(
     (repo / "src" / "model.py").write_text("def run_exp() -> None:\n    pass\n", encoding="utf-8")
 
     init_code, _, _ = _run_baa(
-        capsys, ["-C", str(repo), "init", "--profile", "lab", "--mode", "cruise"]
+        capsys, ["-C", str(repo), "init", "--with", "briefs,literature", "--mode", "cruise"]
     )
     assert init_code == 0
     assert (repo / "literature" / "sources.bib").is_file()
@@ -250,7 +250,8 @@ def test_v3_lab_profile_cruise_workflow(
 
     st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status"])
     assert st_code == 0
-    assert "profile=lab mode=cruise reviewer=agent" in st_out
+    assert "capabilities=briefs,literature" in st_out
+    assert "profile=" not in st_out
 
     # Commit scaffolded baseline before testing gitignored PDFs and lab works
     _git(repo, "add", ".")
@@ -293,9 +294,10 @@ def test_v3_lab_profile_cruise_workflow(
     j_code, j_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--all", "--json"])
     assert j_code == 0
     payload = json.loads(j_out)
-    assert payload["repo"]["profile"] == "lab"
-    assert payload["repo"]["mode"] == "cruise"
-    assert payload["repo"]["reviewer"] == "agent"
+    assert payload["repo"]["capabilities"] == ["briefs", "literature"]
+    assert "profile" not in payload["repo"]
+    assert "mode" not in payload["repo"]
+    assert "reviewer" not in payload["repo"]
     by_id = {w["item_id"]: w for w in payload["tracks"]}
     assert by_id["2026-12-24-h1"]["status"] == "DONE"
     assert "outcome=confirmed" in by_id["2026-12-24-h1"]["detail"]
@@ -319,7 +321,7 @@ def test_v3_strict_mode_protects_process_md(
     assert init_code == 0
     st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status"])
     assert st_code == 0
-    assert "profile=prod mode=strict reviewer=both" in st_out
+    assert "capabilities=specs" in st_out
 
     _git(repo, "add", ".")
     _git(repo, "commit", "--no-verify", "-m", "chore: init baa strict")
@@ -488,49 +490,56 @@ def test_init_preserves_custom_fenced_agents_without_force(
     assert "[ERR]" in err_out
 
 
-def test_rnd_preset_with_flag_and_oversized_agents_warning(
+def test_all_capabilities_with_none_and_oversized_agents_warning(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    rnd_repo = tmp_path / "rndrepo"
-    rnd_repo.mkdir()
-    _init_git_repo(rnd_repo)
-    (rnd_repo / "AGENTS.md").write_text("# Legacy\n" + "line\n" * 60, encoding="utf-8")
+    full_repo = tmp_path / "fullrepo"
+    full_repo.mkdir()
+    _init_git_repo(full_repo)
+    (full_repo / "AGENTS.md").write_text("# Legacy\n" + "line\n" * 60, encoding="utf-8")
 
-    code, out, _ = _run_baa(capsys, ["-C", str(rnd_repo), "init", "--profile", "rnd"])
+    code, out, _ = _run_baa(
+        capsys, ["-C", str(full_repo), "init", "--with", "specs,briefs,literature"]
+    )
     assert code == 0
     assert "agents-budget-exceeded" in out
-    assert (rnd_repo / "goat" / "map" / "specs" / "features" / "_template.md").is_file()
-    assert (rnd_repo / "goat" / "map" / "briefs" / "_template.md").is_file()
-    assert (rnd_repo / "literature" / "sources.bib").is_file()
-    assert not (rnd_repo / "literature" / "surveys").exists()
-    assert (rnd_repo / "goat" / "tracks" / "debug").is_dir()
+    assert (full_repo / "goat" / "map" / "specs" / "features" / "_template.md").is_file()
+    assert (full_repo / "goat" / "map" / "briefs" / "_template.md").is_file()
+    assert (full_repo / "literature" / "sources.bib").is_file()
+    assert not (full_repo / "literature" / "surveys").exists()
+    assert (full_repo / "goat" / "tracks" / "debug").is_dir()
 
-    st_code, st_out, _ = _run_baa(capsys, ["-C", str(rnd_repo), "status", "--json"])
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(full_repo), "status", "--json"])
     assert st_code == 0
     payload = json.loads(st_out)
-    assert payload["repo"]["profile"] == "rnd"
     assert payload["repo"]["capabilities"] == ["specs", "briefs", "literature"]
 
-    custom_repo = tmp_path / "customrepo"
-    custom_repo.mkdir()
-    _init_git_repo(custom_repo)
-    c_code, _, _ = _run_baa(
-        capsys, ["-C", str(custom_repo), "init", "--with", "briefs,literature"]
-    )
-    assert c_code == 0
-    assert not (custom_repo / "goat" / "map" / "specs").exists()
-    assert (custom_repo / "goat" / "map" / "briefs" / "_template.md").is_file()
-    assert (custom_repo / "literature" / "sources.bib").is_file()
-    assert _run_baa(capsys, ["-C", str(custom_repo), "check"])[0] == 0
+    none_repo = tmp_path / "nonerepo"
+    none_repo.mkdir()
+    _init_git_repo(none_repo)
+    n_code, _, _ = _run_baa(capsys, ["-C", str(none_repo), "init", "--with", "none"])
+    assert n_code == 0
+    assert not (none_repo / "goat" / "map" / "specs").exists()
+    assert not (none_repo / "goat" / "map" / "briefs").exists()
+    assert not (none_repo / "literature").exists()
+    assert (none_repo / "goat" / "tracks" / "debug").is_dir()
+    assert _run_baa(capsys, ["-C", str(none_repo), "check"])[0] == 0
+    st_none_code, st_none_out, _ = _run_baa(capsys, ["-C", str(none_repo), "status"])
+    assert st_none_code == 0
+    assert "capabilities=none" in st_none_out
 
-    bad_with_code, _, _ = _run_baa(
-        capsys, ["-C", str(custom_repo), "init", "--with", "bogus"]
-    )
-    assert bad_with_code == 2
+    for bad_args in (
+        ["-C", str(none_repo), "init", "--with", "bogus"],
+        ["-C", str(none_repo), "init", "--with", "none,specs"],
+        ["-C", str(none_repo), "init", "--profile", "lab"],
+        ["-C", str(none_repo), "init", "--hooks"],
+    ):
+        bad_code, _, _ = _run_baa(capsys, bad_args)
+        assert bad_code == 2
 
 
-def test_init_hooks_opt_in_and_status_detection(
+def test_status_detects_manual_pre_commit_hook(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -538,22 +547,15 @@ def test_init_hooks_opt_in_and_status_detection(
     repo.mkdir()
     _init_git_repo(repo)
 
-    code, _, _ = _run_baa(capsys, ["-C", str(repo), "init", "--hooks"])
+    code, _, _ = _run_baa(capsys, ["-C", str(repo), "init"])
     assert code == 0
-    assert (repo / ".githooks" / "pre-commit").is_file()
-    assert _git(repo, "config", "--get", "core.hooksPath").stdout.strip() == ".githooks"
-    cfg_text = (repo / "goat" / "config.toml").read_text(encoding="utf-8")
-    assert '".githooks/*"' in cfg_text
+    assert not (repo / ".githooks" / "pre-commit").exists()
 
-    st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
-    assert st_code == 0
-    hooks_entry = next(
-        item for item in json.loads(st_out)["health"] if item["id"] == "hooks"
-    )
-    assert hooks_entry["status"] == "pass"
+    hook = repo / ".githooks" / "pre-commit"
+    hook.parent.mkdir(parents=True, exist_ok=True)
+    hook.write_text("#!/usr/bin/env sh\nexit 0\n", encoding="utf-8")
 
     # When pre-commit exists without core.hooksPath, status emits hooks-not-configured.
-    _git(repo, "config", "--unset", "core.hooksPath")
     st2_code, st2_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
     assert st2_code == 0
     hooks_skip = next(
@@ -562,8 +564,16 @@ def test_init_hooks_opt_in_and_status_detection(
     assert hooks_skip["status"] == "skip"
     assert hooks_skip["findings"][0]["rule"] == "hooks-not-configured"
 
-    # Removing .githooks/pre-commit silences the warning again.
-    (repo / ".githooks" / "pre-commit").unlink()
+    _git(repo, "config", "core.hooksPath", ".githooks")
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
+    assert st_code == 0
+    hooks_entry = next(
+        item for item in json.loads(st_out)["health"] if item["id"] == "hooks"
+    )
+    assert hooks_entry["status"] == "pass"
+
+    # Removing .githooks/pre-commit keeps hooks passing.
+    hook.unlink()
     st3_code, st3_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
     assert st3_code == 0
     hooks_pass = next(

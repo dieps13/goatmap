@@ -115,14 +115,11 @@ def format_status_text(
     lines: list[str] = ["HEALTH:"]
     lines.append(format_check_text(health, exit_code))
 
-    cfg_parts = [
-        f"{key}={_sanitize_line(str(repo_info[key]))}"
-        for key in ("profile", "mode", "reviewer")
-        if repo_info.get(key) is not None
-    ]
+    cfg_parts: list[str] = []
     raw_caps = repo_info.get("capabilities")
-    if isinstance(raw_caps, list) and raw_caps:
-        caps_str = ",".join(_sanitize_line(str(item)) for item in cast(list[object], raw_caps))
+    if isinstance(raw_caps, list):
+        caps_items = [_sanitize_line(str(item)) for item in cast(list[object], raw_caps)]
+        caps_str = ",".join(caps_items) if caps_items else "none"
         cfg_parts.append(f"capabilities={caps_str}")
     lines.append(f"REPO: {' '.join(cfg_parts)}" if cfg_parts else "REPO:")
     if repo_info.get("is_git"):

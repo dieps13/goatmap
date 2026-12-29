@@ -19,8 +19,8 @@ Every playbook under `packs/craft/` is pure ASCII, concise, and contains zero ou
 
 ## Recommended Starter Sets
 
-- **`prod` starter:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (add `no_local_paths.py` when hardcoded paths are a risk).
-- **`lab` starter:** `text-style.md`, `env-and-config.md`, `citations.md`, `survey.md`, `data-hygiene.md`, `experiments.md` plus `bib_citekey_parity.py`, `archive_naming.py`, and `one_way_src_boundary.py` (add `ipynb_clean.py` if using notebooks).
+- **Software (`specs`) starter:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (add `no_local_paths.py` when hardcoded paths are a risk).
+- **Research (`briefs`/`literature`) starter:** `text-style.md`, `env-and-config.md`, `citations.md`, `survey.md`, `data-hygiene.md`, `experiments.md` plus `bib_citekey_parity.py`, `archive_naming.py`, and `one_way_src_boundary.py` (add `ipynb_clean.py` if using notebooks).
 
 ## Craft Playbooks (`packs/craft/` -> `goat/craft/`)
 
@@ -42,7 +42,7 @@ Every playbook under `packs/craft/` is pure ASCII, concise, and contains zero ou
 | [text-style.md](craft/text-style.md) | No emojis or icons, ASCII status tags, English code/docs, UTF-8/LF |
 | [writing.md](craft/writing.md) | Rule-to-check lifecycle, match form to failure, trigger-only headings |
 
-### Research & `lab` Profile
+### Research (`briefs` / `literature`)
 
 | Playbook | Purpose |
 | :--- | :--- |
@@ -62,10 +62,10 @@ Every playbook under `packs/craft/` is pure ASCII, concise, and contains zero ou
 | [no_emoji.py](checks/no_emoji.py) | Common | Emojis or decorative icons while allowing UTF-8 localized text |
 | [no_emoji_ascii.py](checks/no_emoji_ascii.py) | Common | Emojis or non-ASCII bytes outside localization paths |
 | [no_local_paths.py](checks/no_local_paths.py) | Common | Hardcoded user-specific local filesystem paths in code/config |
-| [archive_naming.py](checks/archive_naming.py) | `lab` | Bad `literature/archive/` `[topic/]PDF` names or missing/invalid `- **Archive:**` metadata |
-| [bib_citekey_parity.py](checks/bib_citekey_parity.py) | `lab` | Finding notes missing matching citekeys in `literature/sources.bib` |
-| [ipynb_clean.py](checks/ipynb_clean.py) | `lab` | `.ipynb` files retaining cell outputs or execution counts |
-| [one_way_src_boundary.py](checks/one_way_src_boundary.py) | `lab` | Python modules in `src/` importing from `experiments`, `labs`, `scripts`, or `notebooks` |
+| [archive_naming.py](checks/archive_naming.py) | Research | Bad `literature/archive/` `[topic/]PDF` names or missing/invalid `- **Archive:**` metadata |
+| [bib_citekey_parity.py](checks/bib_citekey_parity.py) | Research | Finding notes missing matching citekeys in `literature/sources.bib` |
+| [ipynb_clean.py](checks/ipynb_clean.py) | Research | `.ipynb` files retaining cell outputs or execution counts |
+| [one_way_src_boundary.py](checks/one_way_src_boundary.py) | Research | Python modules in `src/` importing from `experiments`, `labs`, `scripts`, or `notebooks` |
 | [work_item_guard.py](checks/work_item_guard.py) | Common | `> 2` changed/untracked files under `src/` or `skills/` without an active track |
 
 After copying scripts into `goat/gear/`, run `baa check` to execute them automatically under `gear-checks`.

@@ -4,7 +4,6 @@ import json
 from dataclasses import dataclass
 from importlib.resources import files
 
-_VALID_PROFILES = frozenset({"prod", "lab", "rnd"})
 _VALID_CAPABILITIES = frozenset({"specs", "briefs", "literature"})
 _VALID_MODES = frozenset({"cruise", "guided", "strict"})
 _VALID_REVIEWERS = frozenset({"human", "agent", "both"})
@@ -38,8 +37,6 @@ LOCAL_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("goat/map/rfcs/_template.md", "rfcs_template.md.tmpl"),
 )
 
-_HOOK_TEMPLATE = TemplateSpec(".githooks/pre-commit", "githooks_pre-commit.tmpl")
-
 INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("README.md", "README.md.tmpl"),
     TemplateSpec("AGENTS.md", "AGENTS.md.tmpl", managed_fence=True),
@@ -58,58 +55,6 @@ INIT_EMPTY_DIRS: tuple[str, ...] = (
     "goat/camp/cache",
 )
 
-_LAB_CORE_TEMPLATES: tuple[TemplateSpec, ...] = (
-    TemplateSpec("goat/.gitignore", "lab_gitignore.tmpl"),
-    TemplateSpec("goat/config.toml", "lab_config.toml.tmpl"),
-    TemplateSpec("goat/LAWS.md", "lab_LAWS.md.tmpl"),
-    TemplateSpec("goat/TRAIL.md", "lab_TRAIL.md.tmpl"),
-    TemplateSpec("goat/LEGEND.md", "lab_LEGEND.md.tmpl"),
-    TemplateSpec("goat/craft/_template.md", "craft_template.md.tmpl"),
-    TemplateSpec("goat/map/briefs/_template.md", "brief_template.md.tmpl"),
-    TemplateSpec("goat/map/adrs/_template.md", "adrs_template.md.tmpl"),
-    TemplateSpec("goat/map/rfcs/_template.md", "rfcs_template.md.tmpl"),
-)
-
-LAB_LOCAL_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
-    *_LAB_CORE_TEMPLATES,
-    TemplateSpec("goat/literature/.gitignore", "lit_gitignore.tmpl"),
-    TemplateSpec("goat/literature/sources.bib", "lab_sources.bib.tmpl"),
-    TemplateSpec("goat/literature/findings/_template.md", "lit_finding_template.md.tmpl"),
-)
-
-LAB_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
-    TemplateSpec("README.md", "lab_README.md.tmpl"),
-    TemplateSpec("AGENTS.md", "lab_AGENTS.md.tmpl", managed_fence=True),
-    *_LAB_CORE_TEMPLATES,
-    TemplateSpec("literature/.gitignore", "lit_gitignore.tmpl"),
-    TemplateSpec("literature/sources.bib", "lab_sources.bib.tmpl"),
-    TemplateSpec("literature/findings/_template.md", "lit_finding_template.md.tmpl"),
-)
-
-_LAB_SHARED_EMPTY_DIRS: tuple[str, ...] = (
-    "goat/map/rfcs/threads",
-    "goat/map/rfcs/open",
-    "goat/map/rfcs/promoted",
-    "goat/map/rfcs/rejected",
-    "goat/tracks/survey",
-    "goat/tracks/lab",
-    "goat/tracks/deliver",
-    "goat/tracks/debug",
-    "goat/gear",
-    "goat/camp/logs",
-    "goat/camp/cache",
-)
-
-LAB_INIT_EMPTY_DIRS: tuple[str, ...] = (
-    "literature/archive",
-    *_LAB_SHARED_EMPTY_DIRS,
-)
-
-LAB_LOCAL_INIT_EMPTY_DIRS: tuple[str, ...] = (
-    "goat/literature/archive",
-    *_LAB_SHARED_EMPTY_DIRS,
-)
-
 _SHARED_BASE_EMPTY_DIRS: tuple[str, ...] = (
     "goat/map/rfcs/threads",
     "goat/map/rfcs/open",
@@ -123,29 +68,20 @@ _SHARED_BASE_EMPTY_DIRS: tuple[str, ...] = (
 
 
 def _resolve_capabilities(
-    profile: str,
     capabilities: tuple[str, ...] | None,
 ) -> tuple[bool, bool, bool]:
-    if profile not in _VALID_PROFILES:
-        raise ValueError(f"Invalid profile '{profile}': expected one of 'prod', 'lab', 'rnd'.")
-    if capabilities is not None:
-        if not capabilities:
-            raise ValueError(
-                "Invalid capabilities: specify at least one of 'specs', 'briefs', 'literature'."
-            )
-        invalid = sorted(set(capabilities) - _VALID_CAPABILITIES)
-        if invalid:
-            raise ValueError(
-                f"Invalid capability '{invalid[0]}': "
-                "expected one of 'specs', 'briefs', 'literature'."
-            )
-        selected = set(capabilities)
-        return ("specs" in selected, "briefs" in selected, "literature" in selected)
-    if profile == "lab":
-        return (False, True, True)
-    if profile == "rnd":
-        return (True, True, True)
-    return (True, False, False)
+    if capabilities is None:
+        return (True, False, False)
+    if not capabilities:
+        return (False, False, False)
+    invalid = sorted(set(capabilities) - _VALID_CAPABILITIES)
+    if invalid:
+        raise ValueError(
+            f"Invalid capability '{invalid[0]}': "
+            "expected one of 'specs', 'briefs', 'literature'."
+        )
+    selected = set(capabilities)
+    return ("specs" in selected, "briefs" in selected, "literature" in selected)
 
 
 def _tracks_for_flags(
@@ -185,33 +121,26 @@ def load_template(template_name: str) -> str:
 
 
 def get_init_plan(
-    profile: str = "prod",
+    capabilities: tuple[str, ...] | None = None,
     *,
     local: bool = False,
-    hooks: bool = False,
-    capabilities: tuple[str, ...] | None = None,
 ) -> tuple[tuple[TemplateSpec, ...], tuple[str, ...]]:
-    """Return (templates, empty_dirs) for the requested preset/capabilities and local mode."""
-    specs, briefs, literature = _resolve_capabilities(profile, capabilities)
-    if capabilities is None and profile == "prod":
+    """Return (templates, empty_dirs) for the requested capabilities and local mode."""
+    specs, briefs, literature = _resolve_capabilities(capabilities)
+    if specs and not briefs and not literature:
         base = LOCAL_INIT_TEMPLATES if local else INIT_TEMPLATES
-        return ((*base, _HOOK_TEMPLATE) if (hooks and not local) else base), INIT_EMPTY_DIRS
-    if capabilities is None and profile == "lab":
-        if local:
-            return LAB_LOCAL_INIT_TEMPLATES, LAB_LOCAL_INIT_EMPTY_DIRS
-        base = (*LAB_INIT_TEMPLATES, _HOOK_TEMPLATE) if hooks else LAB_INIT_TEMPLATES
-        return base, LAB_INIT_EMPTY_DIRS
+        return base, INIT_EMPTY_DIRS
 
-    use_prod_core = specs and not briefs and not literature
+    use_lean_core = not briefs and not literature
     core_templates: list[TemplateSpec] = []
     if not local:
         core_templates.append(
-            TemplateSpec("README.md", "README.md.tmpl" if use_prod_core else "lab_README.md.tmpl")
+            TemplateSpec("README.md", "README.md.tmpl" if use_lean_core else "lab_README.md.tmpl")
         )
         core_templates.append(
             TemplateSpec(
                 "AGENTS.md",
-                "AGENTS.md.tmpl" if use_prod_core else "lab_AGENTS.md.tmpl",
+                "AGENTS.md.tmpl" if use_lean_core else "lab_AGENTS.md.tmpl",
                 managed_fence=True,
             )
         )
@@ -219,18 +148,15 @@ def get_init_plan(
         (
             TemplateSpec(
                 "goat/.gitignore",
-                "goat_gitignore.tmpl" if use_prod_core else "lab_gitignore.tmpl",
+                "goat_gitignore.tmpl" if use_lean_core else "lab_gitignore.tmpl",
+            ),
+            TemplateSpec("goat/config.toml", "goat_config.toml.tmpl"),
+            TemplateSpec("goat/LAWS.md", "LAWS.md.tmpl" if use_lean_core else "lab_LAWS.md.tmpl"),
+            TemplateSpec(
+                "goat/TRAIL.md", "TRAIL.md.tmpl" if use_lean_core else "lab_TRAIL.md.tmpl"
             ),
             TemplateSpec(
-                "goat/config.toml",
-                "goat_config.toml.tmpl" if use_prod_core else "lab_config.toml.tmpl",
-            ),
-            TemplateSpec("goat/LAWS.md", "LAWS.md.tmpl" if use_prod_core else "lab_LAWS.md.tmpl"),
-            TemplateSpec(
-                "goat/TRAIL.md", "TRAIL.md.tmpl" if use_prod_core else "lab_TRAIL.md.tmpl"
-            ),
-            TemplateSpec(
-                "goat/LEGEND.md", "LEGEND.md.tmpl" if use_prod_core else "lab_LEGEND.md.tmpl"
+                "goat/LEGEND.md", "LEGEND.md.tmpl" if use_lean_core else "lab_LEGEND.md.tmpl"
             ),
             TemplateSpec("goat/craft/_template.md", "craft_template.md.tmpl"),
         )
@@ -259,8 +185,6 @@ def get_init_plan(
                 ),
             )
         )
-    if hooks and not local:
-        core_templates.append(_HOOK_TEMPLATE)
 
     empty_dirs: list[str] = []
     if literature:
@@ -278,6 +202,11 @@ def get_init_plan(
 def _capability_snippets(
     *, specs: bool, briefs: bool, literature: bool
 ) -> dict[str, str]:
+    enabled = [
+        name
+        for name, flag in (("specs", specs), ("briefs", briefs), ("literature", literature))
+        if flag
+    ]
     cap_toml = (
         "[capabilities]\n"
         f"specs = {'true' if specs else 'false'}\n"
@@ -467,6 +396,7 @@ def _capability_snippets(
 
     return {
         "{{CAPABILITIES_TOML}}": cap_toml,
+        "{{CAPABILITIES_LIST}}": ",".join(enabled) if enabled else "none",
         "{{TRACKS_TOML}}": tracks_toml,
         "{{TRACK_LINES}}": "\n".join(track_lines),
         "{{WORKFLOW_LINES}}": "\n".join(workflow_lines),
@@ -481,16 +411,14 @@ def _capability_snippets(
 def render_template(
     template_name: str,
     *,
-    profile: str = "prod",
+    capabilities: tuple[str, ...] | None = None,
     mode: str = "guided",
     reviewer: str | None = None,
-    hooks: bool = False,
-    capabilities: tuple[str, ...] | None = None,
     protect_branches: tuple[str, ...] = (),
     protect_after_tag: str = "",
 ) -> str:
-    """Load and render a template with profile, capabilities, mode, and reviewer placeholders."""
-    specs, briefs, literature = _resolve_capabilities(profile, capabilities)
+    """Load and render a template with capabilities, init-time mode, and reviewer placeholders."""
+    specs, briefs, literature = _resolve_capabilities(capabilities)
     if mode not in _VALID_MODES:
         raise ValueError(f"Invalid mode '{mode}': expected one of 'cruise', 'guided', 'strict'.")
     effective_reviewer = ("agent" if mode == "cruise" else "both") if reviewer is None else reviewer
@@ -500,10 +428,7 @@ def render_template(
         )
 
     text = load_template(template_name)
-    protected_files = list(_PROTECTED_BY_MODE[mode])
-    if hooks:
-        protected_files.append(".githooks/*")
-    protected_toml = json.dumps(protected_files, ensure_ascii=True)
+    protected_toml = json.dumps(list(_PROTECTED_BY_MODE[mode]), ensure_ascii=True)
     if protect_branches or protect_after_tag:
         branches_toml = json.dumps(list(protect_branches), ensure_ascii=True)
         tag_toml = json.dumps(protect_after_tag, ensure_ascii=True)
@@ -513,7 +438,6 @@ def render_template(
     else:
         git_section_toml = ""
     replacements = {
-        "{{PROFILE}}": profile,
         "{{MODE}}": mode,
         "{{REVIEWER}}": effective_reviewer,
         "{{PROTECTED_FILES_TOML}}": protected_toml,
@@ -538,10 +462,6 @@ def render_template(
 __all__ = [
     "INIT_EMPTY_DIRS",
     "INIT_TEMPLATES",
-    "LAB_INIT_EMPTY_DIRS",
-    "LAB_INIT_TEMPLATES",
-    "LAB_LOCAL_INIT_EMPTY_DIRS",
-    "LAB_LOCAL_INIT_TEMPLATES",
     "LOCAL_INIT_TEMPLATES",
     "TemplateSpec",
     "get_init_plan",

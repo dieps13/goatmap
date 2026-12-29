@@ -25,7 +25,6 @@ from goatmap.core import (
     Finding,
     GateResult,
     GoatMapError,
-    ProfileName,
     ReviewerKind,
     __version__,
 )
@@ -37,7 +36,6 @@ _VALUE_FLAGS = frozenset(
         "-C",
         "--directory",
         "--only",
-        "--profile",
         "--with",
         "--mode",
         "--reviewer",
@@ -112,20 +110,12 @@ def build_parser() -> argparse.ArgumentParser:
     init_parser = subparsers.add_parser(
         "init",
         parents=[shared_parent],
-        help=(
-            "Scaffold AGENTS.md, README.md, goat/ Markdown docs, config, "
-            "and optional pre-commit hook."
-        ),
+        help="Scaffold AGENTS.md, README.md, goat/ Markdown docs, and config.",
     )
     init_parser.add_argument(
         "--local",
         action="store_true",
         help="Scaffold inside goat/ only and exclude it via git info/exclude.",
-    )
-    init_parser.add_argument(
-        "--hooks",
-        action="store_true",
-        help="Scaffold .githooks/pre-commit and set git core.hooksPath (opt-in).",
     )
     init_parser.add_argument(
         "--dry-run",
@@ -135,31 +125,25 @@ def build_parser() -> argparse.ArgumentParser:
     init_parser.add_argument(
         "--force",
         action="store_true",
-        help="Overwrite existing files and update conflicting git core.hooksPath.",
-    )
-    init_parser.add_argument(
-        "--profile",
-        choices=("prod", "lab", "rnd"),
-        default="prod",
-        help="Governance preset to scaffold (default: prod).",
+        help="Overwrite existing scaffolded files.",
     )
     init_parser.add_argument(
         "--with",
         dest="with_caps",
         default=None,
-        help="Comma-separated capabilities (specs,briefs,literature) overriding --profile.",
+        help="Comma-separated capabilities (specs,briefs,literature) or 'none' (default: specs).",
     )
     init_parser.add_argument(
         "--mode",
         choices=("cruise", "guided", "strict"),
         default="guided",
-        help="Control mode for workflow and protected files (default: guided).",
+        help="Init-time control mode for LAWS.md, TRAIL.md, and [protected] (default: guided).",
     )
     init_parser.add_argument(
         "--reviewer",
         choices=("human", "agent", "both"),
         default=None,
-        help="Review policy (default: agent for cruise, both for guided/strict).",
+        help="Init-time review policy (default: agent for cruise, both for guided/strict).",
     )
     init_parser.add_argument(
         "--protect-main",
@@ -270,21 +254,28 @@ def _parse_with_capabilities(raw: object) -> tuple[str, ...] | None:
         return None
     if not isinstance(raw, str):
         raise ConfigError(
-            "Invalid --with value: expected comma-separated capabilities.",
-            fix="Use --with specs,briefs,literature.",
+            "Invalid --with value: expected comma-separated capabilities or 'none'.",
+            fix="Use --with specs,briefs,literature or --with none.",
         )
     parts = [item.strip() for item in raw.split(",")]
     if not raw.strip() or any(not item for item in parts):
         raise ConfigError(
             f"Invalid --with value: '{raw}'.",
-            fix="Pass a non-empty comma-separated list from: specs, briefs, literature.",
+            fix="Pass a comma-separated list from specs, briefs, literature, or 'none'.",
         )
+    if "none" in parts:
+        if len(parts) > 1:
+            raise ConfigError(
+                f"Invalid --with value: '{raw}' mixes 'none' with other capabilities.",
+                fix="Pass '--with none' alone or list capabilities without 'none'.",
+            )
+        return ()
     valid = set(_VALID_CAPABILITY_ORDER)
     unknown = sorted(set(parts) - valid)
     if unknown:
         raise ConfigError(
             f"Unknown capability '{unknown[0]}' in --with.",
-            fix="Use only: specs, briefs, literature.",
+            fix="Use only: specs, briefs, literature, or none.",
         )
     selected = set(parts)
     return tuple(name for name in _VALID_CAPABILITY_ORDER if name in selected)
@@ -331,7 +322,6 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if command == "init":
-            profile = cast(ProfileName, getattr(ns, "profile", "prod"))
             capabilities = _parse_with_capabilities(getattr(ns, "with_caps", None))
             mode = cast(ControlMode, getattr(ns, "mode", "guided"))
             reviewer_obj: object = getattr(ns, "reviewer", None)
@@ -339,10 +329,8 @@ def main(argv: list[str] | None = None) -> int:
             exit_code, results = run_init(
                 target_dir,
                 local=bool(getattr(ns, "local", False)),
-                hooks=bool(getattr(ns, "hooks", False)),
                 dry_run=bool(getattr(ns, "dry_run", False)),
                 force=bool(getattr(ns, "force", False)),
-                profile=profile,
                 capabilities=capabilities,
                 mode=mode,
                 reviewer=reviewer,
