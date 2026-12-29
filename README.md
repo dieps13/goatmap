@@ -41,24 +41,24 @@ Linus Torvalds said *"Talk is cheap. Show me the code."* In the era of AI agents
 
 What stays rare is **proof you can follow**: clean context, recorded decisions, and checks that actually ran.
 
-And no -- not the sports acronym. **The mountain goat** -- the animal that crosses an 80-degree cliff face on coin-sized ledges and marks the trail for the rest of the herd.
+And no, not the sports acronym. **The mountain goat**: the animal that crosses an 80-degree cliff face on coin-sized ledges and marks the trail for the rest of the herd.
 
 Left unsupervised, AI coding and research agents do the opposite. They bloat `AGENTS.md` into a 900-line junk drawer, implement half-baked brainstorms, link docs in endless circles, write `Status: DONE` by hand and forget to update it, leak local paths or secrets, and dump raw PDFs right next to half-finished notes.
 
-**Show Me The Goat** puts the mountain goat inside your repository. Everything lives in one self-contained `goat/` directory guarded by a deterministic launcher that your agent and CI run under the hood (`init`, `status`, `check`). Every cliff edge is marked. Every core file stays budgeted. Next time an agent claims *"all done"*, you have one answer: **show me the goat** -- show me the decision, the contract, the trail, and the green receipt.
+**Show Me The Goat** puts the mountain goat inside your repository. Everything lives in one self-contained `goat/` directory guarded by a deterministic launcher that your agent and CI run under the hood (`init`, `status`, `check`). Every cliff edge is marked. Every core file stays budgeted. Next time an agent claims *"all done"*, you have one answer: **show me the goat**. Show me the decision, the contract, the trail, and the green receipt.
 
 ## Design Philosophy: Leave a Trail
 
 > "AI writes code fast, forgets rules early, and lets projects rot quietly. Show Me The Goat makes the agent leave a clear trail behind it."
 
 - *"Built for people who want control over their software, not vibe-coding for speed alone."*
-- *"One plain-text `goat/` folder in Git -- 90% of daily work runs smoothly with zero heavy tooling."*
-- *"Hard budgets, loaded on demand -- never dump chat logs or bloat context."*
-- *"Knowledge flows one way, drafts stay quarantined -- the agent never accidentally builds unapproved ideas."*
-- *"Git keeps the truth of every code line; `goat/` keeps only decisions (`adrs/`), contracts (`specs/` or `briefs/`), and real run receipts (`tracks/`) -- never hand-written status lines."*
+- *"One plain-text `goat/` folder in Git: 90% of daily work runs smoothly with zero heavy tooling."*
+- *"Hard budgets, loaded on demand: never dump chat logs or bloat context."*
+- *"Knowledge flows one way, drafts stay quarantined: the agent never accidentally builds unapproved ideas."*
+- *"Git keeps the truth of every code line; `goat/` keeps only decisions (`adrs/`), contracts (`specs/` or `briefs/`), and real run receipts (`tracks/`), never hand-written status lines."*
 - *"Never trust LLM memory: lock core rules with zero-dependency checks and strict `0`/`1`/`2` exit codes."*
 - *"Humans approve at two gates; the agent records the trail and proves it passes."*
-- *"Start light and compose capabilities -- add playbooks and checks only when the project hits a real problem."*
+- *"Start light and compose capabilities: add playbooks and checks only when the project hits a real problem."*
 
 | Conversation Stage | Where the Trail Goes | Who Records It |
 | :--- | :--- | :--- |
@@ -245,7 +245,7 @@ Instead of rigid presets, Show Me The Goat starts with a lean core backbone (`LA
 | **`briefs`** | `goat/map/briefs/` + `lab` and `deliver` tracks for experiments and deliverables |
 | **`literature`** | `literature/{sources.bib,archive/,findings/}` + `survey` log track for papers |
 
-Toggle any combination (for example, software only: `specs`; research: `briefs,literature`; hybrid robotics/R&D: `specs,briefs,literature`; core-only trial: `none`). Generated `goat/config.toml` holds only runtime-effective settings -- zero dead preset labels:
+Toggle any combination (for example, software only: `specs`; research: `briefs,literature`; hybrid robotics/R&D: `specs,briefs,literature`; core-only trial: `none`). Generated `goat/config.toml` holds only runtime-effective settings, with zero dead preset labels:
 
 ```toml
 version = 2
@@ -330,7 +330,7 @@ python -m venv .venv
 ## FAQ
 
 **Why "Show Me The Goat"?**
-It riffs on *"Talk is cheap. Show me the code."* When AI agents write code in seconds, what matters is the trail left behind -- not the sports acronym, but the mountain goat that picks safe ledges and leaves proof everyone can follow.
+It riffs on *"Talk is cheap. Show me the code."* When AI agents write code in seconds, what matters is the trail left behind: not the sports acronym, but the mountain goat that picks safe ledges and leaves proof everyone can follow.
 
 **Do I need PyPI or manual CLI commands?**
 No. Install the plugin once and talk to your agent. The agent runs `skills/goat-trail/scripts/baa.py` automatically using Python `>= 3.11` stdlib only, and GitHub Actions CI runs `uses: dieps13/show-me-the-goat@v0.8.0`.
