@@ -1,3 +1,2 @@
 * text=auto eol=lf
 src/baa/assets/templates/*.tmpl linguist-detectable=false
-.githooks/* linguist-detectable=false
