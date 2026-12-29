@@ -4,7 +4,7 @@ description: Survey an existing repository into a deterministic survey.json and 
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11.
 license: MIT
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
   repository: "https://github.com/dieps13/show-me-the-goat"
 ---
 

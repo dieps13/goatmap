@@ -155,14 +155,14 @@ Use skills/goat-scout/SKILL.md to scout this repo, show me the Markdown briefing
 Read https://github.com/dieps13/show-me-the-goat/blob/main/packs/README.md, inspect this repo, propose a Gate 1 plan, copy only matching packs/craft and packs/checks items without overwriting existing rules, and verify checks with exact exit codes.
 ```
 
-<sub>Security note: prefer the locally installed plugin (or replace <code>main</code> with tag <code>v0.7.0</code>), and review the Gate 1 plan before your agent writes files.</sub>
+<sub>Security note: prefer the locally installed plugin (or replace <code>main</code> with tag <code>v0.8.0</code>), and review the Gate 1 plan before your agent writes files.</sub>
 
 ### 3. Add GitHub Actions CI (Optional)
 
 Run the exact same 7 core gates plus your `goat/gear/` checks on every PR without installing any package:
 
 ```yaml
-- uses: dieps13/show-me-the-goat@v0.7.0
+- uses: dieps13/show-me-the-goat@v0.8.0
 ```
 
 ## Anatomy of a Goat Trail
@@ -333,7 +333,7 @@ python -m venv .venv
 It riffs on *"Talk is cheap. Show me the code."* When AI agents write code in seconds, what matters is the trail left behind -- not the sports acronym, but the mountain goat that picks safe ledges and leaves proof everyone can follow.
 
 **Do I need PyPI or manual CLI commands?**
-No. Install the plugin once and talk to your agent. The agent runs `skills/goat-trail/scripts/baa.py` automatically using Python `>= 3.11` stdlib only, and GitHub Actions CI runs `uses: dieps13/show-me-the-goat@v0.7.0`.
+No. Install the plugin once and talk to your agent. The agent runs `skills/goat-trail/scripts/baa.py` automatically using Python `>= 3.11` stdlib only, and GitHub Actions CI runs `uses: dieps13/show-me-the-goat@v0.8.0`.
 
 **Why is the internal launcher called `baa`?**
 It is the sound a mountain goat makes when it spots a loose rock. Three letters, easy to read in logs and CI output.
