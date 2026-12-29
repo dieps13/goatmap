@@ -1,5 +1,5 @@
 {
   "name": "goatmap",
   "version": "0.7.0",
-  "description": "Bootstrap and operate Goatmap (baa) Markdown-first context governance and deterministic checks for prod, lab, and rnd repos."
+  "description": "Bootstrap and operate Goatmap (baa) Markdown-first context governance and deterministic checks with composable capabilities (specs, briefs, literature)."
 }

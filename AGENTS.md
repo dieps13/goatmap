@@ -4,7 +4,7 @@
 ## Mandatory Session Boot
 
 1. Always read at session start: `AGENTS.md`, [goat/LAWS.md](goat/LAWS.md), [goat/TRAIL.md](goat/TRAIL.md), and [goat/LEGEND.md](goat/LEGEND.md).
-2. Run `.venv\Scripts\baa.exe status`, `git branch --show-current`, and `git status --short` before Gate 1 or editing files.
+2. Run `.venv\Scripts\python.exe skills/goat-trail/scripts/baa.py status`, `git branch --show-current`, and `git status --short` before Gate 1 or editing files.
 3. Read on demand: relevant files under `goat/map/specs/`, `goat/map/adrs/`, and `goat/craft/`.
 4. Do not preload `goat/map/rfcs/` or `goat/camp/` unless requested; rely on `baa status` for active `goat/tracks/`.
 5. Setup and human overview live in `README.md`.
@@ -13,7 +13,7 @@
 
 - Package flow (`tach.toml`, one-way): `goatmap.cli` -> `{goatmap.assets, goatmap.core, goatmap.gates}` -> `goatmap.core` (`goatmap.core` and `goatmap.assets` depend on nothing internal; Python `>= 3.11` stdlib only).
 - Governance root: `goat/{config.toml,LAWS.md,TRAIL.md,LEGEND.md,craft/,map/,tracks/,gear/,camp/}` (`--local` keeps everything inside `goat/`).
-- Pre-commit hook: `.githooks/pre-commit` runs `baa check --fast` (and honors `GOAT_ALLOW_PROTECTED=1`).
+- Pre-commit hook: `.githooks/pre-commit` runs `skills/goat-trail/scripts/baa.py check --fast` (and honors `GOAT_ALLOW_PROTECTED=1`).
 - Never store active task state in `AGENTS.md`; inspect derived state from `goat/tracks/` and git with `baa status`.
 
 ## Verification Commands
@@ -24,9 +24,9 @@
 | Strict static types | `.venv\Scripts\pyright.exe` |
 | Package boundaries | `.venv\Scripts\tach.exe check` |
 | Unit and E2E tests | `.venv\Scripts\pytest.exe -q` |
-| Project status and tracks | `.venv\Scripts\baa.exe status` |
-| Fast pre-commit checks | `.venv\Scripts\baa.exe check --fast` |
-| Full self-hosted checks | `.venv\Scripts\baa.exe check` |
+| Project status and tracks | `.venv\Scripts\python.exe skills/goat-trail/scripts/baa.py status` |
+| Fast pre-commit checks | `.venv\Scripts\python.exe skills/goat-trail/scripts/baa.py check --fast` |
+| Full self-hosted checks | `.venv\Scripts\python.exe skills/goat-trail/scripts/baa.py check` |
 
 ## Working Rules
 

@@ -1,4 +1,4 @@
-"""Unit tests for goatmap.core.config (goat/config.toml version 2)."""
+"""Unit tests for goatmap.core.config (minimal goat/config.toml version 2)."""
 
 from pathlib import Path
 
@@ -8,13 +8,14 @@ from goatmap.core import (
     DEFAULT_CAMP_TTL_DAYS,
     DEFAULT_COMMAND_TIMEOUT,
     DEFAULT_PROTECTED_FILES,
+    CapabilitiesConfig,
     ConfigError,
     ConfigNotFoundError,
     ExitCode,
     TracksConfig,
     default_protected_for_mode,
     default_reviewer_for_mode,
-    default_tracks_for_profile,
+    default_tracks_for_capabilities,
     load_config,
 )
 
@@ -40,12 +41,7 @@ def test_load_config_defaults_and_custom_values(tmp_path: Path) -> None:
     assert cfg.camp.ttl_days == DEFAULT_CAMP_TTL_DAYS
     assert cfg.commands.fast == ()
     assert cfg.commands.full == ()
-    assert cfg.profile == "prod"
-    assert cfg.mode == "guided"
-    assert cfg.reviewer == "both"
-    assert cfg.capabilities.specs is True
-    assert cfg.capabilities.briefs is False
-    assert cfg.capabilities.literature is False
+    assert cfg.capabilities == CapabilitiesConfig(specs=True, briefs=False, literature=False)
     assert cfg.tracks == TracksConfig(
         plan_tracks=("build",),
         log_tracks=("debug",),
@@ -119,9 +115,6 @@ def test_load_config_missing_and_invalid_cases(tmp_path: Path) -> None:
         'version = 2\n[commands]\nfast = [{ id = "x", cmd = ["echo"], timeout = true }]\n',
         'version = 2\n[commands]\nfast = [{ id = "x", cmd = ["echo"], timeout = nan }]\n',
         'version = 2\n[commands]\nfast = [{ id = "x", cmd = [] }]\n',
-        'version = 2\nprofile = "research"\n',
-        'version = 2\nmode = "turbo"\n',
-        'version = 2\nreviewer = "bot"\n',
         'version = 2\n[tracks]\nplan_tracks = ["Build"]\n',
         'version = 2\n[tracks]\nlog_tracks = ["bad track"]\n',
         'version = 2\n[tracks]\nplan_tracks = ["a", "a"]\n',
@@ -136,33 +129,37 @@ def test_load_config_missing_and_invalid_cases(tmp_path: Path) -> None:
             load_config(tmp_path)
 
 
-def test_load_config_profiles_modes_reviewers_and_works(tmp_path: Path) -> None:
-    _write_cfg(tmp_path, 'version = 2\nprofile = "lab"\nmode = "cruise"\n')
-    lab_cruise = load_config(tmp_path)
-    assert lab_cruise.profile == "lab"
-    assert lab_cruise.mode == "cruise"
-    assert lab_cruise.reviewer == default_reviewer_for_mode("cruise") == "agent"
-    assert lab_cruise.protected.files == default_protected_for_mode("cruise")
-    assert lab_cruise.tracks == default_tracks_for_profile("lab")
-    assert lab_cruise.tracks.plan_tracks == ("lab", "deliver")
-    assert lab_cruise.tracks.log_tracks == ("survey", "debug")
-    assert lab_cruise.tracks.lab_tracks == ("lab",)
+def test_load_config_capabilities_tracks_and_init_helpers(tmp_path: Path) -> None:
+    assert default_reviewer_for_mode("cruise") == "agent"
+    assert default_reviewer_for_mode("guided") == "both"
+    assert default_protected_for_mode("cruise") == ("goat/config.toml",)
+    assert default_protected_for_mode("guided") == ("goat/config.toml", "goat/LAWS.md")
+    assert default_protected_for_mode("strict") == (
+        "goat/config.toml",
+        "goat/LAWS.md",
+        "goat/TRAIL.md",
+    )
 
-    _write_cfg(tmp_path, 'version = 2\nmode = "strict"\nreviewer = "human"\n')
-    strict_cfg = load_config(tmp_path)
-    assert strict_cfg.mode == "strict"
-    assert strict_cfg.reviewer == "human"
-    assert strict_cfg.protected.files == default_protected_for_mode("strict")
-    assert "goat/TRAIL.md" in strict_cfg.protected.files
-    assert "goat/LAWS.md" in strict_cfg.protected.files
+    _write_cfg(
+        tmp_path,
+        "version = 2\n[capabilities]\nspecs = false\nbriefs = false\nliterature = false\n",
+    )
+    none_cfg = load_config(tmp_path)
+    assert none_cfg.tracks == TracksConfig(
+        plan_tracks=(),
+        log_tracks=("debug",),
+        lab_tracks=(),
+    )
 
     _write_cfg(
         tmp_path,
         """
 version = 2
-profile = "lab"
-mode = "strict"
-reviewer = "agent"
+
+[capabilities]
+specs = false
+briefs = true
+literature = true
 
 [protected]
 files = ["custom.toml"]
@@ -175,7 +172,6 @@ lab_tracks = ["exp_1"]
     )
     custom = load_config(tmp_path)
     assert custom.protected.files == ("custom.toml",)
-    assert custom.reviewer == "agent"
     assert custom.tracks == TracksConfig(
         plan_tracks=("exp_1", "ship-2"),
         log_tracks=("lit",),
@@ -184,31 +180,17 @@ lab_tracks = ["exp_1"]
 
     _write_cfg(
         tmp_path,
-        'version = 2\nprofile = "lab"\n[tracks]\nplan_tracks = ["build"]\n',
+        "version = 2\n[capabilities]\nspecs = false\nbriefs = true\nliterature = true\n"
+        '[tracks]\nplan_tracks = ["build"]\n',
     )
     overridden = load_config(tmp_path)
     assert overridden.tracks.plan_tracks == ("build",)
     assert overridden.tracks.lab_tracks == ()
     assert overridden.tracks.log_tracks == ("survey", "debug")
 
-    _write_cfg(tmp_path, 'version = 2\nprofile = "rnd"\n')
-    rnd_cfg = load_config(tmp_path)
-    assert rnd_cfg.capabilities.specs is True
-    assert rnd_cfg.capabilities.briefs is True
-    assert rnd_cfg.capabilities.literature is True
-    assert rnd_cfg.tracks == TracksConfig(
+    all_caps = CapabilitiesConfig(specs=True, briefs=True, literature=True)
+    assert default_tracks_for_capabilities(all_caps) == TracksConfig(
         plan_tracks=("build", "lab", "deliver"),
-        log_tracks=("survey", "debug"),
-        lab_tracks=("lab",),
-    )
-
-    _write_cfg(
-        tmp_path,
-        "version = 2\n[capabilities]\nspecs = false\nbriefs = true\nliterature = true\n",
-    )
-    caps_cfg = load_config(tmp_path)
-    assert caps_cfg.tracks == TracksConfig(
-        plan_tracks=("lab", "deliver"),
         log_tracks=("survey", "debug"),
         lab_tracks=("lab",),
     )
@@ -222,7 +204,19 @@ lab_tracks = ["exp_1"]
             load_config(tmp_path)
 
 
-def test_load_config_rejects_unknown_keys_in_all_sections(tmp_path: Path) -> None:
+def test_load_config_rejects_unknown_and_removed_legacy_keys(tmp_path: Path) -> None:
+    legacy_configs = [
+        'version = 2\nprofile = "prod"\n',
+        'version = 2\nmode = "guided"\n',
+        'version = 2\nreviewer = "both"\n',
+    ]
+    for raw in legacy_configs:
+        _write_cfg(tmp_path, raw)
+        with pytest.raises(ConfigError, match="Removed legacy key") as exc_info:
+            load_config(tmp_path)
+        assert exc_info.value.fix is not None
+        assert "[capabilities]" in exc_info.value.fix
+
     unknown_configs = [
         "version = 2\nextra_root = 1\n",
         "version = 2\n[budgets]\nagents_max_line = 80\n",

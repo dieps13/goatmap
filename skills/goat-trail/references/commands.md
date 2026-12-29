@@ -1,8 +1,8 @@
-# Goatmap CLI Reference (`0.7.0`)
+# Goatmap Launcher Reference (`0.7.0`)
 
-## Install and Run
+## Run via Plugin or GitHub Action
 
-Run directly from the Goatmap plugin repository with Python `>= 3.11` (zero runtime dependencies, no `pip` or PyPI required):
+Agents run the bundled zero-dependency launcher automatically with Python `>= 3.11` (no PyPI or package install required):
 
 ```sh
 python "<skill-dir>/scripts/baa.py" --version
@@ -10,18 +10,10 @@ python "<skill-dir>/scripts/baa.py" -C "<repo>" status
 python "<skill-dir>/scripts/baa.py" -C "<repo>" check
 ```
 
-For GitHub Actions CI without installing packages:
+For GitHub Actions CI:
 
 ```yaml
 - uses: dieps13/goatmap@v0.7.0
-```
-
-Optional standalone CLI install from GitHub or a local clone:
-
-```sh
-uvx --from git+https://github.com/dieps13/goatmap.git baa --version
-pip install git+https://github.com/dieps13/goatmap.git
-pip install -e .
 ```
 
 ## Global Flags
@@ -35,8 +27,8 @@ pip install -e .
 
 | Command | Flags | Purpose |
 | :--- | :--- | :--- |
-| `baa init` | `--profile {prod,lab,rnd}`, `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--hooks`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (and root `literature/` when `literature` is enabled, or `goat/literature/` with `--local`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and optional `.githooks/pre-commit` (`--hooks`). |
-| `baa status` | `--all`, `--map` | Read-only health check showing active `profile`/`mode`/`reviewer`/`capabilities`, derived `goat/tracks/` states, git summary, and optional symbol map. |
+| `baa init` | `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (and root `literature/` when `literature` is enabled, or `goat/literature/` with `--local`), minimal `goat/config.toml`, and rendered `LAWS.md`/`TRAIL.md`. `--with` accepts comma-separated `specs,briefs,literature` or `none` (default: `specs`). |
+| `baa status` | `--all`, `--map` | Read-only health check showing enabled `capabilities`, derived `goat/tracks/` states, git summary, and optional symbol map. |
 | `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main`, `--record <track>`, `--actor <name>` | Run the 7 core checks (`markdown-dag`, `camp-guard`, `safety`, `protected-files`, `tracks-health`, `branch-guard`, `gear-checks`) plus `[commands]` (`--fast` skips `gear-checks` and `[commands].full`; `--record` writes a verified receipt under `runs/` on full checks only). |
 
 ## Exit Codes and Overrides

@@ -25,19 +25,14 @@ CORE_CHECK_IDS: tuple[str, ...] = (
     "branch-guard",
     "gear-checks",
 )
-ProfileName = Literal["prod", "lab", "rnd"]
 ControlMode = Literal["cruise", "guided", "strict"]
 ReviewerKind = Literal["human", "agent", "both"]
 
-_VALID_PROFILES: frozenset[str] = frozenset({"prod", "lab", "rnd"})
-_VALID_MODES: frozenset[str] = frozenset({"cruise", "guided", "strict"})
-_VALID_REVIEWERS: frozenset[str] = frozenset({"human", "agent", "both"})
 _TRACK_NAME_RE = re.compile(r"^[a-z0-9_-]+$")
 
 DEFAULT_PROTECTED_FILES: tuple[str, ...] = (
     CONFIG_REL_PATH,
     "goat/LAWS.md",
-    ".githooks/*",
 )
 DEFAULT_COMMAND_TIMEOUT: float = 300.0
 DEFAULT_CAMP_TTL_DAYS: int = 7
@@ -61,15 +56,6 @@ class TracksConfig:
     lab_tracks: tuple[str, ...] = ()
 
 
-def default_capabilities_for_profile(profile: ProfileName) -> CapabilitiesConfig:
-    """Return default domain capabilities for the given preset profile."""
-    if profile == "lab":
-        return CapabilitiesConfig(specs=False, briefs=True, literature=True)
-    if profile == "rnd":
-        return CapabilitiesConfig(specs=True, briefs=True, literature=True)
-    return CapabilitiesConfig(specs=True, briefs=False, literature=False)
-
-
 def default_tracks_for_capabilities(capabilities: CapabilitiesConfig) -> TracksConfig:
     """Return default goat/tracks/ layout derived from enabled capabilities."""
     plan: list[str] = []
@@ -89,17 +75,12 @@ def default_tracks_for_capabilities(capabilities: CapabilitiesConfig) -> TracksC
     )
 
 
-def default_tracks_for_profile(profile: ProfileName) -> TracksConfig:
-    """Return default goat/tracks/ layout for the given profile."""
-    return default_tracks_for_capabilities(default_capabilities_for_profile(profile))
-
-
 def default_protected_for_mode(mode: ControlMode) -> tuple[str, ...]:
-    """Return default protected file patterns for the given control mode."""
+    """Return default protected file patterns for the given init-time control mode."""
     if mode == "cruise":
-        return (CONFIG_REL_PATH, ".githooks/*")
+        return (CONFIG_REL_PATH,)
     if mode == "strict":
-        return (CONFIG_REL_PATH, "goat/LAWS.md", "goat/TRAIL.md", ".githooks/*")
+        return (CONFIG_REL_PATH, "goat/LAWS.md", "goat/TRAIL.md")
     return DEFAULT_PROTECTED_FILES
 
 
@@ -178,9 +159,6 @@ class GoatMapConfig:
     camp: CampConfig
     commands: CommandsConfig
     source_path: str = CONFIG_REL_PATH
-    profile: ProfileName = "prod"
-    mode: ControlMode = "guided"
-    reviewer: ReviewerKind = "both"
     capabilities: CapabilitiesConfig = field(default_factory=CapabilitiesConfig)
     tracks: TracksConfig = field(default_factory=TracksConfig)
     git: GitConfig = field(default_factory=GitConfig)
@@ -188,9 +166,6 @@ class GoatMapConfig:
 
 _ROOT_KEYS: frozenset[str] = frozenset({
     "version",
-    "profile",
-    "mode",
-    "reviewer",
     "capabilities",
     "budgets",
     "dag",
@@ -200,6 +175,7 @@ _ROOT_KEYS: frozenset[str] = frozenset({
     "tracks",
     "git",
 })
+_REMOVED_LEGACY_ROOT_KEYS: frozenset[str] = frozenset({"profile", "mode", "reviewer"})
 _CAPABILITIES_KEYS: frozenset[str] = frozenset({"specs", "briefs", "literature"})
 _BUDGETS_KEYS: frozenset[str] = frozenset({
     "agents_max_lines",
@@ -400,10 +376,8 @@ def _parse_track_list(
     return tracks
 
 
-def _parse_capabilities_section(
-    raw: object, *, profile: ProfileName, fix: str
-) -> CapabilitiesConfig:
-    defaults = default_capabilities_for_profile(profile)
+def _parse_capabilities_section(raw: object, *, fix: str) -> CapabilitiesConfig:
+    defaults = CapabilitiesConfig(specs=True, briefs=False, literature=False)
     if raw is None:
         return defaults
     table = _expect_str_dict(raw, context="[capabilities]", fix=fix)
@@ -469,25 +443,6 @@ def _parse_tracks_section(
         log_tracks=log_tracks,
         lab_tracks=lab_tracks,
     )
-
-
-def _parse_enum(
-    value: object,
-    *,
-    key: str,
-    allowed: frozenset[str],
-    default: str,
-    fix: str,
-) -> str:
-    if value is None:
-        return default
-    if not isinstance(value, str) or value not in allowed:
-        options = ", ".join(sorted(allowed))
-        raise ConfigError(
-            f"Invalid '{key}' in {CONFIG_REL_PATH}: expected one of {options}.",
-            fix=fix,
-        )
-    return value
 
 
 def _parse_camp_section(raw: object, *, fix: str) -> CampConfig:
@@ -617,6 +572,17 @@ def load_config(repo_root: Path) -> GoatMapConfig:
         raise ConfigError(f"Malformed {CONFIG_REL_PATH}: {exc}", fix=fix_config) from exc
 
     root_table = _expect_str_dict(parsed, context=CONFIG_REL_PATH, fix=fix_config)
+    removed_legacy = sorted(set(root_table) & _REMOVED_LEGACY_ROOT_KEYS)
+    if removed_legacy:
+        keys_csv = ", ".join(removed_legacy)
+        raise ConfigError(
+            f"Removed legacy key(s) in {CONFIG_REL_PATH}: {keys_csv}.",
+            fix=(
+                f"Delete {keys_csv} from {CONFIG_REL_PATH} and declare "
+                "[capabilities] (specs, briefs, literature) instead; "
+                "--mode and --reviewer are init-time only."
+            ),
+        )
     _reject_unknown_keys(root_table, _ROOT_KEYS, context=CONFIG_REL_PATH, fix=fix_config)
     version = root_table.get("version")
     if not _is_strict_int(version) or version != 2:
@@ -625,40 +591,7 @@ def load_config(repo_root: Path) -> GoatMapConfig:
             fix=fix_config,
         )
 
-    profile = cast(
-        ProfileName,
-        _parse_enum(
-            root_table.get("profile"),
-            key="profile",
-            allowed=_VALID_PROFILES,
-            default="prod",
-            fix=fix_config,
-        ),
-    )
-    mode = cast(
-        ControlMode,
-        _parse_enum(
-            root_table.get("mode"),
-            key="mode",
-            allowed=_VALID_MODES,
-            default="guided",
-            fix=fix_config,
-        ),
-    )
-    reviewer = cast(
-        ReviewerKind,
-        _parse_enum(
-            root_table.get("reviewer"),
-            key="reviewer",
-            allowed=_VALID_REVIEWERS,
-            default=default_reviewer_for_mode(mode),
-            fix=fix_config,
-        ),
-    )
-    protected_defaults = default_protected_for_mode(mode)
-    capabilities = _parse_capabilities_section(
-        root_table.get("capabilities"), profile=profile, fix=fix_config
-    )
+    capabilities = _parse_capabilities_section(root_table.get("capabilities"), fix=fix_config)
 
     return GoatMapConfig(
         version=version,
@@ -666,15 +599,12 @@ def load_config(repo_root: Path) -> GoatMapConfig:
         dag=_parse_dag_section(root_table.get("dag"), fix=fix_config),
         protected=_parse_protected_section(
             root_table.get("protected"),
-            default_files=protected_defaults,
+            default_files=DEFAULT_PROTECTED_FILES,
             fix=fix_config,
         ),
         camp=_parse_camp_section(root_table.get("camp"), fix=fix_config),
         commands=_parse_commands_section(root_table.get("commands"), fix=fix_config),
         source_path=CONFIG_REL_PATH,
-        profile=profile,
-        mode=mode,
-        reviewer=reviewer,
         capabilities=capabilities,
         tracks=_parse_tracks_section(
             root_table.get("tracks"), capabilities=capabilities, fix=fix_config

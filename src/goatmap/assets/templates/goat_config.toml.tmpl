@@ -1,25 +1,9 @@
 version = 2
-profile = "{{PROFILE}}"
-mode = "{{MODE}}"
-reviewer = "{{REVIEWER}}"
 
-{{CAPABILITIES_TOML}}[budgets]
-agents_max_lines = 80
-laws_max_lines = 100
-trail_max_lines = 120
-legend_max_lines = 100
-max_bytes = 20000
-
-[dag]
-enforce = true
-
-[protected]
+{{CAPABILITIES_TOML}}[protected]
 files = {{PROTECTED_FILES_TOML}}
 
-[camp]
-ttl_days = 7
-
-{{TRACKS_TOML}}{{GIT_SECTION_TOML}}[commands]
+{{GIT_SECTION_TOML}}[commands]
 fast = []
 full = []
 # Example:

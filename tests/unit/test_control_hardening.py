@@ -246,7 +246,7 @@ def test_work_item_guard_parity_and_behavior(tmp_path: Path) -> None:
 
     # Lab item closed via Outcome: confirmed and Commit: - stays closed.
     (repo / "goat" / "config.toml").write_text(
-        'version = 2\nprofile = "lab"\n',
+        "version = 2\n[capabilities]\nspecs = false\nbriefs = true\nliterature = true\n",
         encoding="utf-8",
     )
     lab_run = repo / "goat" / "tracks" / "lab" / "2026-12-28-exp" / "runs" / "01.md"

@@ -177,6 +177,20 @@ def test_readme_and_packs_prompt_first_onboarding() -> None:
     ):
         assert expected in readme, f"Missing '{expected}' in README.md"
 
+    readme_public = readme.split("<details>", 1)[0]
+    commands_ref = (REFS_DIR / "commands.md").read_text(encoding="utf-8")
+    for forbidden in ("uvx", "pip install", "--profile", "--hooks"):
+        assert forbidden not in readme_public, f"Stale '{forbidden}' found in README.md"
+        assert forbidden not in commands_ref, f"Stale '{forbidden}' found in commands.md"
+    for forbidden_full in (
+        "uvx",
+        "pip install git+",
+        "pip install goatmap",
+        "--profile",
+        "--hooks",
+    ):
+        assert forbidden_full not in readme, f"Stale '{forbidden_full}' found in README.md"
+
     for expected in (
         "packs/README.md",
         "Gate 1",
@@ -239,7 +253,9 @@ def test_plugin_baa_runner_in_empty_venv_without_pip(tmp_path: Path) -> None:
         )
         assert proc.returncode == 0, proc.stderr
 
-    init_proc = run_py(str(runner), "-C", str(repo), "init", "--profile", "rnd")
+    init_proc = run_py(
+        str(runner), "-C", str(repo), "init", "--with", "specs,briefs,literature"
+    )
     assert init_proc.returncode == 0, init_proc.stderr
     assert not (repo / ".githooks" / "pre-commit").exists()
 
@@ -255,10 +271,8 @@ def test_plugin_baa_runner_in_empty_venv_without_pip(tmp_path: Path) -> None:
     assert len(chk_payload["checks"]) == 7
     assert all(item["status"] == "pass" for item in chk_payload["checks"])
 
-    hooks_proc = run_py(str(runner), "-C", str(repo), "init", "--hooks", "--force")
-    assert hooks_proc.returncode == 0, hooks_proc.stderr
-    assert (repo / ".githooks" / "pre-commit").is_file()
-
+    assert run_py(str(runner), "-C", str(repo), "init", "--hooks").returncode == 2
+    assert run_py(str(runner), "-C", str(repo), "init", "--profile", "lab").returncode == 2
     bad_proc = run_py(str(runner), "doctor")
     assert bad_proc.returncode == 2
 
@@ -272,8 +286,12 @@ def test_plugin_baa_runner_in_empty_venv_without_pip(tmp_path: Path) -> None:
     assert "fix:" in missing_proc.stderr
 
 
-def test_action_yml_and_no_pypi_workflow() -> None:
+def test_action_yml_and_no_pypi_or_packaging() -> None:
     assert not (REPO_ROOT / ".github" / "workflows" / "publish.yml").exists()
+
+    pyproject_text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "[build-system]" not in pyproject_text
+    assert "[project.scripts]" not in pyproject_text
 
     action_path = REPO_ROOT / "action.yml"
     raw = action_path.read_bytes()

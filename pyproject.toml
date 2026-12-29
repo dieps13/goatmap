@@ -1,60 +1,10 @@
-[build-system]
-requires = ["hatchling>=1.25"]
-build-backend = "hatchling.build"
-
-[project]
-name = "goatmap"
-version = "0.7.0"
-description = "Deterministic agent-first harness CLI connecting coding-agent speed to clean software architecture."
-readme = "README.md"
-license = { file = "LICENSE" }
-authors = [{ name = "dieps13" }]
-keywords = [
-  "ai-agents",
-  "context-governance",
-  "markdown-dag",
-  "cli",
-  "productivity",
-  "research",
-]
-classifiers = [
-  "Development Status :: 4 - Beta",
-  "Environment :: Console",
-  "Intended Audience :: Developers",
-  "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: MIT License",
-  "Operating System :: OS Independent",
-  "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13",
-  "Topic :: Software Development :: Quality Assurance",
-]
-requires-python = ">=3.11"
-dependencies = []
-
-[project.urls]
-Homepage = "https://github.com/dieps13/goatmap"
-Repository = "https://github.com/dieps13/goatmap"
-Issues = "https://github.com/dieps13/goatmap/issues"
-
-[project.scripts]
-baa = "goatmap.cli:main"
-
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
   "ruff>=0.11",
   "pyright>=1.1.390",
   "pytest>=8.3",
   "tach>=0.30",
 ]
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/goatmap"]
-exclude = ["src/goatmap/assets/templates"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"src/goatmap/assets/templates" = "goatmap/assets/templates"
 
 [tool.ruff]
 line-length = 100
@@ -67,6 +17,7 @@ select = ["E", "F", "I", "UP", "B", "S602", "S604", "S605"]
 pythonVersion = "3.11"
 typeCheckingMode = "strict"
 include = ["src", "tests"]
+extraPaths = ["src"]
 venvPath = "."
 venv = ".venv"
 

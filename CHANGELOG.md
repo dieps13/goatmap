@@ -6,6 +6,29 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 
 ## [Unreleased]
 
+### Why This Shift
+
+Real dogfooding pushed Goatmap from standalone CLI to CLI + skills, and now to Skills-First with zero Python packaging. The core guarantees remain unchanged: budgeted context, one-way Markdown DAG, dated ADRs, and deterministic verification via `skills/goat-trail/scripts/baa.py` and `action.yml`.
+
+### Removed
+
+- Python package build layer (`[build-system]`, `[project]`, `[project.scripts]`, `hatchling`) and manual `uvx`/`pip install git+...` onboarding instructions.
+- `baa init --hooks`, `src/goatmap/assets/templates/githooks_pre-commit.tmpl`, and `src/goatmap/assets/templates/lab_config.toml.tmpl`.
+- `--profile` (`prod`/`lab`/`rnd`) and dead root labels (`profile`, `mode`, `reviewer`) from `goat/config.toml`.
+
+### Changed
+
+- Routed local development, internal CI, `.githooks/pre-commit`, agent skills, and `action.yml` through one entry point: `skills/goat-trail/scripts/baa.py`.
+- Made composable `[capabilities]` (`specs`, `briefs`, `literature`) and `--with <caps|none>` the sole domain model, emitting minimal runtime-effective `goat/config.toml` files (keeping `--mode` and `--reviewer` as init-time rendering options only).
+- Rewrote `README.md` to Skills-First onboarding (install plugin, talk to agent, optional GitHub Action) and expanded `goat/gear/02_zero_runtime_deps.py` to enforce no build layer and stdlib-only imports under `src/goatmap/` and `skills/`.
+- Added explicit migration error guidance when `goat/config.toml` contains removed legacy keys (`profile`, `mode`, `reviewer`).
+
+### Migration (from 0.6.x / early 0.7.0)
+
+- Install Goatmap as an agent plugin (`agy plugin install`, Claude Code `/plugin`, or Gemini CLI extension) instead of installing a Python package; no PyPI or manual CLI install is needed.
+- Remove `profile`, `mode`, and `reviewer` from `goat/config.toml` and declare `[capabilities]` explicitly (`prod` -> `specs = true`; `lab` -> `briefs = true, literature = true`; `rnd` -> all three `true`).
+- Run deterministic checks through your agent (`skills/goat-trail/scripts/baa.py`) or in CI via `uses: dieps13/goatmap@v0.7.0` (or `@main` for unreleased changes).
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
