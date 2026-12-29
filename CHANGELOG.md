@@ -6,6 +6,8 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
 ### Added
 
 - Zero-dependency plugin launcher `skills/goat-trail/scripts/baa.py` resolving bundled `../../../src/goatmap/` (or installed `goatmap`), exiting `2` when neither is available.

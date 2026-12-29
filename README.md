@@ -90,13 +90,13 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
   </tr>
   <tr>
     <td valign="top"><strong>Research sprawl:</strong> PDFs, citations, and takeaways tangle together until nobody knows which paper said what.</td>
-    <td valign="top"><strong><code>lab</code> field library:</strong> Root <code>literature/</code> separates gitignored <code>archive/</code> originals from tracked <code>findings/</code>, <code>surveys/</code>, and <code>sources.bib</code>.</td>
+    <td valign="top"><strong><code>lab</code> field library:</strong> Root <code>literature/</code> separates gitignored <code>archive/</code> originals from tracked <code>findings/</code> and <code>sources.bib</code>.</td>
   </tr>
 </table>
 
 ## 30-Second Climb
 
-Install Goatmap once as an agent plugin (Python `>= 3.11`, zero runtime dependencies, no PyPI package required) and run `skills/goat-trail/scripts/baa.py` directly, or run `uses: dieps13/goatmap@v0.6.0` in GitHub Actions CI (`action.yml`). Optional standalone CLI install from GitHub:
+Install Goatmap once as an agent plugin (Python `>= 3.11`, zero runtime dependencies, no PyPI package required) and run `skills/goat-trail/scripts/baa.py` directly, or run `uses: dieps13/goatmap@v0.7.0` in GitHub Actions CI (`action.yml`). Optional standalone CLI install from GitHub:
 
 ```sh
 uvx --from git+https://github.com/dieps13/goatmap.git baa --version
@@ -261,7 +261,7 @@ Copy playbooks from `packs/craft/<name>.md` into `goat/craft/`, and copy automat
 
 ## Bring the Goat into Your Agent
 
-Two focused skills share thin manifests under `./skills/` with zero duplicated prompt files: [skills/goat-trail/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md) (bootstrap, setup interview, daily operation, and `scripts/baa.py`) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (headless brownfield reconnaissance and `scripts/scout.py`). No separate PyPI or `pip` install is needed when installed as a plugin repo; add `uses: dieps13/goatmap@v0.6.0` to downstream GitHub Actions CI to run `action.yml`.
+Two focused skills share thin manifests under `./skills/` with zero duplicated prompt files: [skills/goat-trail/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md) (bootstrap, setup interview, daily operation, and `scripts/baa.py`) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (headless brownfield reconnaissance and `scripts/scout.py`). No separate PyPI or `pip` install is needed when installed as a plugin repo; add `uses: dieps13/goatmap@v0.7.0` to downstream GitHub Actions CI to run `action.yml`.
 
 **Claude Code** (two prompts):
 

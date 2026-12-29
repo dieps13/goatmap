@@ -1,4 +1,4 @@
-# Goatmap CLI Reference (`0.6.0`)
+# Goatmap CLI Reference (`0.7.0`)
 
 ## Install and Run
 
@@ -13,7 +13,7 @@ python "<skill-dir>/scripts/baa.py" -C "<repo>" check
 For GitHub Actions CI without installing packages:
 
 ```yaml
-- uses: dieps13/goatmap@v0.6.0
+- uses: dieps13/goatmap@v0.7.0
 ```
 
 Optional standalone CLI install from GitHub or a local clone:
@@ -29,7 +29,7 @@ pip install -e .
 - `-C <dir>`, `--directory <dir>`: run as if started in `<dir>`.
 - `--json`: emit a single ASCII JSON object.
 - `--debug`: print Python tracebacks on errors.
-- `--version`: print CLI name and version (`0.6.0`) and exit `0`.
+- `--version`: print CLI name and version (`0.7.0`) and exit `0`.
 
 ## Subcommands
 
