@@ -85,14 +85,16 @@ def _check_hooks(safe_root: Path, *, has_git: bool) -> GateResult:
                 ),
             ),
         )
+    pre_commit = ensure_within_root(safe_root, Path(".githooks/pre-commit"))
+    if not pre_commit.is_file():
+        return GateResult("hooks", "pass", elapsed_ms(started))
     hooks_path = get_hooks_path(safe_root)
     normalized = (
         hooks_path.replace("\\", "/").removeprefix("./").rstrip("/")
         if hooks_path is not None
         else None
     )
-    pre_commit = ensure_within_root(safe_root, Path(".githooks/pre-commit"))
-    if normalized == ".githooks" and pre_commit.is_file():
+    if normalized == ".githooks":
         return GateResult("hooks", "pass", elapsed_ms(started))
     return GateResult(
         "hooks",
@@ -104,7 +106,10 @@ def _check_hooks(safe_root: Path, *, has_git: bool) -> GateResult:
                 line=None,
                 rule="hooks-not-configured",
                 message="git core.hooksPath is not set to .githooks",
-                fix=f"Run '{CLI_NAME} init' (or add '{CLI_NAME} check --fast' to your hook)",
+                fix=(
+                    f"Run '{CLI_NAME} init --hooks' "
+                    f"(or add '{CLI_NAME} check --fast' to your hook)"
+                ),
             ),
         ),
     )

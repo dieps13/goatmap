@@ -10,9 +10,9 @@ _VALID_MODES = frozenset({"cruise", "guided", "strict"})
 _VALID_REVIEWERS = frozenset({"human", "agent", "both"})
 
 _PROTECTED_BY_MODE: dict[str, tuple[str, ...]] = {
-    "cruise": ("goat/config.toml", ".githooks/*"),
-    "guided": ("goat/config.toml", "goat/LAWS.md", ".githooks/*"),
-    "strict": ("goat/config.toml", "goat/LAWS.md", "goat/TRAIL.md", ".githooks/*"),
+    "cruise": ("goat/config.toml",),
+    "guided": ("goat/config.toml", "goat/LAWS.md"),
+    "strict": ("goat/config.toml", "goat/LAWS.md", "goat/TRAIL.md"),
 }
 
 
@@ -38,11 +38,12 @@ LOCAL_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("goat/map/rfcs/_template.md", "rfcs_template.md.tmpl"),
 )
 
+_HOOK_TEMPLATE = TemplateSpec(".githooks/pre-commit", "githooks_pre-commit.tmpl")
+
 INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("README.md", "README.md.tmpl"),
     TemplateSpec("AGENTS.md", "AGENTS.md.tmpl", managed_fence=True),
     *LOCAL_INIT_TEMPLATES,
-    TemplateSpec(".githooks/pre-commit", "githooks_pre-commit.tmpl"),
 )
 
 INIT_EMPTY_DIRS: tuple[str, ...] = (
@@ -83,7 +84,6 @@ LAB_INIT_TEMPLATES: tuple[TemplateSpec, ...] = (
     TemplateSpec("literature/.gitignore", "lit_gitignore.tmpl"),
     TemplateSpec("literature/sources.bib", "lab_sources.bib.tmpl"),
     TemplateSpec("literature/findings/_template.md", "lit_finding_template.md.tmpl"),
-    TemplateSpec(".githooks/pre-commit", "githooks_pre-commit.tmpl"),
 )
 
 _LAB_SHARED_EMPTY_DIRS: tuple[str, ...] = (
@@ -188,16 +188,19 @@ def get_init_plan(
     profile: str = "prod",
     *,
     local: bool = False,
+    hooks: bool = False,
     capabilities: tuple[str, ...] | None = None,
 ) -> tuple[tuple[TemplateSpec, ...], tuple[str, ...]]:
     """Return (templates, empty_dirs) for the requested preset/capabilities and local mode."""
     specs, briefs, literature = _resolve_capabilities(profile, capabilities)
     if capabilities is None and profile == "prod":
-        return (LOCAL_INIT_TEMPLATES if local else INIT_TEMPLATES), INIT_EMPTY_DIRS
+        base = LOCAL_INIT_TEMPLATES if local else INIT_TEMPLATES
+        return ((*base, _HOOK_TEMPLATE) if (hooks and not local) else base), INIT_EMPTY_DIRS
     if capabilities is None and profile == "lab":
         if local:
             return LAB_LOCAL_INIT_TEMPLATES, LAB_LOCAL_INIT_EMPTY_DIRS
-        return LAB_INIT_TEMPLATES, LAB_INIT_EMPTY_DIRS
+        base = (*LAB_INIT_TEMPLATES, _HOOK_TEMPLATE) if hooks else LAB_INIT_TEMPLATES
+        return base, LAB_INIT_EMPTY_DIRS
 
     use_prod_core = specs and not briefs and not literature
     core_templates: list[TemplateSpec] = []
@@ -256,8 +259,8 @@ def get_init_plan(
                 ),
             )
         )
-    if not local:
-        core_templates.append(TemplateSpec(".githooks/pre-commit", "githooks_pre-commit.tmpl"))
+    if hooks and not local:
+        core_templates.append(_HOOK_TEMPLATE)
 
     empty_dirs: list[str] = []
     if literature:
@@ -481,6 +484,7 @@ def render_template(
     profile: str = "prod",
     mode: str = "guided",
     reviewer: str | None = None,
+    hooks: bool = False,
     capabilities: tuple[str, ...] | None = None,
     protect_branches: tuple[str, ...] = (),
     protect_after_tag: str = "",
@@ -496,7 +500,10 @@ def render_template(
         )
 
     text = load_template(template_name)
-    protected_toml = json.dumps(list(_PROTECTED_BY_MODE[mode]), ensure_ascii=True)
+    protected_files = list(_PROTECTED_BY_MODE[mode])
+    if hooks:
+        protected_files.append(".githooks/*")
+    protected_toml = json.dumps(protected_files, ensure_ascii=True)
     if protect_branches or protect_after_tag:
         branches_toml = json.dumps(list(protect_branches), ensure_ascii=True)
         tag_toml = json.dumps(protect_after_tag, ensure_ascii=True)

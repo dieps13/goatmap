@@ -1,15 +1,15 @@
 # Feature Spec: Headless Goat Scout Briefing and Impact Radar
 
-- **ADRs:** [Goat Scout Prototype (v1)](../../../adrs/2026-12-26-goat-scout-prototype.md), [Headless Goat Scout (Direction 2)](../../../adrs/2026-12-28-headless-goat-scout.md)
+- **ADRs:** [Goat Scout Prototype (v1)](../../../adrs/2026-12-26-goat-scout-prototype.md), [Headless Goat Scout (Direction 2)](../../../adrs/2026-12-28-headless-goat-scout.md), [Plugin-First Distribution and Opt-In Hooks](../../../adrs/2026-12-29-plugin-first-distribution-and-opt-in-hooks.md)
 - **Standards:** [testing.md](../../../../craft/testing.md)
 
 ## Contract
 
 1. **Skill packaging (`skills/goat-scout/`):**
-   - `skills/goat-scout/` MUST contain exactly two zero-dependency files: `SKILL.md` and `scout.py` (no `viewer.html` or browser/frontend runtime).
+   - `skills/goat-scout/` MUST contain exactly two zero-dependency files: `SKILL.md` and `scripts/scout.py` (no `viewer.html` or browser/frontend runtime).
    - `skills/goat-scout/SKILL.md` MUST use LF line endings, pure ASCII (bytes `<= 127`), stay under `20480` bytes, declare valid frontmatter (`name: goat-scout`, `license: MIT`, `metadata.version` matching `goatmap.core.__version__`), and omit forbidden shell/hook bypass tokens.
    - `skills/goat-scout/` MUST remain zero-dependency (Python `>= 3.11` stdlib only) and MUST NOT modify `src/goatmap/` or `goat/config.toml`.
-2. **Deterministic repository scout (`skills/goat-scout/scout.py`):**
+2. **Deterministic repository scout (`skills/goat-scout/scripts/scout.py`):**
    - MUST run `git ls-files -z --cached --others --exclude-standard` and `git log` with `subprocess.run(..., shell=False)` (falling back to a symlink-safe recursive walk outside git repos) and refuse symlinks/reparse paths.
    - MUST group scanned files into module-level nodes (`module`, `entry`, `config`, `docs`, `infra`) and edges (`imports`, `cycle`, `tested_by`), keeping `survey.json` at `schemaVersion: 1`.
    - MUST extract Python imports with `ast`, extract TS/JS/Go/Rust/Java/C# imports with comment-stripped regex, and resolve lightweight aliases/workspaces from `tsconfig.json` (JSONC comment and trailing-comma safe), `package.json`, `go.mod`, and `pyproject.toml`.

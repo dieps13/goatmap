@@ -110,12 +110,20 @@ def build_parser() -> argparse.ArgumentParser:
     init_parser = subparsers.add_parser(
         "init",
         parents=[shared_parent],
-        help="Scaffold AGENTS.md, README.md, goat/ Markdown docs, config, and pre-commit hook.",
+        help=(
+            "Scaffold AGENTS.md, README.md, goat/ Markdown docs, config, "
+            "and optional pre-commit hook."
+        ),
     )
     init_parser.add_argument(
         "--local",
         action="store_true",
         help="Scaffold inside goat/ only and exclude it via git info/exclude.",
+    )
+    init_parser.add_argument(
+        "--hooks",
+        action="store_true",
+        help="Scaffold .githooks/pre-commit and set git core.hooksPath (opt-in).",
     )
     init_parser.add_argument(
         "--dry-run",
@@ -319,6 +327,7 @@ def main(argv: list[str] | None = None) -> int:
             exit_code, results = run_init(
                 target_dir,
                 local=bool(getattr(ns, "local", False)),
+                hooks=bool(getattr(ns, "hooks", False)),
                 dry_run=bool(getattr(ns, "dry_run", False)),
                 force=bool(getattr(ns, "force", False)),
                 profile=profile,

@@ -1,19 +1,27 @@
 # Goatmap CLI Reference (`baa 0.6.0`)
 
-## Install
+## Install and Run
 
-Install from PyPI, GitHub, or a local clone (Python `>= 3.11`, zero runtime dependencies):
+Run directly from the Goatmap plugin repository with Python `>= 3.11` (zero runtime dependencies, no `pip` or PyPI required):
 
 ```sh
-pip install goatmap
-pip install git+https://github.com/dieps13/goatmap.git
-pip install -e .
+python "<skill-dir>/scripts/baa.py" --version
+python "<skill-dir>/scripts/baa.py" -C "<repo>" status
+python "<skill-dir>/scripts/baa.py" -C "<repo>" check
 ```
 
-Verify availability:
+For GitHub Actions CI without installing packages:
+
+```yaml
+- uses: dieps13/goatmap@v0.6.0
+```
+
+Optional standalone CLI install from GitHub or a local clone:
 
 ```sh
-baa --version
+uvx --from git+https://github.com/dieps13/goatmap.git baa --version
+pip install git+https://github.com/dieps13/goatmap.git
+pip install -e .
 ```
 
 ## Global Flags
@@ -27,7 +35,7 @@ baa --version
 
 | Command | Flags | Purpose |
 | :--- | :--- | :--- |
-| `baa init` | `--profile {prod,lab,rnd}`, `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (and root `literature/` when `literature` is enabled, or `goat/literature/` with `--local`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and `.githooks/pre-commit`. |
+| `baa init` | `--profile {prod,lab,rnd}`, `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--hooks`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (and root `literature/` when `literature` is enabled, or `goat/literature/` with `--local`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and optional `.githooks/pre-commit` (`--hooks`). |
 | `baa status` | `--all`, `--map` | Read-only health check showing active `profile`/`mode`/`reviewer`/`capabilities`, derived `goat/tracks/` states, git summary, and optional symbol map. |
 | `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main` | Run the 7 core checks (`markdown-dag`, `camp-guard`, `safety`, `protected-files`, `tracks-health`, `branch-guard`, `gear-checks`) plus `[commands]` (`--fast` skips `gear-checks` and `[commands].full`). |
 

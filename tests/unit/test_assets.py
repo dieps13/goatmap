@@ -35,9 +35,9 @@ _SNIPPET_NAMES = (
 
 
 def test_all_v2_templates_load_and_are_ascii_clean() -> None:
-    assert len(INIT_TEMPLATES) == 13
+    assert len(INIT_TEMPLATES) == 12
     assert len(LOCAL_INIT_TEMPLATES) == 10
-    assert len(LAB_INIT_TEMPLATES) == 15
+    assert len(LAB_INIT_TEMPLATES) == 14
     assert len(LAB_LOCAL_INIT_TEMPLATES) == 12
     assert "goat/camp/logs" in INIT_EMPTY_DIRS
     assert "goat/camp/cache" in INIT_EMPTY_DIRS
@@ -55,6 +55,10 @@ def test_all_v2_templates_load_and_are_ascii_clean() -> None:
         text = load_template(spec.template_name)
         assert text.strip() != ""
         assert text.isascii(), f"Non-ASCII characters found in {spec.template_name}"
+
+    hook_text = load_template("githooks_pre-commit.tmpl")
+    assert hook_text.strip() != ""
+    assert hook_text.isascii()
 
     for snippet_name in _SNIPPET_NAMES:
         snippet = load_template(snippet_name)
@@ -74,7 +78,13 @@ def test_all_profile_mode_reviewer_combinations_render_validly(
 ) -> None:
     templates, _dirs = get_init_plan(profile, local=False)
     local_templates, _local_dirs = get_init_plan(profile, local=True)
-    assert len(local_templates) == len(templates) - 3
+    assert len(local_templates) == len(templates) - 2
+    assert ".githooks/pre-commit" not in {s.rel_path for s in templates}
+
+    hook_templates, _hook_dirs = get_init_plan(profile, local=False, hooks=True)
+    hook_local_templates, _ = get_init_plan(profile, local=True, hooks=True)
+    assert ".githooks/pre-commit" in {s.rel_path for s in hook_templates}
+    assert ".githooks/pre-commit" not in {s.rel_path for s in hook_local_templates}
 
     rendered_by_path: dict[str, str] = {}
     for spec in templates:
@@ -99,6 +109,12 @@ def test_all_profile_mode_reviewer_combinations_render_validly(
     assert parsed_cfg["dag"]["enforce"] is True
     assert ("goat/TRAIL.md" in parsed_cfg["protected"]["files"]) is (mode == "strict")
     assert ("goat/LAWS.md" in parsed_cfg["protected"]["files"]) is (mode in ("guided", "strict"))
+    assert ".githooks/*" not in parsed_cfg["protected"]["files"]
+    hook_cfg_name = "goat_config.toml.tmpl" if profile == "prod" else "lab_config.toml.tmpl"
+    parsed_hook_cfg = tomllib.loads(
+        render_template(hook_cfg_name, profile=profile, mode=mode, reviewer=reviewer, hooks=True)
+    )
+    assert ".githooks/*" in parsed_hook_cfg["protected"]["files"]
     if profile == "lab":
         assert parsed_cfg["capabilities"] == {
             "specs": False,

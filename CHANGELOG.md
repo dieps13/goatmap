@@ -4,6 +4,24 @@ All notable changes to Goatmap (`goatmap`) are documented in this file.
 
 The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 tag `v0.5-legacy` belongs to the archived Vibe prototype prior to the GoatMap v2 architecture.
 
+## [Unreleased]
+
+### Added
+
+- Zero-dependency plugin launcher `skills/goat-trail/scripts/baa.py` resolving bundled `../../../src/goatmap/` (or installed `goatmap`), exiting `2` when neither is available.
+- Root composite GitHub Action `action.yml` running `skills/goat-trail/scripts/baa.py` for `check` and `status` in downstream CI without PyPI or `pip install`.
+- Opt-in `--hooks` flag for `baa init` to scaffold `.githooks/pre-commit`, configure `core.hooksPath`, and include `.githooks/*` in `[protected].files`.
+
+### Changed
+
+- Moved `skills/goat-scout/scout.py` to `skills/goat-scout/scripts/scout.py` to align both skills with the standard `SKILL.md` + `scripts/` + `references/` layout.
+- Made `.githooks/pre-commit` opt-in on `baa init` and silenced `hooks-not-configured` in `baa status` when `.githooks/pre-commit` is absent.
+- Updated `skills/goat-trail/`, `skills/goat-scout/SKILL.md`, `README.md`, `cli-contract.md`, `goat-scout.md`, and `goat/craft/release.md` for plugin-first GitHub distribution.
+
+### Removed
+
+- Retired `.github/workflows/publish.yml` (PyPI publishing); GitHub tags and releases are now the single source of truth while `pyproject.toml` stays for dev tooling and optional `git+` installs.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

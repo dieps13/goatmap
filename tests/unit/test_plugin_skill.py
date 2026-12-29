@@ -1,7 +1,11 @@
 """Unit tests for the single-source goatmap skill pack and plugin manifests."""
 
 import json
+import os
 import re
+import shutil
+import subprocess
+import venv
 from pathlib import Path
 from typing import cast
 
@@ -180,3 +184,104 @@ def test_readme_and_packs_prompt_first_onboarding() -> None:
         "baa check",
     ):
         assert expected in packs_readme, f"Missing '{expected}' in packs/README.md"
+
+
+def test_plugin_baa_runner_in_empty_venv_without_pip(tmp_path: Path) -> None:
+    runner = SKILL_DIR / "scripts" / "baa.py"
+    raw_runner = runner.read_bytes()
+    assert b"\r\n" not in raw_runner
+    assert raw_runner.decode("utf-8").isascii()
+
+    venv_dir = tmp_path / "empty-venv"
+    venv.EnvBuilder(with_pip=False).create(venv_dir)
+    venv_python = (
+        venv_dir / "Scripts" / "python.exe"
+        if os.name == "nt"
+        else venv_dir / "bin" / "python"
+    )
+    clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    clean_env["PYTHONNOUSERSITE"] = "1"
+
+    def run_py(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [str(venv_python), *args],
+            cwd=tmp_path,
+            env=clean_env,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+    # Confirm the isolated venv has no installed goatmap package.
+    assert run_py("-c", "import goatmap").returncode != 0
+
+    ver = run_py(str(runner), "--version")
+    assert ver.returncode == 0, ver.stderr
+    assert ver.stdout.strip() == f"baa {__version__}"
+
+    repo = tmp_path / "pluginrepo"
+    repo.mkdir()
+    for git_args in (
+        ("init",),
+        ("config", "user.email", "test@example.com"),
+        ("config", "user.name", "Test User"),
+    ):
+        proc = subprocess.run(
+            ["git", *git_args],
+            cwd=repo,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+
+    init_proc = run_py(str(runner), "-C", str(repo), "init", "--profile", "rnd")
+    assert init_proc.returncode == 0, init_proc.stderr
+    assert not (repo / ".githooks" / "pre-commit").exists()
+
+    st_proc = run_py(str(runner), "-C", str(repo), "status", "--json")
+    assert st_proc.returncode == 0, st_proc.stderr
+    st_payload = json.loads(st_proc.stdout)
+    hooks_item = next(item for item in st_payload["health"] if item["id"] == "hooks")
+    assert hooks_item["status"] == "pass"
+
+    chk_proc = run_py(str(runner), "-C", str(repo), "check", "--json")
+    assert chk_proc.returncode == 0, chk_proc.stderr
+    chk_payload = json.loads(chk_proc.stdout)
+    assert len(chk_payload["checks"]) == 7
+    assert all(item["status"] == "pass" for item in chk_payload["checks"])
+
+    hooks_proc = run_py(str(runner), "-C", str(repo), "init", "--hooks", "--force")
+    assert hooks_proc.returncode == 0, hooks_proc.stderr
+    assert (repo / ".githooks" / "pre-commit").is_file()
+
+    bad_proc = run_py(str(runner), "doctor")
+    assert bad_proc.returncode == 2
+
+    # Copying only scripts/baa.py without src/ exits 2 cleanly with a fix hint.
+    standalone_runner = tmp_path / "standalone" / "scripts" / "baa.py"
+    standalone_runner.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(runner, standalone_runner)
+    missing_proc = run_py(str(standalone_runner), "--version")
+    assert missing_proc.returncode == 2
+    assert "[ERR]" in missing_proc.stderr
+    assert "fix:" in missing_proc.stderr
+
+
+def test_action_yml_and_no_pypi_workflow() -> None:
+    assert not (REPO_ROOT / ".github" / "workflows" / "publish.yml").exists()
+
+    action_path = REPO_ROOT / "action.yml"
+    raw = action_path.read_bytes()
+    assert b"\r\n" not in raw
+    text = raw.decode("utf-8")
+    assert text.isascii()
+    assert "skills/goat-trail/scripts/baa.py" in text
+    assert "pip install" not in text
+    assert "run: |" in text
+    run_block = text.split("run: |", 1)[1]
+    assert "${{ inputs." not in run_block

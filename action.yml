@@ -1,0 +1,68 @@
+name: Goatmap Check
+description: Run deterministic Goatmap (baa) context governance checks without PyPI.
+
+inputs:
+  command:
+    description: Goatmap subcommand to run (check or status).
+    required: false
+    default: check
+  directory:
+    description: Target repository directory (-C).
+    required: false
+    default: .
+  args:
+    description: Optional extra CLI flags passed to the subcommand.
+    required: false
+    default: ""
+  python-version:
+    description: Python version (>= 3.11) used to run skills/goat-trail/scripts/baa.py.
+    required: false
+    default: "3.11"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Run Goatmap CLI
+      shell: bash
+      env:
+        GOAT_ACTION_PATH: ${{ github.action_path }}
+        GOAT_CMD: ${{ inputs.command }}
+        GOAT_DIR: ${{ inputs.directory }}
+        GOAT_ARGS: ${{ inputs.args }}
+      run: |
+        python - <<'EOF'
+        import os
+        import shlex
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        cmd = os.environ.get("GOAT_CMD", "check").strip()
+        if cmd not in ("check", "status"):
+            print(
+                f"[ERR] Unsupported command '{cmd}': expected 'check' or 'status'.",
+                file=sys.stderr,
+            )
+            raise SystemExit(2)
+
+        action_path = Path(os.environ["GOAT_ACTION_PATH"])
+        runner = action_path / "skills" / "goat-trail" / "scripts" / "baa.py"
+        target_dir = os.environ.get("GOAT_DIR", ".") or "."
+        raw_args = os.environ.get("GOAT_ARGS", "")
+        try:
+            extra_args = shlex.split(raw_args) if raw_args.strip() else []
+        except ValueError as exc:
+            print(f"[ERR] Invalid args input: {exc}", file=sys.stderr)
+            raise SystemExit(2)
+
+        proc = subprocess.run(
+            [sys.executable, str(runner), "-C", target_dir, cmd, *extra_args],
+            check=False,
+        )
+        raise SystemExit(proc.returncode)
+        EOF
