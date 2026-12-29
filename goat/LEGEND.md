@@ -9,9 +9,9 @@ Shared vocabulary for humans and agents working in this repository. Pair with `A
 | **Router** | `AGENTS.md` | Yes | Short session-start index (`<= 80` lines, `< 20 KB`) linking only to `LAWS.md`, `TRAIL.md`, and `LEGEND.md`. |
 | **Rules** | `LAWS.md` | Rare | Hard invariants, safety laws, budgets, and anti-rationalization rules (`<= 100` lines). |
 | **Process** | `TRAIL.md` | Rare | 2-Gate Batch Autonomy, work sizing, quality loops, and closing steps (`<= 120` lines). |
-| **Craft (`craft/`)** | `goat/craft/*.md` | Rare | On-demand topic playbooks (`commit`, `decisions`, `swarm`, `testing`, `text-style`) with zero outbound links. |
-| **RFC** | `goat/map/rfcs/{threads,open,promoted,rejected}/` | Move-only | Non-normative discussion threads (`threads/`) and idea proposals; folder name is the sole status. Never implement from `threads/` or `open/`. |
-| **ADR** | `goat/map/adrs/YYYY-MM-DD-<slug>.md` | Append-only | Architectural decision record containing `## Decision`. Supersede with a new dated ADR. |
+| **Craft (`craft/`)** | `goat/craft/*.md` | Rare | On-demand topic playbooks (`commit`, `decisions`, `release`, `swarm`, `testing`, `text-style`) with zero outbound links. |
+| **RFC** | `goat/map/rfcs/{threads,open,promoted,rejected}/` | Move-only | Unapproved ideas (`open/`), declined ideas (`rejected/`), and opt-in discussions (`threads/`); folder is sole status. Never implement from `threads/` or `open/`. |
+| **ADR** | `goat/map/adrs/YYYY-MM-DD-<slug>.md` | Append-only | Decision, rationale, and consequences (`## Decision`; alternatives optional). Supersede with a new dated ADR. |
 | **Release Spec** | `goat/map/specs/releases/vX-Y.md` | Progress | Release scope, feature-spec links, and acceptance summary. |
 | **Feature Spec** | `goat/map/specs/features/<area>/<name>.md` | Contract | Normative contract containing `## Acceptance Criteria`. |
 | **Custom Check** | `goat/gear/*.py` | Yes | Repo-specific Python check executed by `gear-checks` during full `baa check`. |

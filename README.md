@@ -44,6 +44,27 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
 
 **Goatmap** puts the mountain goat inside your repository. Everything lives in one self-contained `goat/` directory guarded by a deterministic 3-command CLI (`baa init`, `baa status`, `baa check`). Every cliff edge is marked. Every core file stays budgeted. Every green check is earned, not guessed.
 
+## Design Philosophy: Leave a Trail
+
+> "AI writes code fast, forgets rules early, and lets projects rot quietly. Goatmap makes the agent leave a clear trail behind it."
+
+- *"Built for people who want control over their software, not vibe-coding for speed alone."*
+- *"One plain-text `goat/` folder in Git -- 90% of daily work runs smoothly with zero heavy tooling."*
+- *"Hard budgets, loaded on demand -- never dump chat logs or bloat context."*
+- *"Knowledge flows one way, drafts stay quarantined -- the agent never accidentally builds unapproved ideas."*
+- *"Git keeps the truth of every code line; `goat/` keeps only decisions (`adrs/`), contracts (`specs/` or `briefs/`), and real run receipts (`tracks/`) -- never hand-written status lines."*
+- *"Never trust LLM memory: lock core rules with zero-dependency checks and strict `0`/`1`/`2` exit codes."*
+- *"Humans approve at two gates; the agent records the trail and proves it passes."*
+- *"Start light and compose capabilities -- add playbooks and checks only when the project hits a real problem."*
+
+| Conversation Stage | Where the Trail Goes | Who Records It |
+| :--- | :--- | :--- |
+| Unapproved or deferred idea | `goat/map/rfcs/open/` (or `rejected/` to avoid repeating) | Agent (after Gate 1 or deferral) |
+| Deep open discussion (no idea yet) | `goat/map/rfcs/threads/` | Opt-in only (user asks or confirms; never dump routine Q&A) |
+| Chosen direction and rationale | `goat/map/adrs/YYYY-MM-DD-<slug>.md` (alternatives optional) | Agent automatically on Gate 1 approval |
+| Active contract | `goat/map/specs/` or `goat/map/briefs/` | Agent automatically on Gate 1 approval |
+| Execution and proof | `goat/tracks/<track>/<id>/{plan.md,runs/*.md}` | Machine receipt via `baa check --record <track>/<id>` |
+
 ## The Cliff vs. the Trail
 
 <table>
@@ -276,7 +297,7 @@ agy plugin install https://github.com/dieps13/goatmap
 | :--- | :--- | :--- |
 | `baa init` | `--profile {prod,lab,rnd}`, `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--hooks`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (plus root `literature/` when `literature` enabled), composed rules, config, and optional `.githooks/pre-commit` (`--hooks`) |
 | `baa status` | `--all`, `--map` | Read-only health report: active policy, derived `goat/tracks/` states, git summary, optional symbol map |
-| `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main` | Run `markdown-dag`, `camp-guard`, `safety`, `protected-files`, `tracks-health`, `branch-guard`, `gear-checks`, plus `[commands]` |
+| `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main`, `--record <track>`, `--actor <name>` | Run the 7 core checks plus `[commands]`; `--record` writes a verified receipt under `runs/` (full check only) |
 
 - **Global flags:** `-C <dir>` / `--directory <dir>`, `--json`, `--debug`, `--version`
 - **Exit codes:** `0` pass, `1` blocking violation, `2` config, tool, or safety error (never masked as `0`)

@@ -5,7 +5,7 @@
 
 ## Contract
 
-Goatmap `0.4.0` configures two orthogonal axes in `goat/config.toml` (`version = 2`):
+Goatmap configures two orthogonal axes plus `[capabilities]` in `goat/config.toml` (`version = 2`):
 
 ```toml
 version = 2
@@ -68,7 +68,7 @@ Allowed values: `"human"`, `"agent"`, `"both"`. Default is `"both"` for `guided`
 
 ## Acceptance Criteria
 
-- `goat/config.toml` validates `profile` (`prod`/`lab`), `mode` (`cruise`/`guided`/`strict`), and `reviewer` (`human`/`agent`/`both`); invalid values exit `2`.
+- `goat/config.toml` validates `profile` (`prod`/`lab`/`rnd`), `[capabilities]` (`specs`, `briefs`, `literature`), `mode` (`cruise`/`guided`/`strict`), and `reviewer` (`human`/`agent`/`both`); invalid values exit `2`.
 - Default values (`profile = "prod"`, `mode = "guided"`, `reviewer = "both"`; `"agent"` when `mode = "cruise"` and `reviewer` omitted) apply cleanly on init and config load.
 - `lab` profile keeps `literature/archive/` gitignored and treats `literature/sources.bib` as the sole citation registry.
 - `cruise` mode retains `safety`, `camp-guard`, non-destructive git rules, and human-approved commit default.

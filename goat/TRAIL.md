@@ -18,7 +18,17 @@ Goatmap uses two human decision gates per batch instead of pausing after every t
 | `feat/<slug>` | Multi-file feature, refactor, or build batch | Branch from `main` (or dedicated `git worktree` for parallel work) |
 | `spike/<slug>` | Throwaway experiment or prototype | Branch or worktree; keep out of `main` until promoted via ADR/spec |
 
-## 3. Work Sizing
+## 3. Trail Recording Rules
+
+At Gate 1, declare one line before editing: `Trail: RFC [none/open/thread] | ADR [none/new] | Spec/Brief [none/update] | Track [tiny/build/debug]`. Once approved, update every declared artifact before writing code:
+
+- **Routine Q&A:** never write chat logs into `goat/`.
+- **`rfcs/threads/` (opt-in):** write only when the user asks or confirms a one-line prompt after a deep open discussion.
+- **`rfcs/open/` / `rejected/`:** deferred or declined ideas; skip `rfcs/` when a decision is approved immediately.
+- **`adrs/`:** context, decision, and consequences; multi-option comparisons are optional.
+- **Closing receipts:** run `baa check --record <track>/<id>` (full check, clean `dirty == 0` commit for `Commit: <HEAD>`) instead of hand-writing `Result: pass`.
+
+## 4. Work Sizing
 
 | Track | When to Use | Artifact Path |
 | :--- | :--- | :--- |
@@ -33,7 +43,7 @@ Rules for `goat/tracks/`:
 - Record `Plan-SHA` (`sha256(plan.md)[:8]`), `Result` (`pass`/`fail`/`partial`), `Actor`, and `Commit` in each run summary (`<= 50` lines).
 - Use debug step types `repro`, `hypothesis`, `fix`, `verified`, or `wontfix`.
 
-## 4. Decision Ladder
+## 5. Decision Ladder
 
 Before adding code, stop at the first rung that fully solves the task:
 
@@ -46,7 +56,7 @@ Before adding code, stop at the first rung that fully solves the task:
 
 Never cut trust-boundary validation, data-loss error handling, Windows/UTF-8 safety, security, or explicit user scope.
 
-## 5. Quality Loops
+## 6. Quality Loops
 
 - **Prove It Fails:** Every new check or non-trivial rule includes tests proving both pass (exit `0`) and real failure (exit `1` or `2`) ([testing.md](craft/testing.md)).
 - **Evidence Before Assertions:** Never claim a task passed without running verification fresh and checking full output and exit codes.
@@ -54,7 +64,7 @@ Never cut trust-boundary validation, data-loss error handling, Windows/UTF-8 saf
 - **3-Fix Breaker:** After 3 failed fix attempts on the same failure, stop patching, re-examine root cause and architecture, and report findings.
 - **Review -> Permanent Check:** Promote recurring review mistakes into `goat/gear/*.py` instead of adding prose reminders.
 
-## 6. Multi-Agent Waves
+## 7. Multi-Agent Waves
 
 For parallel tasks with strictly disjoint ownership, follow [swarm.md](craft/swarm.md):
 
@@ -62,7 +72,7 @@ For parallel tasks with strictly disjoint ownership, follow [swarm.md](craft/swa
 - Workers own strictly disjoint file sets and report exact edits and checks run.
 - Reviewers run read-only with fresh context, checking the contract, diff, and callers outside the diff.
 
-## 7. Closing a Batch
+## 8. Closing a Batch
 
 1. Run `ruff`, `pyright`, `tach`, `pytest`, `baa status`, and `baa check` fresh on the merged tree.
 2. Inspect `git status` and `git diff` to verify only intended files changed and no secrets or temporary files remain.

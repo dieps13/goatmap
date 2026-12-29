@@ -1,4 +1,4 @@
-# Goatmap CLI Reference (`baa 0.6.0`)
+# Goatmap CLI Reference (`0.6.0`)
 
 ## Install and Run
 
@@ -37,7 +37,7 @@ pip install -e .
 | :--- | :--- | :--- |
 | `baa init` | `--profile {prod,lab,rnd}`, `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--hooks`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold `goat/` (and root `literature/` when `literature` is enabled, or `goat/literature/` with `--local`), composed `LAWS.md`/`TRAIL.md`, `goat/config.toml`, and optional `.githooks/pre-commit` (`--hooks`). |
 | `baa status` | `--all`, `--map` | Read-only health check showing active `profile`/`mode`/`reviewer`/`capabilities`, derived `goat/tracks/` states, git summary, and optional symbol map. |
-| `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main` | Run the 7 core checks (`markdown-dag`, `camp-guard`, `safety`, `protected-files`, `tracks-health`, `branch-guard`, `gear-checks`) plus `[commands]` (`--fast` skips `gear-checks` and `[commands].full`). |
+| `baa check` | `--fast`, `--only <id>`, `--allow-protected`, `--allow-main`, `--record <track>`, `--actor <name>` | Run the 7 core checks (`markdown-dag`, `camp-guard`, `safety`, `protected-files`, `tracks-health`, `branch-guard`, `gear-checks`) plus `[commands]` (`--fast` skips `gear-checks` and `[commands].full`; `--record` writes a verified receipt under `runs/` on full checks only). |
 
 ## Exit Codes and Overrides
 
