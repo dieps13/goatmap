@@ -1,4 +1,4 @@
-# Goatmap Packs Menu
+# Show Me The Goat Packs Menu
 
 Copy only what the repository needs from this plugin's `packs/` directory into the target repo:
 

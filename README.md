@@ -1,20 +1,20 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dieps13/goatmap/main/.github/assets/mascot.png" alt="Goatmap Mascot" width="210" />
+  <img src="https://raw.githubusercontent.com/dieps13/show-me-the-goat/main/.github/assets/mascot.png" alt="Show Me The Goat Mascot" width="210" />
 </p>
 
-<h1 align="center">Goatmap</h1>
+<h1 align="center">Show Me The Goat</h1>
 
 <p align="center">
-  <strong>Not a roadmap. A mountain goat trail for AI coding and research agents.</strong><br />
-  <em>Steep codebases. Loose rocks. Install the plugin and let the goat mark the trail.</em>
+  <strong>Talk is cheap. Show me the goat.</strong><br />
+  <em>When an AI agent says "done", ask where the mountain goat left its trail.</em>
 </p>
 
 <p align="center">
-  <a href="https://github.com/dieps13/goatmap/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dieps13/goatmap/ci.yml?branch=main&amp;style=flat-square&amp;label=ci&amp;labelColor=071e26&amp;color=129692" alt="CI status" /></a>
+  <a href="https://github.com/dieps13/show-me-the-goat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dieps13/show-me-the-goat/ci.yml?branch=main&amp;style=flat-square&amp;label=ci&amp;labelColor=071e26&amp;color=129692" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-0b5f66?style=flat-square&amp;labelColor=071e26" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/dependencies-0%20stdlib%20only-129692?style=flat-square&amp;labelColor=071e26" alt="Zero runtime dependencies" />
   <img src="https://img.shields.io/badge/works%20with-5%2B%20agents-0b5f66?style=flat-square&amp;labelColor=071e26" alt="Works with 5+ agents" />
-  <a href="https://github.com/dieps13/goatmap/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b5f66?style=flat-square&amp;labelColor=071e26" alt="MIT license" /></a>
+  <a href="https://github.com/dieps13/show-me-the-goat/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b5f66?style=flat-square&amp;labelColor=071e26" alt="MIT license" /></a>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="#the-mountain-goat-story">The Story</a> &middot;
+  <a href="#show-me-the-goat">The Story</a> &middot;
   <a href="#the-cliff-vs-the-trail">Before / After</a> &middot;
   <a href="#30-second-climb">Quickstart</a> &middot;
   <a href="#anatomy-of-a-goat-trail">Trail Anatomy</a> &middot;
@@ -35,17 +35,21 @@
 
 ---
 
-## The Mountain Goat Story
+## Show Me The Goat
 
-A mountain goat crosses an 80-degree cliff face on ledges the size of a coin, and leaves a clear trail the rest of the herd can follow without slipping.
+Linus Torvalds said *"Talk is cheap. Show me the code."* In the era of AI agents, **code is cheap too**. An agent can dump 400 lines in five seconds and confidently tell you *"All done."*
+
+What stays rare is **proof you can follow**: clean context, recorded decisions, and checks that actually ran.
+
+And no -- not the sports acronym. **The mountain goat** -- the animal that crosses an 80-degree cliff face on coin-sized ledges and marks the trail for the rest of the herd.
 
 Left unsupervised, AI coding and research agents do the opposite. They bloat `AGENTS.md` into a 900-line junk drawer, implement half-baked brainstorms, link docs in endless circles, write `Status: DONE` by hand and forget to update it, leak local paths or secrets, and dump raw PDFs right next to half-finished notes.
 
-**Goatmap** puts the mountain goat inside your repository. Everything lives in one self-contained `goat/` directory guarded by a deterministic launcher that your agent and CI run under the hood (`init`, `status`, `check`). Every cliff edge is marked. Every core file stays budgeted. Every green check is earned, not guessed.
+**Show Me The Goat** puts the mountain goat inside your repository. Everything lives in one self-contained `goat/` directory guarded by a deterministic launcher that your agent and CI run under the hood (`init`, `status`, `check`). Every cliff edge is marked. Every core file stays budgeted. Next time an agent claims *"all done"*, you have one answer: **show me the goat** -- show me the decision, the contract, the trail, and the green receipt.
 
 ## Design Philosophy: Leave a Trail
 
-> "AI writes code fast, forgets rules early, and lets projects rot quietly. Goatmap makes the agent leave a clear trail behind it."
+> "AI writes code fast, forgets rules early, and lets projects rot quietly. Show Me The Goat makes the agent leave a clear trail behind it."
 
 - *"Built for people who want control over their software, not vibe-coding for speed alone."*
 - *"One plain-text `goat/` folder in Git -- 90% of daily work runs smoothly with zero heavy tooling."*
@@ -68,8 +72,8 @@ Left unsupervised, AI coding and research agents do the opposite. They bloat `AG
 
 <table>
   <tr>
-    <th width="50%">Without Goatmap: Free-soloing the cliff</th>
-    <th width="50%">With Goatmap: On the marked trail</th>
+    <th width="50%">Without Show Me The Goat: Free-soloing the cliff</th>
+    <th width="50%">With Show Me The Goat: On the marked trail</th>
   </tr>
   <tr>
     <td valign="top"><strong>Context bloat:</strong> One giant instruction file mixes rules, active tasks, style notes, and wishful thinking until the agent stops reading it.</td>
@@ -102,20 +106,20 @@ No PyPI package, no manual CLI install, no virtualenv setup. Install the plugin 
 **Antigravity CLI:**
 
 ```sh
-agy plugin install https://github.com/dieps13/goatmap
+agy plugin install https://github.com/dieps13/show-me-the-goat
 ```
 
 **Claude Code:**
 
 ```text
-/plugin marketplace add dieps13/goatmap
-/plugin install goatmap@goatmap
+/plugin marketplace add dieps13/show-me-the-goat
+/plugin install show-me-the-goat@show-me-the-goat
 ```
 
 **Gemini CLI:**
 
 ```sh
-gemini extensions install https://github.com/dieps13/goatmap
+gemini extensions install https://github.com/dieps13/show-me-the-goat
 ```
 
 | Client | Manifest / Config |
@@ -127,11 +131,11 @@ gemini extensions install https://github.com/dieps13/goatmap
 | Gemini CLI / Antigravity | `gemini-extension.json` (plus `skills/goat-trail/SKILL.md`) |
 | Any other skill-capable agent | Load `skills/goat-trail/SKILL.md` directly |
 
-Two focused skills live under `./skills/`: [skills/goat-trail/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-trail/SKILL.md) (bootstrap, setup interview, daily operation) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/goatmap/blob/main/skills/goat-scout/SKILL.md) (brownfield reconnaissance).
+Two focused skills live under `./skills/`: [skills/goat-trail/SKILL.md](https://github.com/dieps13/show-me-the-goat/blob/main/skills/goat-trail/SKILL.md) (bootstrap, setup interview, daily operation) and [skills/goat-scout/SKILL.md](https://github.com/dieps13/show-me-the-goat/blob/main/skills/goat-scout/SKILL.md) (brownfield reconnaissance).
 
 ### 2. Talk to Your Agent (Copy & Paste)
 
-Ask your agent to set up Goatmap and tailor it to your repository:
+Ask your agent to set up Show Me The Goat and tailor it to your repository:
 
 **New project (Greenfield):**
 
@@ -148,7 +152,7 @@ Use skills/goat-scout/SKILL.md to scout this repo, show me the Markdown briefing
 **Add `packs/` selectively (Mods style):**
 
 ```text
-Read https://github.com/dieps13/goatmap/blob/main/packs/README.md, inspect this repo, propose a Gate 1 plan, copy only matching packs/craft and packs/checks items without overwriting existing rules, and verify checks with exact exit codes.
+Read https://github.com/dieps13/show-me-the-goat/blob/main/packs/README.md, inspect this repo, propose a Gate 1 plan, copy only matching packs/craft and packs/checks items without overwriting existing rules, and verify checks with exact exit codes.
 ```
 
 <sub>Security note: prefer the locally installed plugin (or replace <code>main</code> with tag <code>v0.7.0</code>), and review the Gate 1 plan before your agent writes files.</sub>
@@ -158,7 +162,7 @@ Read https://github.com/dieps13/goatmap/blob/main/packs/README.md, inspect this 
 Run the exact same 7 core gates plus your `goat/gear/` checks on every PR without installing any package:
 
 ```yaml
-- uses: dieps13/goatmap@v0.7.0
+- uses: dieps13/show-me-the-goat@v0.7.0
 ```
 
 ## Anatomy of a Goat Trail
@@ -233,7 +237,7 @@ flowchart LR
 
 ## Pick Your Terrain
 
-Instead of rigid presets, Goatmap starts with a lean core backbone (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `adrs/`, `rfcs/`, `craft/`, `gear/`, `debug` track) and lets you toggle 3 independent `[capabilities]`:
+Instead of rigid presets, Show Me The Goat starts with a lean core backbone (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `adrs/`, `rfcs/`, `craft/`, `gear/`, `debug` track) and lets you toggle 3 independent `[capabilities]`:
 
 | Capability | What It Adds |
 | :--- | :--- |
@@ -265,7 +269,7 @@ At setup time, your agent also picks an init-time control mode (`cruise`, `guide
 
 Initialization packs light on purpose: it scaffolds only `goat/craft/_template.md` so you never drown in rules you do not need. When a trail gets steep, copy only what fits from the opt-in packs:
 
-- **Full index:** [packs/README.md](https://github.com/dieps13/goatmap/blob/main/packs/README.md) (`20` pure-ASCII zero-link playbooks + `9` stdlib Python checks)
+- **Full index:** [packs/README.md](https://github.com/dieps13/show-me-the-goat/blob/main/packs/README.md) (`20` pure-ASCII zero-link playbooks + `9` stdlib Python checks)
 - **Software (`specs`) starter:** `text-style.md`, `naming.md`, `debugging.md`, `commit.md`, `testing.md`, `review.md` plus `floor_guard.py` (and `no_local_paths.py` when hardcoding paths is a risk)
 - **Research (`briefs`/`literature`) starter:** `text-style.md`, `env-and-config.md`, `citations.md`, `survey.md`, `data-hygiene.md`, `experiments.md` plus `bib_citekey_parity.py`, `archive_naming.py`, and `one_way_src_boundary.py`
 
@@ -297,7 +301,7 @@ SUMMARY: PASS (7 passed, 0 failed, 0 errors)
 - **Overrides (human approval required):** `GOAT_ALLOW_PROTECTED=1` / `--allow-protected` and `GOAT_ALLOW_MAIN=1` / `--allow-main`
 
 <details>
-<summary><strong>Developing Goatmap itself</strong> (local setup and verification suite)</summary>
+<summary><strong>Developing Show Me The Goat itself</strong> (local setup and verification suite)</summary>
 
 <br />
 
@@ -307,7 +311,7 @@ SUMMARY: PASS (7 passed, 0 failed, 0 errors)
 | `packs/` | Opt-in craft playbooks (`craft/`) and reusable check scripts (`checks/`) |
 | `skills/` | Shared agent skills (`goat-trail`, `goat-scout`) and `scripts/baa.py` |
 | `tests/` | Unit and end-to-end tests (`pytest`) |
-| `goat/` | Self-hosted Goatmap governance for this repository |
+| `goat/` | Self-hosted governance for this repository |
 | `.github/assets/` | Mascot and minimalist logo assets |
 
 ```powershell
@@ -325,20 +329,20 @@ python -m venv .venv
 
 ## FAQ
 
-**Why "Goatmap"?**
-Because a roadmap draws a straight line through imaginary flat ground. Real software and research repos are steep, rocky cliffs, so a mountain goat picks the safe ledges and leaves a map behind.
+**Why "Show Me The Goat"?**
+It riffs on *"Talk is cheap. Show me the code."* When AI agents write code in seconds, what matters is the trail left behind -- not the sports acronym, but the mountain goat that picks safe ledges and leaves proof everyone can follow.
 
 **Do I need PyPI or manual CLI commands?**
-No. Install the plugin once and talk to your agent. The agent runs `skills/goat-trail/scripts/baa.py` automatically using Python `>= 3.11` stdlib only, and GitHub Actions CI runs `uses: dieps13/goatmap@v0.7.0`.
+No. Install the plugin once and talk to your agent. The agent runs `skills/goat-trail/scripts/baa.py` automatically using Python `>= 3.11` stdlib only, and GitHub Actions CI runs `uses: dieps13/show-me-the-goat@v0.7.0`.
 
 **Why is the internal launcher called `baa`?**
-It is the sound a mountain goat makes when it spots a loose rock. Three letters, impossible to confuse with Google Maps, and easy to read in logs and CI output.
+It is the sound a mountain goat makes when it spots a loose rock. Three letters, easy to read in logs and CI output.
 
 **Can I try it without touching my team's repo root?**
 Yes. Ask your agent for local mode (`--local`). Everything stays inside `goat/` (even `goat/literature/` when `literature` is enabled), and `goat/` is added to local `.git/info/exclude`.
 
-**Why does Goatmap refuse hand-written `Status: DONE` lines?**
+**Why does Show Me The Goat refuse hand-written `Status: DONE` lines?**
 Because stale checkboxes lie. `status` hashes the raw bytes of `plan.md` (`Plan-SHA`) and checks whether the recorded commit exists in git. If the plan moves underneath a run, the item immediately flips to `STALE`.
 
-**Migrating from earlier CLI or `profile` setups?**
-Goatmap evolved from a standalone CLI to Skills-First while keeping the exact same deterministic checks under `scripts/baa.py` and `action.yml`. Install the plugin instead of installing a Python package, remove legacy `profile`, `mode`, and `reviewer` keys from `goat/config.toml`, and declare `[capabilities]` (`specs`, `briefs`, `literature`) explicitly (see `CHANGELOG.md` for the full migration steps).
+**Migrating from `goatmap`, earlier CLI, or `profile` setups?**
+Show Me The Goat (formerly `goatmap`) evolved from a standalone CLI to Skills-First while keeping the exact same deterministic checks under `scripts/baa.py` and `action.yml`. Reinstall from `dieps13/show-me-the-goat`, remove legacy `profile`, `mode`, and `reviewer` keys from `goat/config.toml`, and declare `[capabilities]` (`specs`, `briefs`, `literature`) explicitly (see `CHANGELOG.md` for full steps).

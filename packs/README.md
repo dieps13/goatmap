@@ -1,4 +1,4 @@
-# Goatmap Craft & Gear Packs
+# Show Me The Goat Craft & Gear Packs
 
 Pack only the gear the climb requires. `baa init` scaffolds a minimal `goat/craft/_template.md` so repositories start light; copy individual playbooks and automated checks from here only when your workflow actually needs them.
 
@@ -10,7 +10,7 @@ Pack only the gear the climb requires. `baa init` scaffolds a minimal `goat/craf
 ### Install with Your AI Agent (Prompt)
 
 ```text
-Read https://github.com/dieps13/goatmap/blob/main/packs/README.md, inspect this repo, propose a Gate 1 plan, copy only matching packs/craft and packs/checks items without overwriting existing rules, and verify by running baa check and reporting exit codes.
+Read https://github.com/dieps13/show-me-the-goat/blob/main/packs/README.md, inspect this repo, propose a Gate 1 plan, copy only matching packs/craft and packs/checks items without overwriting existing rules, and verify by running baa check and reporting exit codes.
 ```
 
 <sub>Always review the Gate 1 plan before copying files, and prefer a pinned release tag over <code>main</code> once tagged.</sub>

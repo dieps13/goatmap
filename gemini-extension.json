@@ -1,5 +1,5 @@
 {
-  "name": "goatmap",
+  "name": "show-me-the-goat",
   "version": "0.7.0",
-  "description": "Bootstrap and operate Goatmap (baa) Markdown-first context governance and deterministic checks with composable capabilities (specs, briefs, literature)."
+  "description": "Bootstrap and operate Show Me The Goat (baa) Markdown-first context governance and deterministic checks with composable capabilities (specs, briefs, literature)."
 }

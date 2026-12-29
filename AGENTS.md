@@ -1,5 +1,5 @@
 <!-- goat:start -->
-# Goatmap Agent Instructions
+# Show Me The Goat Agent Instructions
 
 ## Mandatory Session Boot
 
