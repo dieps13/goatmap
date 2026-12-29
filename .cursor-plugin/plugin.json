@@ -2,7 +2,7 @@
   "name": "show-me-the-goat",
   "displayName": "Show Me The Goat",
   "description": "Bootstrap and operate Show Me The Goat (baa) Markdown-first context governance and deterministic checks with composable capabilities (specs, briefs, literature).",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "author": {
     "name": "dieps13",
     "url": "https://github.com/dieps13"

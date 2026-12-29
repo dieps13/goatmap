@@ -6,9 +6,11 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-30
+
 ### Why This Shift
 
-- Renamed external repository, plugin name, marketplace entry, Action display name, and public docs from `goatmap` (`dieps13/goatmap`) to `show-me-the-goat` (`dieps13/show-me-the-goat`, **Show Me The Goat**). Internal `src/goatmap/`, `goat/`, `skills/goat-trail/scripts/baa.py`, skill names `goat-trail`/`goat-scout`, and version `0.7.0` remain unchanged.
+- Renamed external repository, plugin name, marketplace entry, Action display name, and public docs from `goatmap` (`dieps13/goatmap`) to `show-me-the-goat` (`dieps13/show-me-the-goat`, **Show Me The Goat**). Internal governance layout `goat/`, launcher `skills/goat-trail/scripts/baa.py`, and skill names `goat-trail`/`goat-scout` remain unchanged.
 - Real dogfooding pushed Show Me The Goat from standalone CLI to CLI + skills, and now to Skills-First with zero Python packaging. The core guarantees remain unchanged: budgeted context, one-way Markdown DAG, dated ADRs, and deterministic verification via `skills/goat-trail/scripts/baa.py` and `action.yml`.
 
 ### Removed
@@ -22,14 +24,18 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 - Renamed internal Python engine package from `src/goatmap/` to `src/baa/` (`BaaConfig`, `BaaError`, keeping `tach.toml` one-way boundaries unchanged) and cleaned up remaining `Goatmap` labels in active templates, core specs, and `goat/craft/release.md`.
 - Routed local development, internal CI, `.githooks/pre-commit`, agent skills, and `action.yml` through one entry point: `skills/goat-trail/scripts/baa.py`.
 - Made composable `[capabilities]` (`specs`, `briefs`, `literature`) and `--with <caps|none>` the sole domain model, emitting minimal runtime-effective `goat/config.toml` files (keeping `--mode` and `--reviewer` as init-time rendering options only).
-- Rewrote `README.md` to Skills-First onboarding (install plugin, talk to agent, optional GitHub Action) and expanded `goat/gear/02_zero_runtime_deps.py` to enforce no build layer and stdlib-only imports under `src/goatmap/` and `skills/`.
+- Rewrote `README.md` to Skills-First onboarding (install plugin, talk to agent, optional GitHub Action) and expanded `goat/gear/02_zero_runtime_deps.py` to enforce no build layer and stdlib-only imports under `src/baa/` and `skills/`.
 - Added explicit migration error guidance when `goat/config.toml` contains removed legacy keys (`profile`, `mode`, `reviewer`).
 
-### Migration (from 0.6.x / early 0.7.0)
+### Fixed
+
+- Fixed `skills/goat-trail/scripts/baa.py` self-shadowing when `src/` appears after `scripts/` on `sys.path`, and updated `.gitattributes` Linguist path to `src/baa/assets/templates/*.tmpl`.
+
+### Migration (from 0.6.x / 0.7.0)
 
 - Install Show Me The Goat as an agent plugin (`agy plugin install`, Claude Code `/plugin`, or Gemini CLI extension) instead of installing a Python package; no PyPI or manual CLI install is needed.
 - Remove `profile`, `mode`, and `reviewer` from `goat/config.toml` and declare `[capabilities]` explicitly (`prod` -> `specs = true`; `lab` -> `briefs = true, literature = true`; `rnd` -> all three `true`).
-- Run deterministic checks through your agent (`skills/goat-trail/scripts/baa.py`) or in CI via `uses: dieps13/show-me-the-goat@v0.7.0` (or `@main` for unreleased changes).
+- Run deterministic checks through your agent (`skills/goat-trail/scripts/baa.py`) or in CI via `uses: dieps13/show-me-the-goat@v0.8.0` (or `@main` for unreleased changes).
 
 ## [0.7.0] - 2026-12-29
 
