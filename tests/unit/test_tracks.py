@@ -1,4 +1,4 @@
-"""Unit tests for goatmap.core.tracks append-only goat/tracks/{build,debug}/ inspection."""
+"""Unit tests for baa.core.tracks append-only goat/tracks/{build,debug}/ inspection."""
 
 import hashlib
 import subprocess
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from goatmap.core import SafetyError, TracksConfig, inspect_tracks, run_git
+from baa.core import SafetyError, TracksConfig, inspect_tracks, run_git
 
 
 def _init_git_commit(repo_root: Path) -> str:

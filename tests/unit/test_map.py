@@ -1,4 +1,4 @@
-"""Unit tests for goatmap.core.map symbol extraction, ranking, budgets, and safety."""
+"""Unit tests for baa.core.map symbol extraction, ranking, budgets, and safety."""
 
 import hashlib
 import os
@@ -10,14 +10,14 @@ from typing import cast
 
 import pytest
 
-from goatmap.core.map import (
+from baa.core.map import (
     DEFAULT_MAP_BUDGET,
     CodebaseMapResult,
     build_codebase_map,
     compute_map_nonce,
     format_codebase_map_text,
 )
-from goatmap.core.models import ConfigError, GitError, SafetyError
+from baa.core.models import ConfigError, GitError, SafetyError
 
 
 def _init_git_repo(repo_root: Path) -> None:

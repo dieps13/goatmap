@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
-from goatmap.core import __version__
+from baa.core import __version__
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCOUT_DIR = REPO_ROOT / "skills" / "goat-scout"

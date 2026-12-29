@@ -14,7 +14,7 @@ Shared vocabulary: [LEGEND.md](LEGEND.md). Style: [text-style.md](craft/text-sty
 ## 2. Architecture and Runtime Boundaries
 
 - Keep zero runtime dependencies and no Python package build layer in `pyproject.toml`; Python `>= 3.11` stdlib only.
-- Enforce one-way `tach.toml` boundaries: `goatmap.core` and `goatmap.assets` have zero internal imports; `goatmap.gates` imports only `goatmap.core`; `goatmap.cli` orchestrates `assets`, `core`, and `gates` via public exports.
+- Enforce one-way `tach.toml` boundaries: `baa.core` and `baa.assets` have zero internal imports; `baa.gates` imports only `baa.core`; `baa.cli` orchestrates `assets`, `core`, and `gates` via public exports.
 - Never weaken `tach.toml`, `pyproject.toml` lint rules, or test assertions to silence a failing check.
 
 ## 3. Cross-Platform Safety and Security

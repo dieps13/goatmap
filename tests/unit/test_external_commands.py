@@ -1,4 +1,4 @@
-"""Unit tests for goatmap.gates.external_commands."""
+"""Unit tests for baa.gates.external_commands."""
 
 import os
 import subprocess
@@ -7,24 +7,24 @@ from pathlib import Path
 
 import pytest
 
-from goatmap.core import (
+from baa.core import (
+    BaaConfig,
     BudgetsConfig,
     CampConfig,
     CommandsConfig,
     CommandSpec,
     DagConfig,
-    GoatMapConfig,
     ProtectedConfig,
 )
-from goatmap.gates import run_external_command, run_external_commands
+from baa.gates import run_external_command, run_external_commands
 
 
 def _make_config(
     *,
     fast: tuple[CommandSpec, ...] = (),
     full: tuple[CommandSpec, ...] = (),
-) -> GoatMapConfig:
-    return GoatMapConfig(
+) -> BaaConfig:
+    return BaaConfig(
         version=2,
         budgets=BudgetsConfig(),
         dag=DagConfig(),

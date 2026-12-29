@@ -11,7 +11,7 @@
 
 ## Harness Architecture
 
-- Package flow (`tach.toml`, one-way): `goatmap.cli` -> `{goatmap.assets, goatmap.core, goatmap.gates}` -> `goatmap.core` (`goatmap.core` and `goatmap.assets` depend on nothing internal; Python `>= 3.11` stdlib only).
+- Package flow (`tach.toml`, one-way): `baa.cli` -> `{baa.assets, baa.core, baa.gates}` -> `baa.core` (`baa.core` and `baa.assets` depend on nothing internal; Python `>= 3.11` stdlib only).
 - Governance root: `goat/{config.toml,LAWS.md,TRAIL.md,LEGEND.md,craft/,map/,tracks/,gear/,camp/}` (`--local` keeps everything inside `goat/`).
 - Pre-commit hook: `.githooks/pre-commit` runs `skills/goat-trail/scripts/baa.py check --fast` (and honors `GOAT_ALLOW_PROTECTED=1`).
 - Never store active task state in `AGENTS.md`; inspect derived state from `goat/tracks/` and git with `baa status`.

@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-_ALLOWED_ROOT_IMPORTS = frozenset(sys.stdlib_module_names | {"goatmap", "__future__"})
+_ALLOWED_ROOT_IMPORTS = frozenset(sys.stdlib_module_names | {"baa", "__future__"})
 
 
 def check_pyproject(root: Path) -> list[str]:
@@ -31,7 +31,7 @@ def check_pyproject(root: Path) -> list[str]:
 
 def _iter_python_files(root: Path) -> list[Path]:
     files: list[Path] = []
-    for rel_dir in ("src/goatmap", "skills"):
+    for rel_dir in ("src/baa", "skills"):
         base = root / rel_dir
         if base.is_dir():
             files.extend(sorted(base.rglob("*.py")))

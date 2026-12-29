@@ -1,20 +1,20 @@
-"""Unit tests for goatmap.gates.markdown_dag (5-layer DAG, cycles, budgets, hygiene)."""
+"""Unit tests for baa.gates.markdown_dag (5-layer DAG, cycles, budgets, hygiene)."""
 
 import os
 import subprocess
 from pathlib import Path
 
-from goatmap.core import (
+from baa.core import (
+    BaaConfig,
     BudgetsConfig,
     CampConfig,
     CapabilitiesConfig,
     CommandsConfig,
     DagConfig,
-    GoatMapConfig,
     ProtectedConfig,
     default_tracks_for_capabilities,
 )
-from goatmap.gates.markdown_dag import run_markdown_dag
+from baa.gates.markdown_dag import run_markdown_dag
 
 
 def _cfg(
@@ -22,9 +22,9 @@ def _cfg(
     enforce: bool = True,
     budgets: BudgetsConfig | None = None,
     capabilities: CapabilitiesConfig | None = None,
-) -> GoatMapConfig:
+) -> BaaConfig:
     caps = capabilities or CapabilitiesConfig(specs=True, briefs=False, literature=False)
-    return GoatMapConfig(
+    return BaaConfig(
         version=2,
         budgets=budgets or BudgetsConfig(),
         dag=DagConfig(enforce=enforce),

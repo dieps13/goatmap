@@ -17,7 +17,7 @@ DOC_FILES = (
     "goat/map/specs/features/core/cli-contract.md",
     "skills/goat-trail/SKILL.md",
     "skills/goat-trail/references/commands.md",
-    "src/goatmap/assets/templates/AGENTS.md.tmpl",
+    "src/baa/assets/templates/AGENTS.md.tmpl",
 )
 
 
@@ -58,7 +58,7 @@ def _load_cli_surface(
     if added:
         sys.path.insert(0, src_dir)
     try:
-        from goatmap.cli import build_parser
+        from baa.cli import build_parser
 
         parser = build_parser()
     finally:

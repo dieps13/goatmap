@@ -5,7 +5,7 @@
 
 ## Contract
 
-`baa init` scaffolds a clean Goatmap repository layout without external dependencies using composable `[capabilities]` and init-time policy options:
+`baa init` scaffolds a clean Show Me The Goat repository layout without external dependencies using composable `[capabilities]` and init-time policy options:
 
 - **Flags:** `--with <caps>` (comma-separated `specs,briefs,literature` or `none`; default `specs`), `--mode {cruise,guided,strict}` (default `guided`), `--reviewer {human,agent,both}` (default `both` for `guided`/`strict`, `agent` for `cruise`), `--protect-main`, `--protect-after-tag <glob>`, plus `--local`, `--dry-run`, and `--force`.
 - **Shared backbone (every repo):** Root `README.md` and managed-fence `AGENTS.md` outside `--local`, `goat/{config.toml,.gitignore,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/craft/_template.md`, `goat/map/{adrs,rfcs/{threads,open,promoted,rejected}}/`, `goat/tracks/debug/`, `goat/gear/`, and `goat/camp/{logs,cache}/`.

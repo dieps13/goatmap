@@ -9,31 +9,31 @@ exclude = [
 ]
 
 [[modules]]
-path = "goatmap"
-depends_on = ["goatmap.core"]
+path = "baa"
+depends_on = ["baa.core"]
 
 [[modules]]
-path = "goatmap.core"
+path = "baa.core"
 depends_on = []
 
 [[modules]]
-path = "goatmap.assets"
+path = "baa.assets"
 depends_on = []
 
 [[modules]]
-path = "goatmap.gates"
-depends_on = ["goatmap.core"]
+path = "baa.gates"
+depends_on = ["baa.core"]
 
 [[modules]]
-path = "goatmap.cli"
+path = "baa.cli"
 depends_on = [
-  "goatmap.assets",
-  "goatmap.core",
-  "goatmap.gates",
+  "baa.assets",
+  "baa.core",
+  "baa.gates",
 ]
 
 [[interfaces]]
-from = ["goatmap.core"]
+from = ["baa.core"]
 expose = [
   "CAMP_DIR_REL_PATH",
   "CLI_NAME",
@@ -50,6 +50,8 @@ expose = [
   "LITERATURE_ARCHIVE_REL_PATHS",
   "STATUS_TAGS",
   "TRACKS_DIR_REL_PATH",
+  "BaaConfig",
+  "BaaError",
   "BudgetsConfig",
   "CampConfig",
   "CapabilitiesConfig",
@@ -66,8 +68,6 @@ expose = [
   "GateResult",
   "GitConfig",
   "GitError",
-  "GoatMapConfig",
-  "GoatMapError",
   "MapEntry",
   "ProtectedConfig",
   "ReviewerKind",
@@ -110,7 +110,7 @@ expose = [
 ]
 
 [[interfaces]]
-from = ["goatmap.assets"]
+from = ["baa.assets"]
 expose = [
   "INIT_EMPTY_DIRS",
   "INIT_TEMPLATES",
@@ -122,7 +122,7 @@ expose = [
 ]
 
 [[interfaces]]
-from = ["goatmap.gates"]
+from = ["baa.gates"]
 expose = [
   "run_branch_guard",
   "run_camp_guard",
