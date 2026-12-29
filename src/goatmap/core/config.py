@@ -175,6 +175,7 @@ _ROOT_KEYS: frozenset[str] = frozenset({
     "tracks",
     "git",
 })
+_REMOVED_LEGACY_ROOT_KEYS: frozenset[str] = frozenset({"profile", "mode", "reviewer"})
 _CAPABILITIES_KEYS: frozenset[str] = frozenset({"specs", "briefs", "literature"})
 _BUDGETS_KEYS: frozenset[str] = frozenset({
     "agents_max_lines",
@@ -571,6 +572,17 @@ def load_config(repo_root: Path) -> GoatMapConfig:
         raise ConfigError(f"Malformed {CONFIG_REL_PATH}: {exc}", fix=fix_config) from exc
 
     root_table = _expect_str_dict(parsed, context=CONFIG_REL_PATH, fix=fix_config)
+    removed_legacy = sorted(set(root_table) & _REMOVED_LEGACY_ROOT_KEYS)
+    if removed_legacy:
+        keys_csv = ", ".join(removed_legacy)
+        raise ConfigError(
+            f"Removed legacy key(s) in {CONFIG_REL_PATH}: {keys_csv}.",
+            fix=(
+                f"Delete {keys_csv} from {CONFIG_REL_PATH} and declare "
+                "[capabilities] (specs, briefs, literature) instead; "
+                "--mode and --reviewer are init-time only."
+            ),
+        )
     _reject_unknown_keys(root_table, _ROOT_KEYS, context=CONFIG_REL_PATH, fix=fix_config)
     version = root_table.get("version")
     if not _is_strict_int(version) or version != 2:

@@ -205,11 +205,20 @@ lab_tracks = ["exp_1"]
 
 
 def test_load_config_rejects_unknown_and_removed_legacy_keys(tmp_path: Path) -> None:
-    unknown_configs = [
-        "version = 2\nextra_root = 1\n",
+    legacy_configs = [
         'version = 2\nprofile = "prod"\n',
         'version = 2\nmode = "guided"\n',
         'version = 2\nreviewer = "both"\n',
+    ]
+    for raw in legacy_configs:
+        _write_cfg(tmp_path, raw)
+        with pytest.raises(ConfigError, match="Removed legacy key") as exc_info:
+            load_config(tmp_path)
+        assert exc_info.value.fix is not None
+        assert "[capabilities]" in exc_info.value.fix
+
+    unknown_configs = [
+        "version = 2\nextra_root = 1\n",
         "version = 2\n[budgets]\nagents_max_line = 80\n",
         "version = 2\n[dag]\nenforced = true\n",
         'version = 2\n[protected]\nfile = ["goat/config.toml"]\n',

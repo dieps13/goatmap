@@ -339,3 +339,6 @@ Yes. Ask your agent for local mode (`--local`). Everything stays inside `goat/` 
 
 **Why does Goatmap refuse hand-written `Status: DONE` lines?**
 Because stale checkboxes lie. `status` hashes the raw bytes of `plan.md` (`Plan-SHA`) and checks whether the recorded commit exists in git. If the plan moves underneath a run, the item immediately flips to `STALE`.
+
+**Migrating from earlier CLI or `profile` setups?**
+Goatmap evolved from a standalone CLI to Skills-First while keeping the exact same deterministic checks under `scripts/baa.py` and `action.yml`. Install the plugin instead of installing a Python package, remove legacy `profile`, `mode`, and `reviewer` keys from `goat/config.toml`, and declare `[capabilities]` (`specs`, `briefs`, `literature`) explicitly (see `CHANGELOG.md` for the full migration steps).
