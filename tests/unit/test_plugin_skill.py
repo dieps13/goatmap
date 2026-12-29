@@ -118,7 +118,8 @@ def test_plugin_manifests_valid_and_synced() -> None:
         assert isinstance(raw_payload, dict), f"{rel} must contain a JSON object"
         payload = cast(dict[str, object], raw_payload)
         if rel != "opencode.json":
-            assert payload.get("name") == "goatmap"
+            assert payload.get("name") == "show-me-the-goat"
+            assert "dieps13/goatmap" not in text, f"Stale repo URL in {rel}"
         if "version" in payload:
             assert payload["version"] == __version__, f"Version drift in {rel}"
         if rel in (
@@ -170,12 +171,16 @@ def test_readme_and_packs_prompt_first_onboarding() -> None:
         "skills/goat-trail/references/setup-interview.md",
         "skills/goat-scout/SKILL.md",
         "packs/README.md",
+        "dieps13/show-me-the-goat",
         "baa init",
         "baa check",
         "Gate 1",
         "without overwriting existing",
     ):
         assert expected in readme, f"Missing '{expected}' in README.md"
+    assert "dieps13/goatmap" not in readme
+    assert "dieps13/show-me-the-goat" in packs_readme
+    assert "dieps13/goatmap" not in packs_readme
 
     readme_public = readme.split("<details>", 1)[0]
     commands_ref = (REFS_DIR / "commands.md").read_text(encoding="utf-8")

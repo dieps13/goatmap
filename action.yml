@@ -1,9 +1,9 @@
-name: Goatmap Check
-description: Run deterministic Goatmap (baa) context governance checks without PyPI.
+name: Show Me The Goat Check
+description: Run deterministic Show Me The Goat (baa) context governance checks without PyPI.
 
 inputs:
   command:
-    description: Goatmap subcommand to run (check or status).
+    description: Show Me The Goat subcommand to run (check or status).
     required: false
     default: check
   directory:
@@ -27,7 +27,7 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
 
-    - name: Run Goatmap CLI
+    - name: Run Show Me The Goat checks
       shell: bash
       env:
         GOAT_ACTION_PATH: ${{ github.action_path }}

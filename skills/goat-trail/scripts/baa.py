@@ -1,4 +1,4 @@
-"""Zero-dependency plugin launcher for Goatmap (baa) CLI."""
+"""Zero-dependency plugin launcher for Show Me The Goat (baa) CLI."""
 
 import sys
 from pathlib import Path
@@ -23,7 +23,7 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         print(
-            "fix: Install the full Goatmap plugin repository so src/goatmap/ sits "
+            "fix: Install the full Show Me The Goat plugin repository so src/goatmap/ sits "
             "alongside skills/.",
             file=sys.stderr,
         )

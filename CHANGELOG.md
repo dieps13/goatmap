@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Goatmap (`goatmap`) are documented in this file.
+All notable changes to Show Me The Goat (formerly Goatmap) are documented in this file.
 
 The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 tag `v0.5-legacy` belongs to the archived Vibe prototype prior to the GoatMap v2 architecture.
 
@@ -8,7 +8,8 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 
 ### Why This Shift
 
-Real dogfooding pushed Goatmap from standalone CLI to CLI + skills, and now to Skills-First with zero Python packaging. The core guarantees remain unchanged: budgeted context, one-way Markdown DAG, dated ADRs, and deterministic verification via `skills/goat-trail/scripts/baa.py` and `action.yml`.
+- Renamed external repository, plugin name, marketplace entry, Action display name, and public docs from `goatmap` (`dieps13/goatmap`) to `show-me-the-goat` (`dieps13/show-me-the-goat`, **Show Me The Goat**). Internal `src/goatmap/`, `goat/`, `skills/goat-trail/scripts/baa.py`, skill names `goat-trail`/`goat-scout`, and version `0.7.0` remain unchanged.
+- Real dogfooding pushed Show Me The Goat from standalone CLI to CLI + skills, and now to Skills-First with zero Python packaging. The core guarantees remain unchanged: budgeted context, one-way Markdown DAG, dated ADRs, and deterministic verification via `skills/goat-trail/scripts/baa.py` and `action.yml`.
 
 ### Removed
 
@@ -25,9 +26,9 @@ Real dogfooding pushed Goatmap from standalone CLI to CLI + skills, and now to S
 
 ### Migration (from 0.6.x / early 0.7.0)
 
-- Install Goatmap as an agent plugin (`agy plugin install`, Claude Code `/plugin`, or Gemini CLI extension) instead of installing a Python package; no PyPI or manual CLI install is needed.
+- Install Show Me The Goat as an agent plugin (`agy plugin install`, Claude Code `/plugin`, or Gemini CLI extension) instead of installing a Python package; no PyPI or manual CLI install is needed.
 - Remove `profile`, `mode`, and `reviewer` from `goat/config.toml` and declare `[capabilities]` explicitly (`prod` -> `specs = true`; `lab` -> `briefs = true, literature = true`; `rnd` -> all three `true`).
-- Run deterministic checks through your agent (`skills/goat-trail/scripts/baa.py`) or in CI via `uses: dieps13/goatmap@v0.7.0` (or `@main` for unreleased changes).
+- Run deterministic checks through your agent (`skills/goat-trail/scripts/baa.py`) or in CI via `uses: dieps13/show-me-the-goat@v0.7.0` (or `@main` for unreleased changes).
 
 ## [0.7.0] - 2026-12-29
 

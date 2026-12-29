@@ -5,7 +5,7 @@ compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; P
 license: MIT
 metadata:
   version: "0.7.0"
-  repository: "https://github.com/dieps13/goatmap"
+  repository: "https://github.com/dieps13/show-me-the-goat"
 ---
 
 # Goat Scout

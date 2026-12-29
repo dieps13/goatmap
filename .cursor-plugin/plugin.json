@@ -1,13 +1,13 @@
 {
-  "name": "goatmap",
-  "displayName": "Goatmap",
-  "description": "Bootstrap and operate Goatmap (baa) Markdown-first context governance and deterministic checks with composable capabilities (specs, briefs, literature).",
+  "name": "show-me-the-goat",
+  "displayName": "Show Me The Goat",
+  "description": "Bootstrap and operate Show Me The Goat (baa) Markdown-first context governance and deterministic checks with composable capabilities (specs, briefs, literature).",
   "version": "0.7.0",
   "author": {
     "name": "dieps13",
     "url": "https://github.com/dieps13"
   },
-  "repository": "https://github.com/dieps13/goatmap",
+  "repository": "https://github.com/dieps13/show-me-the-goat",
   "license": "MIT",
   "skills": "./skills/"
 }

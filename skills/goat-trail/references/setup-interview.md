@@ -1,6 +1,6 @@
-# Goatmap Setup Interview Guide
+# Show Me The Goat Setup Interview Guide
 
-On-demand consultation playbook for bootstrapping Goatmap or adding opt-in `packs/` items interactively while the agent executes `scripts/baa.py` as the sole deterministic enforcement layer.
+On-demand consultation playbook for bootstrapping Show Me The Goat or adding opt-in `packs/` items interactively while the agent executes `scripts/baa.py` as the sole deterministic enforcement layer.
 
 ## 1. Inspect Before Asking (Read-Only Triage)
 

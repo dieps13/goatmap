@@ -1,15 +1,15 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "goatmap",
-  "description": "Goatmap context governance and deterministic checks plugin for AI coding and research agents.",
+  "name": "show-me-the-goat",
+  "description": "Show Me The Goat context governance and deterministic checks plugin for AI coding and research agents.",
   "owner": {
     "name": "dieps13",
     "url": "https://github.com/dieps13"
   },
   "plugins": [
     {
-      "name": "goatmap",
-      "description": "Bootstrap goat/ context governance, opt-in craft playbooks, and baa checks.",
+      "name": "show-me-the-goat",
+      "description": "Bootstrap goat/ context governance, opt-in craft playbooks, and deterministic baa checks.",
       "source": "./",
       "category": "productivity"
     }

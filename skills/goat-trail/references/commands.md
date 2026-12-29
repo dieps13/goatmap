@@ -1,8 +1,8 @@
-# Goatmap Launcher Reference (`0.7.0`)
+# Show Me The Goat Launcher Reference (`0.7.0`)
 
 ## Run via Plugin or GitHub Action
 
-Agents run the bundled zero-dependency launcher automatically with Python `>= 3.11` (no PyPI or package install required):
+Run directly from the plugin repository with Python `>= 3.11` (zero runtime dependencies, no PyPI or package install required):
 
 ```sh
 python "<skill-dir>/scripts/baa.py" --version
@@ -13,7 +13,7 @@ python "<skill-dir>/scripts/baa.py" -C "<repo>" check
 For GitHub Actions CI:
 
 ```yaml
-- uses: dieps13/goatmap@v0.7.0
+- uses: dieps13/show-me-the-goat@v0.7.0
 ```
 
 ## Global Flags

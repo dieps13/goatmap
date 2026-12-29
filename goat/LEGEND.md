@@ -1,4 +1,4 @@
-# Goatmap Framework Terminology
+# Show Me The Goat Framework Terminology
 
 Shared vocabulary for humans and agents working in this repository. Pair with `AGENTS.md`, `LAWS.md`, and `TRAIL.md`.
 

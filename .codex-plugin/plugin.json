@@ -1,13 +1,13 @@
 {
-  "name": "goatmap",
+  "name": "show-me-the-goat",
   "version": "0.7.0",
-  "description": "Bootstrap and operate Goatmap (baa) Markdown-first context governance and deterministic checks with composable capabilities (specs, briefs, literature).",
+  "description": "Bootstrap and operate Show Me The Goat (baa) Markdown-first context governance and deterministic checks with composable capabilities (specs, briefs, literature).",
   "author": {
     "name": "dieps13",
     "url": "https://github.com/dieps13"
   },
-  "homepage": "https://github.com/dieps13/goatmap",
-  "repository": "https://github.com/dieps13/goatmap",
+  "homepage": "https://github.com/dieps13/show-me-the-goat",
+  "repository": "https://github.com/dieps13/show-me-the-goat",
   "license": "MIT",
   "keywords": [
     "context-governance",
@@ -18,8 +18,8 @@
   ],
   "skills": "./skills/",
   "interface": {
-    "displayName": "Goatmap",
-    "shortDescription": "Markdown-first context governance CLI and skill",
+    "displayName": "Show Me The Goat",
+    "shortDescription": "Markdown-first context governance plugin and skill",
     "longDescription": "Bootstrap goat/ governance, choose opt-in craft playbooks and stdlib checks, and enforce context hygiene with baa.",
     "developerName": "dieps13",
     "category": "Productivity",
@@ -27,9 +27,9 @@
       "Instructions",
       "Skills"
     ],
-    "websiteURL": "https://github.com/dieps13/goatmap",
+    "websiteURL": "https://github.com/dieps13/show-me-the-goat",
     "defaultPrompt": [
-      "Bootstrap Goatmap in this repository.",
+      "Bootstrap Show Me The Goat in this repository.",
       "Inspect goat/tracks status and run baa check.",
       "Recommend starter playbooks from packs/craft for this repo."
     ]
