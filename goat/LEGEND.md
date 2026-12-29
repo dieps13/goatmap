@@ -15,7 +15,7 @@ Shared vocabulary for humans and agents working in this repository. Pair with `A
 | **Release Spec** | `goat/map/specs/releases/vX-Y.md` | Progress | Release scope, feature-spec links, and acceptance summary. |
 | **Feature Spec** | `goat/map/specs/features/<area>/<name>.md` | Contract | Normative contract containing `## Acceptance Criteria`. |
 | **Custom Check** | `goat/gear/*.py` | Yes | Repo-specific Python check executed by `gear-checks` during full `baa check`. |
-| **Work Item** | `goat/tracks/{build,debug}/<id>/` | Append-only | Immutable `plan.md`/`issue.md` plus appended `runs/` or `notes/`. State is derived, never hand-written. |
+| **Work Item** | `goat/tracks/{build,debug}/<id>/` | Append-only | Immutable `plan.md`/`issue.md` plus appended `runs/` or `steps/`. State is derived, never hand-written. |
 | **Temp Dir** | `goat/camp/{logs,cache}/` | CLI-only | Ephemeral gitignored runtime storage restricted strictly to `logs/*.log` and `cache/*.json`. |
 
 ## 2. Five-Layer Markdown DAG

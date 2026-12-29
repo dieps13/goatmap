@@ -1,6 +1,6 @@
 # Feature Spec: Profiles and Control Modes
 
-- **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Briefs and Unified Refs Layout](../../../adrs/2026-12-24-v0-3-lab-briefs-and-unified-refs.md), [v0.3 Minimal Init Standards, Operational Rules, and Opt-In Catalog](../../../adrs/2026-12-24-v0-3-minimal-init-stds-and-catalog.md)
+- **ADRs:** [v0.3 Profiles and Control Modes](../../../adrs/2026-12-24-v0-3-profiles-and-control-modes.md), [v0.3 Lab Briefs and Unified Refs Layout](../../../adrs/2026-12-24-v0-3-lab-briefs-and-unified-refs.md), [v0.3 Minimal Init Standards, Operational Rules, and Opt-In Catalog](../../../adrs/2026-12-24-v0-3-minimal-init-stds-and-catalog.md), [Composable Capabilities and `rnd` Preset](../../../adrs/2026-12-29-composable-capabilities-and-rnd-preset.md)
 - **Standards:** [text-style.md](../../../../craft/text-style.md), [testing.md](../../../../craft/testing.md)
 
 ## Contract
@@ -14,19 +14,23 @@ mode = "guided"
 reviewer = "both"
 ```
 
-### Domain Profiles (`profile`)
+### Domain Presets (`profile`) and Orthogonal `[capabilities]`
 
-Allowed values: `"prod"` (default), `"lab"`.
+Allowed presets: `"prod"` (default), `"lab"`, `"rnd"`.
 
-- **`prod`:** Software delivery layout with `goat/map/specs/{releases,features/core}/` and `goat/tracks/{build,debug}/`.
-- **`lab`:** Academic research and applied R&D layout with:
-  - `goat/map/briefs/` for research briefs (either a single `<slug>.md` file, modular full-name files such as `problem-statement.md`, `research-questions.md`, `hypotheses.md`, and `methodology.md`, or per-study subfolders `goat/map/briefs/<study>/`).
-  - `literature/surveys/` for synthesis matrices comparing papers.
-  - `literature/findings/` for atomic leaf paper notes (`<citekey>.md`, zero outbound links, `<= 80` lines recommended).
-  - `literature/sources.bib` (tracked single-source BibTeX registry) and `literature/archive/` (gitignored full-text PDFs named `YYYY_FirstAuthor_ShortTitle.pdf`).
-  - `goat/tracks/{survey,lab,deliver}/` for log-driven surveys, hypothesis-driven experiments, and deliverables (overridable via `[tracks]`).
-- **Recommended external `lab` layout (non-invasive):** Keep `src/<pkg>/` (reusable core with smoke tests), `scripts/` (runnable Python drivers) and `notebooks/` (`.ipynb` exploration/plotting, outputs stripped; both one-way into `src/`), `configs/`, `data/{raw,processed}/` (read-only `raw/`, tracked `data/manifest.json`), `artifacts/` (gitignored outputs), and optional `paper/`.
-- **Transition:** Both profiles share root `README.md` and `AGENTS.md`, plus `goat/{config.toml,.gitignore,LAWS.md,TRAIL.md,LEGEND.md}`, `goat/craft/_template.md`, `goat/map/{adrs,rfcs}/`, `goat/gear/`, and `goat/camp/`. Optional craft playbooks and repo checks live in `packs/{craft,checks}/` so teams adopt only what they need. A mature `lab` repo transitions to `prod` by updating `profile = "prod"` in `goat/config.toml`.
+```toml
+[capabilities]
+specs = true        # goat/map/specs/ + default build track
+briefs = false      # goat/map/briefs/ + default lab, deliver tracks
+literature = false  # literature/{sources.bib,archive/,findings/} + default survey track
+```
+
+- **`prod`:** `specs=true, briefs=false, literature=false` (`build`, `debug`).
+- **`lab`:** `specs=false, briefs=true, literature=true` (`lab`, `deliver`, `survey`, `debug`).
+- **`rnd`:** `specs=true, briefs=true, literature=true` (`build`, `lab`, `deliver`, `survey`, `debug`).
+- **`--with <caps>`:** Overrides preset capability booleans without priority ambiguity.
+- Default `literature/` scaffolds `sources.bib`, gitignored `archive/` (supporting optional topic subfolders), and flat `findings/` (`literature/surveys/` is no longer scaffolded by default).
+- **Recommended external layout (non-invasive):** Keep `src/<pkg>/`, one-way `experiments/`, `scripts/`, `notebooks/ -> src/`, `configs/`, `data/{raw,processed}/`, and `artifacts/`.
 
 ### Control Modes (`mode`)
 

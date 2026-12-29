@@ -30,7 +30,7 @@ Copy only what the repository needs from this plugin's `packs/` directory into t
 | `citations.md` | `lab` | Readable `YYYY_FirstAuthor_ShortTitle.pdf` archive naming and citekeys |
 | `survey.md` | `lab` | Prioritize Q1 then top venues, 2-3 year recency, logged search criteria |
 | `data-hygiene.md` | `lab` | Split-before-transform leakage guard, immutable `data/raw/`, manifests |
-| `experiments.md` | `lab` | One-way `scripts/` & `notebooks/ -> src/`, benchmark vetting, trials |
+| `experiments.md` | `lab` | One-way `experiments/`, `labs/`, `scripts/`, `notebooks/ -> src/`, vetting, trials |
 | `stats-and-eval.md` | `lab` | Exact p/effect size/CI, fallacy screen, `0%`/`5%`/`10%` reproducibility |
 | `notebooks.md` | `lab` | Output-stripped `.ipynb` hygiene, thin notebooks, plots to `artifacts/` |
 | `academic-writing.md` | `lab` | Claim-strength ladder, protected hedges, consistent terms, acronyms |
@@ -40,10 +40,11 @@ Copy only what the repository needs from this plugin's `packs/` directory into t
 | Script | Scope | What It Catches |
 | :--- | :---: | :--- |
 | `floor_guard.py` | Diff | Newly added lint suppressions or empty `except: pass` stubs |
+| `no_emoji.py` | Common | Emojis or decorative icons while allowing UTF-8 localized text |
 | `no_emoji_ascii.py` | Common | Emojis or non-ASCII bytes outside localization paths |
 | `no_local_paths.py` | Common | Hardcoded user-specific local filesystem paths in code/config |
 | `bib_citekey_parity.py` | `lab` | Finding notes missing matching citekeys in `literature/sources.bib` |
-| `archive_naming.py` | `lab` | Bad `literature/archive/` PDF names or missing/bad `- **Archive:**` |
+| `archive_naming.py` | `lab` | Bad `literature/archive/` `[topic/]PDF` names or missing/bad `- **Archive:**` |
 | `ipynb_clean.py` | `lab` | `.ipynb` files retaining cell outputs or execution counts |
-| `one_way_src_boundary.py` | `lab` | Python modules in `src/` importing from `scripts` or `notebooks` |
+| `one_way_src_boundary.py` | `lab` | Python modules in `src/` importing from `experiments`, `labs`, `scripts`, or `notebooks` |
 | `work_item_guard.py` | Common | `> 2` changed/untracked `src/` or `skills/` files with no active track |

@@ -1,4 +1,4 @@
-"""Pack check: forbid src/ Python modules from importing scripts/ or notebooks/."""
+"""Pack check: forbid src/ Python modules from importing sandbox directories."""
 
 import ast
 import sys
@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC_DIR = ROOT / "src"
-FORBIDDEN_ROOTS = frozenset({"scripts", "notebooks"})
+FORBIDDEN_ROOTS = frozenset({"experiments", "labs", "scripts", "notebooks"})
 
 
 def main() -> int:
