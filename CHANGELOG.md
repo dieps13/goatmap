@@ -11,12 +11,16 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 - Zero-dependency plugin launcher `skills/goat-trail/scripts/baa.py` resolving bundled `../../../src/goatmap/` (or installed `goatmap`), exiting `2` when neither is available.
 - Root composite GitHub Action `action.yml` running `skills/goat-trail/scripts/baa.py` for `check` and `status` in downstream CI without PyPI or `pip install`.
 - Opt-in `--hooks` flag for `baa init` to scaffold `.githooks/pre-commit`, configure `core.hooksPath`, and include `.githooks/*` in `[protected].files`.
+- `baa check --record <track>/<id>` (plus `--actor <name>`) writing append-only machine-verified run receipts under `runs/` (full check only; sets `Commit: <HEAD>` only when pass and `dirty == 0`).
+- Git ancestry verification (`git merge-base --is-ancestor <sha> HEAD`) in `core/tracks.py` on non-shallow repositories.
 
 ### Changed
 
 - Moved `skills/goat-scout/scout.py` to `skills/goat-scout/scripts/scout.py` to align both skills with the standard `SKILL.md` + `scripts/` + `references/` layout.
 - Made `.githooks/pre-commit` opt-in on `baa init` and silenced `hooks-not-configured` in `baa status` when `.githooks/pre-commit` is absent.
 - Updated `skills/goat-trail/`, `skills/goat-scout/SKILL.md`, `README.md`, `cli-contract.md`, `goat-scout.md`, and `goat/craft/release.md` for plugin-first GitHub distribution.
+- Documented the "Leave a Trail" philosophy and trail recording rules across `README.md`, `goat/TRAIL.md`, `goat/LEGEND.md`, ADR templates, `skills/goat-trail/`, and synced core feature specs.
+- Expanded `goat/gear/03_cli_docs_and_hooks.py` to scan all non-template core specs plus `skills/goat-trail/SKILL.md` and `skills/goat-trail/references/commands.md`.
 
 ### Removed
 

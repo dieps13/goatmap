@@ -381,11 +381,11 @@ def _capability_snippets(
         )
     legend_rows.append(
         "| ADR | `goat/map/adrs/YYYY-MM-DD-<slug>.md` | Tracked | Append-only | "
-        "Why an architectural or methodological choice was made. |"
+        "Decision, rationale, and consequences (alternatives optional). |"
     )
     legend_rows.append(
         "| RFC | `goat/map/rfcs/{threads,open,promoted,rejected}/` | Tracked | Move-only | "
-        "Non-normative discussions (`threads/`) and ideas; folder is status. |"
+        "Unapproved ideas (`open/`) and opt-in discussions (`threads/`); folder is status. |"
     )
     if specs:
         legend_rows.append(

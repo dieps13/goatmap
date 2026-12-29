@@ -44,7 +44,8 @@ When the user's request spans setup, adding pack files, or running checks withou
 
 1. Read `AGENTS.md`, `goat/LAWS.md`, `goat/TRAIL.md`, and `goat/LEGEND.md` at session start. Open only task-relevant files under `goat/craft/` and `goat/map/` on demand.
 2. Run `python "<skill-dir>/scripts/baa.py" -C "<repo>" status` (or `baa status` if installed), `git branch --show-current`, and `git status --short` before Gate 1 or editing files instead of relying on memory.
-3. Run `python "<skill-dir>/scripts/baa.py" -C "<repo>" check` (or `baa check`) fresh in the final turn before reporting completion, and wire `uses: dieps13/goatmap@v0.6.0` in GitHub CI (`action.yml`).
+3. At Gate 1, declare `Trail: RFC [none/open/thread] | ADR [none/new] | Spec/Brief [none/update] | Track [tiny/build/debug]`. After approval, update those artifacts before coding (skip `rfcs/` when approved immediately; write `rfcs/threads/` only when asked or confirmed; ADR alternatives are optional).
+4. Close plan tracks with `python "<skill-dir>/scripts/baa.py" -C "<repo>" check --record <track>/<id>` (or `baa check --record <track>/<id>`) on a clean commit instead of hand-writing `Result: pass`, and wire `uses: dieps13/goatmap@v0.6.0` in GitHub CI (`action.yml`).
 
 ## Hard Boundaries
 

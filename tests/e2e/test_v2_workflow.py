@@ -570,3 +570,100 @@ def test_init_hooks_opt_in_and_status_detection(
         item for item in json.loads(st3_out)["health"] if item["id"] == "hooks"
     )
     assert hooks_pass["status"] == "pass"
+
+
+def test_check_record_writes_verified_run_and_enforces_full_clean_rules(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "recordrepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+    assert _run_baa(capsys, ["-C", str(repo), "init"])[0] == 0
+
+    build_dir = repo / "goat" / "tracks" / "build" / "2026-12-29-demo"
+    build_dir.mkdir(parents=True)
+    plan_bytes = b"# Demo\n\n## Scope\nVerify check --record.\n"
+    (build_dir / "plan.md").write_bytes(plan_bytes)
+    plan_sha = hashlib.sha256(plan_bytes).hexdigest()[:8]
+
+    # Dirty tree: pass receipt records Commit: - and keeps track IN_PROGRESS.
+    dirty_code, dirty_out, _ = _run_baa(
+        capsys,
+        ["-C", str(repo), "check", "--record", "build/2026-12-29-demo", "--json"],
+    )
+    assert dirty_code == 0
+    dirty_payload = json.loads(dirty_out)
+    rec_check = next(c for c in dirty_payload["checks"] if c["id"] == "record")
+    assert rec_check["findings"][0]["rule"] == "run-recorded"
+    dirty_run = repo / rec_check["findings"][0]["path"]
+    assert dirty_run.is_file()
+    dirty_text = dirty_run.read_text(encoding="utf-8")
+    assert f"- **Plan-SHA:** {plan_sha}" in dirty_text
+    assert "- **Result:** pass" in dirty_text
+    assert "- **Commit:** -" in dirty_text
+    assert "- **Recorded-By:** `baa check --record`" in dirty_text
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
+    assert st_code == 0
+    item = next(t for t in json.loads(st_out)["tracks"] if t["item_id"] == "2026-12-29-demo")
+    assert item["status"] == "IN_PROGRESS"
+
+    # Clean committed tree: pass receipt records HEAD[:7] and closes track as DONE.
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "feat: add demo plan and dirty receipt")
+    head7 = _git(repo, "rev-parse", "--short=7", "HEAD").stdout.strip()
+    clean_code, clean_out, _ = _run_baa(
+        capsys,
+        [
+            "-C",
+            str(repo),
+            "check",
+            "--record",
+            "build/2026-12-29-demo",
+            "--actor",
+            "ci",
+            "--json",
+        ],
+    )
+    assert clean_code == 0
+    clean_rec = next(c for c in json.loads(clean_out)["checks"] if c["id"] == "record")
+    clean_run = repo / clean_rec["findings"][0]["path"]
+    assert clean_run != dirty_run
+    assert clean_run.name.endswith("_ci.md")
+    clean_text = clean_run.read_text(encoding="utf-8")
+    assert f"- **Commit:** {head7}" in clean_text
+    assert "- **Actor:** ci" in clean_text
+    st_all_code, st_all_out, _ = _run_baa(
+        capsys, ["-C", str(repo), "status", "--all", "--json"]
+    )
+    assert st_all_code == 0
+    done_item = next(
+        t for t in json.loads(st_all_out)["tracks"] if t["item_id"] == "2026-12-29-demo"
+    )
+    assert done_item["status"] == "DONE"
+
+    # Failing check writes Result: fail and Commit: - while preserving exit 1.
+    foreign = repo / "goat" / "camp" / "stray.md"
+    foreign.write_text("stray\n", encoding="utf-8")
+    fail_code, fail_out, _ = _run_baa(
+        capsys,
+        ["-C", str(repo), "check", "--record", "build/2026-12-29-demo", "--json"],
+    )
+    assert fail_code == 1
+    fail_rec = next(c for c in json.loads(fail_out)["checks"] if c["id"] == "record")
+    fail_text = (repo / fail_rec["findings"][0]["path"]).read_text(encoding="utf-8")
+    assert "- **Result:** fail" in fail_text
+    assert "- **Commit:** -" in fail_text
+    foreign.unlink()
+
+    # Invalid invocations return exit 2.
+    for bad_args in (
+        ["-C", str(repo), "check", "--fast", "--record", "build/2026-12-29-demo"],
+        ["-C", str(repo), "check", "--only", "safety", "--record", "build/2026-12-29-demo"],
+        ["-C", str(repo), "check", "--record", "build/missing"],
+        ["-C", str(repo), "check", "--record", "debug/2026-12-29-bug"],
+        ["-C", str(repo), "check", "--record", "build/2026-12-29-demo", "--actor", "bad actor"],
+    ):
+        bad_code, _, bad_err = _run_baa(capsys, bad_args)
+        assert bad_code == 2
+        assert "[ERR]" in bad_err
