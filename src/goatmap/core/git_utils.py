@@ -140,6 +140,21 @@ def commit_exists(repo_root: Path, commit_ref: str) -> bool:
     return proc.returncode == 0
 
 
+def is_shallow_repo(repo_root: Path) -> bool:
+    """Return True when the git repository is a shallow clone."""
+    proc = run_git(repo_root, ["rev-parse", "--is-shallow-repository"])
+    return proc.returncode == 0 and proc.stdout.strip().lower() == "true"
+
+
+def commit_is_ancestor(repo_root: Path, commit_ref: str) -> bool:
+    """Return True when commit_ref is reachable from HEAD."""
+    cleaned = commit_ref.strip()
+    if not cleaned or cleaned.startswith("-"):
+        return False
+    proc = run_git(repo_root, ["merge-base", "--is-ancestor", cleaned, "HEAD"])
+    return proc.returncode == 0
+
+
 def has_head_commit(repo_root: Path) -> bool:
     """Return True when the repository has at least one commit at HEAD."""
     if not is_git_repo(repo_root):

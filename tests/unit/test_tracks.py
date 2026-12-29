@@ -590,3 +590,53 @@ def test_plan_track_depends_on_log_tracks(tmp_path: Path) -> None:
     )
     after = {(item.track, item.item_id): item for item in inspect_tracks(tmp_path, cfg)}
     assert after[("lab", "exp-wait")].status == "READY"
+
+
+def test_commit_from_other_branch_not_ancestor_does_not_close_track(tmp_path: Path) -> None:
+    def run_git(*args: str) -> str:
+        proc = subprocess.run(
+            ["git", *args],
+            cwd=tmp_path,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        return proc.stdout.strip()
+
+    _init_git_commit(tmp_path)
+    run_git("checkout", "-B", "main")
+    run_git("checkout", "-b", "side")
+    (tmp_path / "side.txt").write_text("side\n", encoding="utf-8")
+    run_git("add", "side.txt")
+    run_git("commit", "-m", "side commit")
+    side_sha = run_git("rev-parse", "--short=7", "HEAD")
+
+    run_git("checkout", "main")
+    plan_sha = _write_plan(tmp_path, "build", "side-check", "# Side\n")
+    _write_track_run(
+        tmp_path,
+        "build",
+        "side-check",
+        "01.md",
+        f"Plan-SHA: {plan_sha}\nActor: dev\nResult: pass\nCommit: {side_sha}\n",
+    )
+    _write_debug_issue(tmp_path, "side-bug", "# Bug\n")
+    _write_debug_step(
+        tmp_path,
+        "side-bug",
+        "01.md",
+        f"Actor: dev\nType: verified\nCommit: {side_sha}\n",
+    )
+
+    before = {item.item_id: item for item in inspect_tracks(tmp_path)}
+    assert before["side-check"].status == "IN_PROGRESS"
+    assert "not an ancestor of HEAD" in before["side-check"].detail
+    assert before["side-bug"].status == "INVESTIGATING"
+    assert "not an ancestor of HEAD" in before["side-bug"].detail
+
+    run_git("merge", "--no-ff", "side", "-m", "merge side")
+    after = {item.item_id: item for item in inspect_tracks(tmp_path)}
+    assert after["side-check"].status == "DONE"
+    assert after["side-bug"].status == "DONE"

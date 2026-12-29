@@ -42,6 +42,8 @@ _VALUE_FLAGS = frozenset(
         "--mode",
         "--reviewer",
         "--protect-after-tag",
+        "--record",
+        "--actor",
     }
 )
 _VALID_CAPABILITY_ORDER = ("specs", "briefs", "literature")
@@ -211,6 +213,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Allow checks on a branch listed in [git].protect_branches.",
     )
+    check_parser.add_argument(
+        "--record",
+        default=None,
+        help="Record full check results to a plan track (e.g. build/<id>).",
+    )
+    check_parser.add_argument(
+        "--actor",
+        default="agent",
+        help="Actor label recorded with --record (default: agent).",
+    )
     return root_parser
 
 
@@ -370,12 +382,17 @@ def main(argv: list[str] | None = None) -> int:
             only = only_obj if isinstance(only_obj, str) else None
             allow_protected = bool(getattr(ns, "allow_protected", False))
             allow_main = bool(getattr(ns, "allow_main", False))
+            record_obj: object = getattr(ns, "record", None)
+            record = record_obj if isinstance(record_obj, str) else None
+            actor = str(getattr(ns, "actor", "agent"))
             exit_code, results = run_check(
                 target_dir,
                 fast=fast,
                 only=only,
                 allow_protected=allow_protected,
                 allow_main=allow_main,
+                record=record,
+                actor=actor,
             )
             stage = "fast" if fast else "full"
             if wants_json:

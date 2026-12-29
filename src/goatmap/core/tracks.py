@@ -7,7 +7,12 @@ from typing import Literal
 
 from goatmap.core.config import TracksConfig
 from goatmap.core.fs import ensure_within_root, read_text_and_sha256, read_text_utf8
-from goatmap.core.git_utils import commit_exists, is_git_repo
+from goatmap.core.git_utils import (
+    commit_exists,
+    commit_is_ancestor,
+    is_git_repo,
+    is_shallow_repo,
+)
 from goatmap.core.models import TRACKS_DIR_REL_PATH, SafetyError
 
 TrackName = str
@@ -49,8 +54,18 @@ _EMPTY_MARKERS = frozenset({"", "-", "none"})
 _COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 
 
-def _has_valid_commit(safe_root: Path, commit: str, *, has_git: bool) -> bool:
-    return has_git and _COMMIT_SHA_RE.match(commit) is not None and commit_exists(safe_root, commit)
+def _check_commit_status(
+    safe_root: Path,
+    commit: str,
+    *,
+    has_git: bool,
+    check_ancestor: bool,
+) -> tuple[bool, str]:
+    if not has_git or _COMMIT_SHA_RE.match(commit) is None or not commit_exists(safe_root, commit):
+        return (False, f"commit '{commit}' not found in git")
+    if check_ancestor and not commit_is_ancestor(safe_root, commit):
+        return (False, f"commit '{commit}' is not an ancestor of HEAD")
+    return (True, "")
 
 
 @dataclass(frozen=True, slots=True)
@@ -234,6 +249,7 @@ def _evaluate_plan_run(
     *,
     is_lab: bool,
     has_git: bool,
+    check_ancestor: bool,
     plan_sha: str,
     headers: dict[str, str],
     latest_name: str,
@@ -259,16 +275,16 @@ def _evaluate_plan_run(
             )
         if lab_outcome in {"confirmed", "disproved"}:
             if commit.lower() not in _EMPTY_MARKERS:
-                if _has_valid_commit(safe_root, commit, has_git=has_git):
+                ok, reason = _check_commit_status(
+                    safe_root, commit, has_git=has_git, check_ancestor=check_ancestor
+                )
+                if ok:
                     return (
                         "DONE",
                         f"plan={plan_sha}, outcome={lab_outcome}, "
                         f"commit={commit[:7]}, actor={actor}",
                     )
-                return (
-                    "IN_PROGRESS",
-                    f"commit '{commit}' not found in git",
-                )
+                return ("IN_PROGRESS", reason)
             return ("DONE", f"plan={plan_sha}, outcome={lab_outcome}, actor={actor}")
         return ("IN_PROGRESS", f"outcome={lab_outcome}, actor={actor}")
 
@@ -279,15 +295,15 @@ def _evaluate_plan_run(
             f"invalid {label} '{result or 'missing'}' in {latest_name}",
         )
     if result == "pass" and commit.lower() not in _EMPTY_MARKERS:
-        if _has_valid_commit(safe_root, commit, has_git=has_git):
+        ok, reason = _check_commit_status(
+            safe_root, commit, has_git=has_git, check_ancestor=check_ancestor
+        )
+        if ok:
             return (
                 "DONE",
                 f"plan={plan_sha}, commit={commit[:7]}, actor={actor}",
             )
-        return (
-            "IN_PROGRESS",
-            f"commit '{commit}' not found in git",
-        )
+        return ("IN_PROGRESS", reason)
     return ("IN_PROGRESS", f"result={result}, actor={actor}")
 
 
@@ -298,6 +314,7 @@ def _inspect_plan_tracks(
     plan_tracks: tuple[str, ...],
     lab_tracks: frozenset[str],
     has_git: bool,
+    check_ancestor: bool,
     log_status_by_key: dict[str, TrackStatus] | None = None,
 ) -> list[TrackItemReport]:
     raw_items: dict[str, tuple[str, str, TrackStatus, tuple[str, ...], str | None, str]] = {}
@@ -363,6 +380,7 @@ def _inspect_plan_tracks(
                 safe_root,
                 is_lab=is_lab,
                 has_git=has_git,
+                check_ancestor=check_ancestor,
                 plan_sha=plan_sha,
                 headers=headers,
                 latest_name=latest_run.name,
@@ -465,6 +483,7 @@ def _inspect_log_track(
     *,
     track: str,
     has_git: bool,
+    check_ancestor: bool,
 ) -> list[TrackItemReport]:
     if not track_dir.exists():
         return []
@@ -548,7 +567,10 @@ def _inspect_log_track(
             )
         elif step_type in _TERMINAL_STEP_TYPES:
             if commit.lower() not in _EMPTY_MARKERS:
-                if _has_valid_commit(safe_root, commit, has_git=has_git):
+                ok, reason = _check_commit_status(
+                    safe_root, commit, has_git=has_git, check_ancestor=check_ancestor
+                )
+                if ok:
                     reports.append(
                         TrackItemReport(
                             item_id=item_id,
@@ -565,7 +587,7 @@ def _inspect_log_track(
                             track=track,
                             status="INVESTIGATING",
                             latest_entry=latest_name,
-                            detail=f"{step_type} step references unknown commit '{commit}'",
+                            detail=f"{step_type} step {reason}",
                         )
                     )
             else:
@@ -608,6 +630,7 @@ def inspect_tracks(
         )
 
     has_git = is_git_repo(safe_root)
+    check_ancestor = has_git and not is_shallow_repo(safe_root)
     log_reports: list[TrackItemReport] = []
     for track in cfg.log_tracks:
         log_reports.extend(
@@ -616,6 +639,7 @@ def inspect_tracks(
                 tracks_root / track,
                 track=track,
                 has_git=has_git,
+                check_ancestor=check_ancestor,
             )
         )
     log_status_by_key: dict[str, TrackStatus] = {
@@ -627,6 +651,7 @@ def inspect_tracks(
         plan_tracks=cfg.plan_tracks,
         lab_tracks=frozenset(cfg.lab_tracks),
         has_git=has_git,
+        check_ancestor=check_ancestor,
         log_status_by_key=log_status_by_key,
     )
     reports.extend(log_reports)

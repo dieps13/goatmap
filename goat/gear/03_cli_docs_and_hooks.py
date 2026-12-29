@@ -15,9 +15,26 @@ DOC_FILES = (
     "goat/TRAIL.md",
     "goat/LEGEND.md",
     "goat/map/specs/features/core/cli-contract.md",
+    "skills/goat-trail/SKILL.md",
+    "skills/goat-trail/references/commands.md",
     "src/goatmap/assets/templates/AGENTS.md.tmpl",
     "src/goatmap/assets/templates/githooks_pre-commit.tmpl",
 )
+
+
+def _iter_doc_files(root: Path) -> list[str]:
+    files: list[str] = list(DOC_FILES)
+    seen = set(files)
+    specs_dir = root / "goat" / "map" / "specs" / "features" / "core"
+    if specs_dir.is_dir():
+        for spec_path in sorted(specs_dir.glob("*.md"), key=lambda p: p.name):
+            if spec_path.name.startswith("_"):
+                continue
+            rel = spec_path.relative_to(root).as_posix()
+            if rel not in seen:
+                files.append(rel)
+                seen.add(rel)
+    return files
 HOOK_PATH = ".githooks/pre-commit"
 
 _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
@@ -206,7 +223,7 @@ def check_docs_cli_drift(root: Path) -> list[str]:
     ) = _load_cli_surface(root)
     errors: list[str] = []
 
-    for rel in DOC_FILES:
+    for rel in _iter_doc_files(root):
         path = root / rel
         if not path.is_file():
             continue

@@ -99,3 +99,19 @@ def test_pre_commit_exec_mode_flags_non_git_and_100644(tmp_path: Path) -> None:
     mode_errors = module.check_pre_commit_exec_mode(git_repo)
     assert len(mode_errors) == 1
     assert "100644" in mode_errors[0]
+
+
+def test_docs_cli_drift_scans_core_specs_and_commands_reference(tmp_path: Path) -> None:
+    module = _load_check_module()
+    spec_file = tmp_path / "goat" / "map" / "specs" / "features" / "core" / "init-scaffold.md"
+    spec_file.parent.mkdir(parents=True, exist_ok=True)
+    spec_file.write_text("Use `baa init --nope-flag`.\n", encoding="utf-8")
+
+    cmd_ref = tmp_path / "skills" / "goat-trail" / "references" / "commands.md"
+    cmd_ref.parent.mkdir(parents=True, exist_ok=True)
+    cmd_ref.write_text("Run `baa check --bogus-flag`.\n", encoding="utf-8")
+
+    errors = module.check_docs_cli_drift(tmp_path)
+    joined = "\n".join(errors)
+    assert "goat/map/specs/features/core/init-scaffold.md:1: unknown flag '--nope-flag'" in joined
+    assert "skills/goat-trail/references/commands.md:1: unknown flag '--bogus-flag'" in joined
