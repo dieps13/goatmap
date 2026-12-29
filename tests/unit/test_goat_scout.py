@@ -15,7 +15,7 @@ from goatmap.core import __version__
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCOUT_DIR = REPO_ROOT / "skills" / "goat-scout"
 SKILL_MD = SCOUT_DIR / "SKILL.md"
-SCOUT_PY = SCOUT_DIR / "scout.py"
+SCOUT_PY = SCOUT_DIR / "scripts" / "scout.py"
 
 _ALLOWED_FRONTMATTER_KEYS = frozenset(
     {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
@@ -184,6 +184,7 @@ def _make_sample_repo(repo: Path) -> None:
 
 def test_goat_scout_skill_and_headless_hygiene() -> None:
     assert not (SCOUT_DIR / "viewer.html").exists()
+    assert not (SCOUT_DIR / "scout.py").exists()
 
     skill_raw = SKILL_MD.read_bytes()
     assert b"\r\n" not in skill_raw

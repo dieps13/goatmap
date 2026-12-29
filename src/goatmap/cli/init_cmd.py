@@ -60,6 +60,7 @@ def _configure_hooks(
     safe_root: Path,
     *,
     local: bool,
+    hooks: bool,
     dry_run: bool,
     force: bool,
 ) -> GateResult:
@@ -76,6 +77,21 @@ def _configure_hooks(
                     rule="hooks-local-manual",
                     message="Local mode left git hooks untouched",
                     fix=f"Add '{CLI_NAME} check --fast' to your existing pre-commit hook",
+                ),
+            ),
+        )
+    if not hooks:
+        return GateResult(
+            "hooks",
+            "skip",
+            elapsed_ms(started),
+            (
+                Finding(
+                    path=None,
+                    line=None,
+                    rule="hooks-opt-in",
+                    message="Git pre-commit hooks not enabled (opt-in)",
+                    fix=f"Re-run '{CLI_NAME} init --hooks' if you want a local pre-commit hook",
                 ),
             ),
         )
@@ -159,6 +175,7 @@ def run_init(
     repo_root: Path,
     *,
     local: bool = False,
+    hooks: bool = False,
     dry_run: bool = False,
     force: bool = False,
     profile: ProfileName = "prod",
@@ -211,7 +228,7 @@ def run_init(
     effective_reviewer = default_reviewer_for_mode(mode) if reviewer is None else reviewer
     try:
         templates, empty_dirs = get_init_plan(
-            profile, local=local, capabilities=capabilities
+            profile, local=local, hooks=hooks, capabilities=capabilities
         )
     except ValueError as exc:
         raise ConfigError(
@@ -251,6 +268,7 @@ def run_init(
                 capabilities=capabilities,
                 mode=mode,
                 reviewer=effective_reviewer,
+                hooks=hooks and not local,
                 protect_branches=protect_branches,
                 protect_after_tag=cleaned_tag,
             ).replace("\r\n", "\n")
@@ -347,7 +365,9 @@ def run_init(
         if skipped_findings
         else GateResult("files", "pass", files_duration_ms)
     )
-    hooks_result = _configure_hooks(safe_root, local=local, dry_run=dry_run, force=force)
+    hooks_result = _configure_hooks(
+        safe_root, local=local, hooks=hooks, dry_run=dry_run, force=force
+    )
     results = [directories_result, files_result, hooks_result]
     exit_code = (
         ExitCode.FAIL if any(result.status == "fail" for result in results) else ExitCode.PASS

@@ -69,7 +69,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
     assert not (repo / "AGENTS.md").exists()
     assert "SUMMARY: PASS" in dry_out
 
-    # Full init scaffolds complete v2 Markdown layout and installs hooks
+    # Full init scaffolds complete v2 Markdown layout without opt-in hooks
     init_code, _init_out, _ = _run_baa(capsys, ["-C", str(repo), "init"])
     assert init_code == 0
     assert (repo / "README.md").is_file()
@@ -83,8 +83,17 @@ def test_v2_default_workflow_init_check_status_and_violations(
     assert (repo / "goat" / "map" / "rfcs" / "open").is_dir()
     assert (repo / "goat" / "tracks" / "build").is_dir()
     assert (repo / "goat" / "camp" / "logs").is_dir()
-    assert (repo / ".githooks" / "pre-commit").is_file()
-    assert _git(repo, "config", "--get", "core.hooksPath").stdout.strip() == ".githooks"
+    assert not (repo / ".githooks" / "pre-commit").exists()
+    hooks_proc = subprocess.run(
+        ["git", "config", "--get", "core.hooksPath"],
+        cwd=repo,
+        shell=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert hooks_proc.returncode != 0
 
     # Initial check (fast and full) and status pass
     chk_fast, _, _ = _run_baa(capsys, ["-C", str(repo), "check", "--fast"])
@@ -94,6 +103,7 @@ def test_v2_default_workflow_init_check_status_and_violations(
     st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--map"])
     assert st_code == 0
     assert "HEALTH:" in st_out
+    assert "[PASS] hooks" in st_out
     assert "REPO:" in st_out
     assert "TRACKS:" in st_out
     assert "src/main.py: start_app" in st_out
@@ -518,3 +528,45 @@ def test_rnd_preset_with_flag_and_oversized_agents_warning(
         capsys, ["-C", str(custom_repo), "init", "--with", "bogus"]
     )
     assert bad_with_code == 2
+
+
+def test_init_hooks_opt_in_and_status_detection(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "hooksrepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+
+    code, _, _ = _run_baa(capsys, ["-C", str(repo), "init", "--hooks"])
+    assert code == 0
+    assert (repo / ".githooks" / "pre-commit").is_file()
+    assert _git(repo, "config", "--get", "core.hooksPath").stdout.strip() == ".githooks"
+    cfg_text = (repo / "goat" / "config.toml").read_text(encoding="utf-8")
+    assert '".githooks/*"' in cfg_text
+
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
+    assert st_code == 0
+    hooks_entry = next(
+        item for item in json.loads(st_out)["health"] if item["id"] == "hooks"
+    )
+    assert hooks_entry["status"] == "pass"
+
+    # When pre-commit exists without core.hooksPath, status emits hooks-not-configured.
+    _git(repo, "config", "--unset", "core.hooksPath")
+    st2_code, st2_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
+    assert st2_code == 0
+    hooks_skip = next(
+        item for item in json.loads(st2_out)["health"] if item["id"] == "hooks"
+    )
+    assert hooks_skip["status"] == "skip"
+    assert hooks_skip["findings"][0]["rule"] == "hooks-not-configured"
+
+    # Removing .githooks/pre-commit silences the warning again.
+    (repo / ".githooks" / "pre-commit").unlink()
+    st3_code, st3_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
+    assert st3_code == 0
+    hooks_pass = next(
+        item for item in json.loads(st3_out)["health"] if item["id"] == "hooks"
+    )
+    assert hooks_pass["status"] == "pass"
