@@ -54,6 +54,7 @@ jobs:
 
       - name: Run baa PR diff checks
         if: github.event_name == 'pull_request'
+        shell: bash
         env:
           PR_BASE_REF: ${{ github.base_ref }}
           PR_ALLOW_PROTECTED: ${{ contains(github.event.pull_request.labels.*.name, 'allow-protected') }}
