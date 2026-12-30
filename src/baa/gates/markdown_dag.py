@@ -771,7 +771,14 @@ def run_markdown_dag(repo_root: Path, config: BaaConfig) -> GateResult:
                 continue
             target = ensure_within_root(safe_root, Path(rel))
             if target.is_file():
-                docs[rel] = read_text_utf8(target, root=safe_root, allow_bom=True)
+                try:
+                    docs[rel] = read_text_utf8(target, root=safe_root, allow_bom=True)
+                except SafetyError as exc:
+                    if isinstance(exc.__cause__, FileNotFoundError) and not os.path.lexists(
+                        target
+                    ):
+                        continue
+                    raise
 
         stripped_by_rel: dict[str, list[str]] = {}
         unclosed_by_rel: dict[str, int | None] = {}

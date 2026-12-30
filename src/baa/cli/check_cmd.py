@@ -99,10 +99,10 @@ def _write_unique_run_receipt(
     content: str,
     safe_root: Path,
 ) -> Path:
-    stamp = datetime.now(UTC).strftime("%Y-%m-%d_%H%M%S")
+    stamp = datetime.now(UTC).strftime("%Y-%m-%d_%H%M%S_%f")
     base = f"{stamp}_{actor}"
     for idx in range(10_000):
-        name = f"{base}.md" if idx == 0 else f"{base}_{idx}.md"
+        name = f"{base}.md" if idx == 0 else f"{base}_{idx:04d}.md"
         candidate = ensure_within_root(safe_root, runs_dir / name)
         if atomic_create_new_text(candidate, content, root=safe_root):
             return candidate

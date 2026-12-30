@@ -1,6 +1,7 @@
 """Safety scan check for sensitive files, hardcoded secrets, and hidden Unicode."""
 
 import codecs
+import os
 import re
 import time
 from pathlib import Path
@@ -70,6 +71,10 @@ def _is_sensitive_filename(name: str) -> bool:
     )
 
 
+def _is_atomic_temp_name(name: str) -> bool:
+    return name.startswith(".") and name.endswith(".tmp")
+
+
 def _is_skipped_path(rel: str) -> bool:
     return (
         rel == CAMP_DIR_REL_PATH
@@ -96,7 +101,7 @@ def _walk_goat_files(safe_root: Path) -> list[str]:
                 continue
             if checked.is_dir():
                 visit(checked)
-            elif checked.is_file():
+            elif checked.is_file() and not _is_atomic_temp_name(checked.name):
                 found.append(rel)
 
     visit(goat_dir)
@@ -177,10 +182,10 @@ def run_safety_scan(repo_root: Path, config: BaaConfig) -> GateResult:
         safe_root = ensure_within_root(repo_root, repo_root)
         candidates = sorted({*list_repo_files(safe_root), *_walk_goat_files(safe_root)})
         for rel in candidates:
-            if _is_skipped_path(rel):
+            if _is_skipped_path(rel) or _is_atomic_temp_name(Path(rel).name):
                 continue
             target = ensure_within_root(safe_root, Path(rel))
-            if not target.is_file():
+            if not os.path.lexists(target) or not target.is_file():
                 continue
             if _is_sensitive_filename(target.name):
                 findings.append(
@@ -199,6 +204,8 @@ def run_safety_scan(repo_root: Path, config: BaaConfig) -> GateResult:
                     if b"\x00" in head or head.startswith(_PDF_MAGIC):
                         continue
                     findings.extend(_scan_stream(rel, head, handle))
+            except FileNotFoundError:
+                continue
             except OSError as exc:
                 raise SafetyError(
                     f"Cannot read file {rel}: {exc}",
