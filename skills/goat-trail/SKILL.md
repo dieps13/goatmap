@@ -4,7 +4,7 @@ description: Bootstrap and operate Show Me The Goat context governance using com
 compatibility: Claude Code, Codex, Cursor, OpenCode, Gemini CLI / Antigravity; Python >= 3.11 invoked automatically by the agent.
 license: MIT
 metadata:
-  version: "0.8.0"
+  version: "0.8.1"
   repository: "https://github.com/dieps13/show-me-the-goat"
 ---
 
@@ -45,7 +45,7 @@ When the user's request spans setup, adding pack files, or running checks withou
 1. Read `AGENTS.md`, `goat/LAWS.md`, `goat/TRAIL.md`, and `goat/LEGEND.md` at session start. Open only task-relevant files under `goat/craft/` and `goat/map/` on demand.
 2. Run `python "<skill-dir>/scripts/baa.py" -C "<repo>" status`, `git branch --show-current`, and `git status --short` before Gate 1 or editing files instead of relying on memory.
 3. At Gate 1, declare `Trail: RFC [none/open/thread] | ADR [none/new] | Spec/Brief [none/update] | Track [tiny/build/debug]`. After approval, update those artifacts before coding (skip `rfcs/` when approved immediately; write `rfcs/threads/` only when asked or confirmed; ADR alternatives are optional).
-4. Close plan tracks with `python "<skill-dir>/scripts/baa.py" -C "<repo>" check --record <track>/<id>` on a clean commit instead of hand-writing `Result: pass`, and wire `uses: dieps13/show-me-the-goat@v0.8.0` in GitHub CI (`action.yml`).
+4. Close plan tracks with `python "<skill-dir>/scripts/baa.py" -C "<repo>" check --record <track>/<id>` on a clean commit instead of hand-writing `Result: pass`, and wire `uses: dieps13/show-me-the-goat@v0.8.1` in GitHub CI (`action.yml`).
 
 ## Hard Boundaries
 

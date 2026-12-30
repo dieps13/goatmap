@@ -1,4 +1,4 @@
-# Show Me The Goat Launcher Reference (`0.8.0`)
+# Show Me The Goat Launcher Reference (`0.8.1`)
 
 ## Run via Plugin or GitHub Action
 
@@ -13,7 +13,7 @@ python "<skill-dir>/scripts/baa.py" -C "<repo>" check
 For GitHub Actions CI:
 
 ```yaml
-- uses: dieps13/show-me-the-goat@v0.8.0
+- uses: dieps13/show-me-the-goat@v0.8.1
 ```
 
 ## Global Flags
@@ -21,7 +21,7 @@ For GitHub Actions CI:
 - `-C <dir>`, `--directory <dir>`: run as if started in `<dir>`.
 - `--json`: emit a single ASCII JSON object.
 - `--debug`: print Python tracebacks on errors.
-- `--version`: print CLI name and version (`0.8.0`) and exit `0`.
+- `--version`: print CLI name and version (`0.8.1`) and exit `0`.
 
 ## Subcommands
 

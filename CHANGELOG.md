@@ -6,9 +6,17 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-30
+
 ### Changed
 
-- Omitted `version = 2` from newly generated `goat/config.toml` files and made `version` optional in `load_config` (defaults to `2`; existing `version = 2` configs stay valid while invalid values still fail).
+- Made `version` optional in `load_config` and omitted `version = 2` from newly generated `goat/config.toml` files and this repository's `goat/config.toml` (defaults to `2`; existing `version = 2` configs stay valid while invalid values still fail).
+- Refined the `README.md` opening story to unify Proof and Guidance ("Yesterday's proof is tomorrow's map"), moved Quickstart directly after the story, collapsed the 5-layer Mermaid DAG, and streamlined `Under the Hood`.
+- Removed `.githooks/* linguist-detectable=false` from `.gitattributes` so GitHub Linguist detects Shell in `.githooks/pre-commit`.
+
+### Fixed
+
+- Updated the Antigravity CLI install command in `README.md` to use a cloned local directory (`git clone --depth 1` plus `agy plugin install ./show-me-the-goat`) and replaced prose double dashes in `README.md` with standard ASCII punctuation.
 
 ## [0.8.0] - 2026-12-30
 
