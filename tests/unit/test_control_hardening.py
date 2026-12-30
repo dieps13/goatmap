@@ -416,3 +416,78 @@ def test_work_item_guard_base_ref_and_owns_scoping(tmp_path: Path) -> None:
     # Invalid GOAT_BASE_REF returns exit 2.
     assert run_guard(base_ref="--bad").returncode == 2
     assert run_guard(base_ref="missing-ref-xyz").returncode == 2
+
+
+def test_work_item_guard_enforces_owns_on_track_creating_pr_and_doublestar(
+    tmp_path: Path,
+) -> None:
+    assert PACK_WORK_ITEM_GUARD.read_bytes() == GEAR_WORK_ITEM_GUARD.read_bytes()
+
+    repo = tmp_path / "guard_pr_owns"
+    _init_repo(repo, branch="main")
+    script = repo / "goat" / "gear" / "04_work_item_guard.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_bytes(PACK_WORK_ITEM_GUARD.read_bytes())
+    plan_a = repo / "goat" / "tracks" / "build" / "member-a" / "plan.md"
+    plan_a.parent.mkdir(parents=True, exist_ok=True)
+    plan_a.write_text("# Member A\n\nOwns: src/a/**/*.py\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "chore: baseline")
+
+    def run_guard(*, base_ref: str = "main") -> subprocess.CompletedProcess[str]:
+        env = dict(os.environ)
+        env["GOAT_BASE_REF"] = base_ref
+        return subprocess.run(
+            [sys.executable, str(script)],
+            cwd=repo,
+            env=env,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+    # PR creates plan.md with Owns: src/b/ but edits 3 files in src/c/ -> FAIL.
+    _git(repo, "switch", "-c", "feat/bypass-attempt")
+    plan_b = repo / "goat" / "tracks" / "build" / "member-b" / "plan.md"
+    plan_b.parent.mkdir(parents=True, exist_ok=True)
+    plan_b.write_text("# Member B\n\nOwns: src/b/\n", encoding="utf-8")
+    (repo / "src" / "c").mkdir(parents=True)
+    for name in ("1.py", "2.py", "3.py"):
+        (repo / "src" / "c" / name).write_text("x = 1\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "feat: out of scope edits with new plan")
+    fail_bypass = run_guard()
+    assert fail_bypass.returncode == 1
+    assert "outside active tracks' Owns paths" in fail_bypass.stderr
+
+    # PR creates and closes build/closed-b (Owns: src/b/) with 3 src/b/ files -> PASS.
+    _git(repo, "switch", "main")
+    _git(repo, "switch", "-c", "feat/closed-b")
+    plan_cb = repo / "goat" / "tracks" / "build" / "closed-b" / "plan.md"
+    plan_cb.parent.mkdir(parents=True, exist_ok=True)
+    plan_cb.write_text("# Closed B\n\nOwns: src/b/\n", encoding="utf-8")
+    (repo / "src" / "b").mkdir(parents=True)
+    for name in ("1.py", "2.py", "3.py"):
+        (repo / "src" / "b" / name).write_text("x = 1\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "feat: member b changes")
+    cb_sha = _git(repo, "rev-parse", "HEAD").stdout.strip()
+    run_cb = plan_cb.parent / "runs" / "2026-12-30_000000_000001_b.md"
+    run_cb.parent.mkdir(parents=True, exist_ok=True)
+    run_cb.write_text(f"Result: pass\nActor: b\nCommit: {cb_sha}\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "docs: close member b")
+    assert run_guard().returncode == 0
+
+    # /**/ glob matches 0 subdirectories (src/a/1.py) and nested files (src/a/sub/2.py).
+    _git(repo, "switch", "main")
+    _git(repo, "switch", "-c", "feat/glob-a")
+    (repo / "src" / "a" / "sub").mkdir(parents=True)
+    (repo / "src" / "a" / "1.py").write_text("x = 1\n", encoding="utf-8")
+    (repo / "src" / "a" / "2.py").write_text("x = 2\n", encoding="utf-8")
+    (repo / "src" / "a" / "sub" / "3.py").write_text("x = 3\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "feat: glob covered files")
+    assert run_guard().returncode == 0

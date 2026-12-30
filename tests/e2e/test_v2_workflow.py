@@ -792,3 +792,59 @@ def test_check_base_goat_actor_concurrent_record_and_status_worktrees(
     assert ov_code == 1
     tracks_res = next(h for h in json.loads(ov_out)["health"] if h["id"] == "tracks")
     assert any(f["rule"] == "track-ownership-overlap" for f in tracks_res["findings"])
+
+
+def test_record_receipt_microsecond_and_zero_padded_ordering(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import re
+    from datetime import UTC, datetime
+
+    import baa.cli.check_cmd as check_cmd_mod
+
+    repo = tmp_path / "orderrepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+    assert _run_baa(capsys, ["-C", str(repo), "init"])[0] == 0
+    runs_dir = repo / "goat" / "tracks" / "build" / "ord" / "runs"
+    runs_dir.mkdir(parents=True)
+    (repo / "goat" / "tracks" / "build" / "ord" / "plan.md").write_text(
+        "# Ord\n", encoding="utf-8"
+    )
+
+    t1 = datetime(2026, 12, 30, 9, 31, 37, 100000, tzinfo=UTC)
+    t2 = datetime(2026, 12, 30, 9, 31, 37, 900000, tzinfo=UTC)
+
+    class _FakeDatetime:
+        current: datetime = t1
+
+        @classmethod
+        def now(cls, tz: object = None) -> datetime:
+            del tz
+            return cls.current
+
+    monkeypatch.setattr(check_cmd_mod, "datetime", _FakeDatetime)
+    _code1, res1 = run_check(repo, record="build/ord", actor="bob")
+    _FakeDatetime.current = t2
+    _code2, res2 = run_check(repo, record="build/ord", actor="alice")
+    first_rel = next(item for item in res1 if item.id == "record").findings[0].path
+    second_rel = next(item for item in res2 if item.id == "record").findings[0].path
+    assert first_rel is not None and second_rel is not None
+    assert re.search(r"2026-12-30_093137_100000_bob\.md$", first_rel) is not None
+    assert re.search(r"2026-12-30_093137_900000_alice\.md$", second_rel) is not None
+    assert sorted(p.name for p in runs_dir.glob("*.md"))[-1] == Path(second_rel).name
+
+    # Same microsecond collision uses zero-padded suffixes so _0010 sorts after _0009.
+    _FakeDatetime.current = t1
+    bot_names: list[str] = []
+    for _ in range(11):
+        _c, res = run_check(repo, record="build/ord", actor="bot")
+        rel = next(item for item in res if item.id == "record").findings[0].path
+        assert rel is not None
+        bot_names.append(Path(rel).name)
+    assert bot_names[0].endswith("_bot.md")
+    assert bot_names[1].endswith("_bot_0001.md")
+    assert bot_names[10].endswith("_bot_0010.md")
+    assert sorted(bot_names)[-1] == bot_names[10]

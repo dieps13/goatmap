@@ -2,6 +2,7 @@
 
 import hashlib
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -810,3 +811,54 @@ def test_owns_parsing_validation_and_overlap_detection(tmp_path: Path) -> None:
     assert overlaps == [
         ("build/a-foo", "src/shared/*.py", "debug/g-dbg", "src/shared/util.py")
     ]
+
+
+def test_owns_doublestar_glob_and_case_colliding_track_ids(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _write_plan(tmp_path, "build", "glob-a", "# A\n\nOwns: src/a/**/*.py\n")
+    _write_plan(tmp_path, "build", "glob-b", "# B\n\nOwns: src/a/foo.py\n")
+    _write_plan(tmp_path, "build", "glob-c", "# C\n\nOwns: src/b/foo.py\n")
+
+    reports = inspect_tracks(tmp_path)
+    overlaps = find_ownership_overlaps(reports)
+    assert overlaps == [
+        ("build/glob-a", "src/a/**/*.py", "build/glob-b", "src/a/foo.py")
+    ]
+
+    # Simulate case-colliding directory names inside the same track (Linux -> Windows hazard).
+    colliding_root = tmp_path / "case_repo"
+    build_dir = colliding_root / "goat" / "tracks" / "build"
+    debug_dir = colliding_root / "goat" / "tracks" / "debug"
+    (build_dir / "Feature-A").mkdir(parents=True)
+    (build_dir / "Feature-A" / "plan.md").write_text("# A\n", encoding="utf-8")
+    (debug_dir / "Bug-One").mkdir(parents=True)
+    (debug_dir / "Bug-One" / "issue.md").write_text("# Bug\n", encoding="utf-8")
+
+    real_iterdir = Path.iterdir
+    fake_build_b = build_dir / "feature-a"
+    fake_debug_b = debug_dir / "bug-one"
+    real_is_dir = Path.is_dir
+
+    def fake_iterdir(self: Path) -> Iterator[Path]:
+        items = list(real_iterdir(self))
+        if self.resolve() == build_dir.resolve():
+            items.append(fake_build_b)
+        elif self.resolve() == debug_dir.resolve():
+            items.append(fake_debug_b)
+        return iter(items)
+
+    def fake_is_dir(self: Path) -> bool:
+        if self in (fake_build_b, fake_debug_b):
+            return True
+        return real_is_dir(self)
+
+    monkeypatch.setattr(Path, "iterdir", fake_iterdir)
+    monkeypatch.setattr(Path, "is_dir", fake_is_dir)
+    collided = {(item.track, item.item_id): item for item in inspect_tracks(colliding_root)}
+    assert collided[("build", "Feature-A")].status == "ERROR"
+    assert "Case-colliding track item IDs" in collided[("build", "Feature-A")].detail
+    assert collided[("build", "feature-a")].status == "ERROR"
+    assert collided[("debug", "Bug-One")].status == "ERROR"
+    assert "Case-colliding track item IDs" in collided[("debug", "bug-one")].detail

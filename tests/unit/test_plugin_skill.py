@@ -321,6 +321,8 @@ def test_action_yml_and_no_pypi_or_packaging() -> None:
     assert text.isascii()
     assert "skills/goat-trail/scripts/baa.py" in text
     assert "pip install" not in text
+    assert "  base:" in text
+    assert "GOAT_BASE: ${{ inputs.base }}" in text
     assert "run: |" in text
     run_block = text.split("run: |", 1)[1]
     assert "${{ inputs." not in run_block
