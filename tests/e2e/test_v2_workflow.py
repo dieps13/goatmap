@@ -3,12 +3,14 @@
 import hashlib
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
 from baa.cli import build_parser, main
-from baa.core import list_repo_files
+from baa.cli.check_cmd import run_check
+from baa.core import ExitCode, list_repo_files
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -677,3 +679,116 @@ def test_check_record_writes_verified_run_and_enforces_full_clean_rules(
         bad_code, _, bad_err = _run_baa(capsys, bad_args)
         assert bad_code == 2
         assert "[ERR]" in bad_err
+
+
+def test_check_base_goat_actor_concurrent_record_and_status_worktrees(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = tmp_path / "teamrepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+    _git(repo, "checkout", "-B", "main")
+    assert _run_baa(capsys, ["-C", str(repo), "init"])[0] == 0
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "chore: baseline")
+
+    # Feature branch commits a protected file edit -> fails only with --base main.
+    _git(repo, "checkout", "-b", "feat/laws-change")
+    laws = repo / "goat" / "LAWS.md"
+    laws.write_text(laws.read_text(encoding="utf-8") + "\n# change\n", encoding="utf-8")
+    _git(repo, "add", "goat/LAWS.md")
+    _git(repo, "commit", "-m", "docs: edit laws")
+
+    assert _run_baa(capsys, ["-C", str(repo), "check", "--only", "protected-files"])[0] == 0
+    base_fail, base_out, _ = _run_baa(
+        capsys, ["-C", str(repo), "check", "--only", "protected-files", "--base", "main"]
+    )
+    assert base_fail == 1
+    assert "goat/LAWS.md" in base_out
+    assert (
+        _run_baa(
+            capsys,
+            [
+                "-C",
+                str(repo),
+                "check",
+                "--only",
+                "protected-files",
+                "--base",
+                "main",
+                "--allow-protected",
+            ],
+        )[0]
+        == 0
+    )
+    assert (
+        _run_baa(capsys, ["-C", str(repo), "check", "--base", "nonexistent-ref-xyz"])[0] == 2
+    )
+
+    # GOAT_ACTOR default and invalid validation.
+    build_dir = repo / "goat" / "tracks" / "build" / "2026-12-30-race"
+    build_dir.mkdir(parents=True)
+    (build_dir / "plan.md").write_text("# Race\n\nOwns: src/alpha/\n", encoding="utf-8")
+    monkeypatch.setenv("GOAT_ACTOR", "agent-alpha")
+    rec_code, rec_out, _ = _run_baa(
+        capsys,
+        ["-C", str(repo), "check", "--record", "build/2026-12-30-race", "--json"],
+    )
+    assert rec_code == 0
+    rec_entry = next(c for c in json.loads(rec_out)["checks"] if c["id"] == "record")
+    rec_path = repo / rec_entry["findings"][0]["path"]
+    assert rec_path.name.endswith("_agent-alpha.md")
+    assert "- **Actor:** agent-alpha" in rec_path.read_text(encoding="utf-8")
+
+    monkeypatch.setenv("GOAT_ACTOR", "bad actor")
+    bad_actor_code, _, bad_actor_err = _run_baa(
+        capsys,
+        ["-C", str(repo), "check", "--record", "build/2026-12-30-race"],
+    )
+    assert bad_actor_code == 2
+    assert "[ERR]" in bad_actor_err
+    monkeypatch.delenv("GOAT_ACTOR")
+
+    # Concurrent --record calls create unique receipt files with zero overwrites.
+    def record_once(_idx: int) -> str:
+        code, results = run_check(
+            repo,
+            record="build/2026-12-30-race",
+            actor="bot",
+        )
+        assert code == ExitCode.PASS
+        rec = next(item for item in results if item.id == "record")
+        assert rec.findings[0].path is not None
+        return rec.findings[0].path
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        created_paths = list(pool.map(record_once, range(6)))
+    assert len(set(created_paths)) == 6
+    assert all((repo / rel).is_file() for rel in created_paths)
+
+    # Linked worktree appears in baa status text and JSON.
+    wt_dir = tmp_path / "teamrepo-wt"
+    _git(repo, "worktree", "add", "-b", "feat/wt", str(wt_dir), "main")
+    st_code, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status"])
+    assert st_code == 0
+    assert "worktrees:" in st_out
+    assert "feat/wt ->" in st_out
+    assert "[owns: src/alpha]" in st_out
+
+    st_j_code, st_j_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
+    assert st_j_code == 0
+    st_payload = json.loads(st_j_out)
+    assert len(st_payload["repo"]["worktrees"]) == 2
+
+    # Overlapping Owns fails baa status with exit 1.
+    overlap_dir = repo / "goat" / "tracks" / "build" / "2026-12-30-overlap"
+    overlap_dir.mkdir(parents=True)
+    (overlap_dir / "plan.md").write_text(
+        "# Overlap\n\nOwns: src/alpha/core.py\n", encoding="utf-8"
+    )
+    ov_code, ov_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
+    assert ov_code == 1
+    tracks_res = next(h for h in json.loads(ov_out)["health"] if h["id"] == "tracks")
+    assert any(f["rule"] == "track-ownership-overlap" for f in tracks_res["findings"])

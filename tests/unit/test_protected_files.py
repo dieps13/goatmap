@@ -88,3 +88,75 @@ def test_protected_files_pass_fail_allow_and_error(tmp_path: Path) -> None:
 
     allowed = run_protected_files(repo, _cfg(), allow_protected=True)
     assert allowed.status == "pass"
+
+
+def test_protected_files_base_checks_branch_commits_without_main_noise(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "pr_repo"
+    repo.mkdir()
+    _init_committed_repo(repo)
+    subprocess.run(
+        ["git", "checkout", "-B", "main"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "checkout", "-b", "feat/clean"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (repo / "app.py").write_text("x = 2\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "feat: clean edit"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    # Advance main with a protected-file commit from another branch/merge.
+    subprocess.run(
+        ["git", "checkout", "main"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (repo / "goat" / "LAWS.md").write_text("# Main update\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "docs: main laws update"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "checkout", "feat/clean"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    assert run_protected_files(repo, _cfg(), base="main").status == "pass"
+
+    # Committed protected-file edit on feature branch passes without base, fails with base.
+    (repo / "goat" / "LAWS.md").write_text("# Branch edit\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "docs: branch laws edit"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    assert run_protected_files(repo, _cfg()).status == "pass"
+    failed = run_protected_files(repo, _cfg(), base="main")
+    assert failed.status == "fail"
+    assert failed.findings[0].path == "goat/LAWS.md"
+    assert failed.findings[0].rule == "protected-file-changed"

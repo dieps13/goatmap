@@ -2,6 +2,7 @@
 
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -134,3 +135,52 @@ def test_tmp_guard_errors_on_non_dir_or_symlink(
     res_sym = run_camp_guard(sym_root, _cfg())
     assert res_sym.status == "error"
     assert res_sym.findings[0].rule == "camp-guard-error"
+
+
+def test_camp_guard_tolerates_concurrent_prune_and_fails_on_permission_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    logs = tmp_path / "goat" / "camp" / "logs"
+    logs.mkdir(parents=True)
+    for idx in range(20):
+        old_file = logs / f"old_{idx}.log"
+        old_file.write_text("old\n", encoding="utf-8")
+        _set_age_days(old_file, 30)
+
+    def run_once(_idx: int) -> str:
+        return run_camp_guard(tmp_path, _cfg(ttl_days=7), prune=True).status
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        statuses = list(pool.map(run_once, range(8)))
+    assert all(status == "pass" for status in statuses)
+    assert list(logs.iterdir()) == []
+
+    # Simulate FileNotFoundError during unlink and lstat -> still pass.
+    vanishing = logs / "vanish.log"
+    vanishing.write_text("old\n", encoding="utf-8")
+    _set_age_days(vanishing, 30)
+    real_unlink = Path.unlink
+
+    def fake_unlink_missing(self: Path, missing_ok: bool = False) -> None:
+        if self.name == "vanish.log":
+            raise FileNotFoundError("deleted by peer")
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", fake_unlink_missing)
+    assert run_camp_guard(tmp_path, _cfg(ttl_days=7), prune=True).status == "pass"
+
+    # Simulate PermissionError during unlink -> fail closed with error.
+    locked = logs / "locked.log"
+    locked.write_text("old\n", encoding="utf-8")
+    _set_age_days(locked, 30)
+
+    def fake_unlink_perm(self: Path, missing_ok: bool = False) -> None:
+        if self.name == "locked.log":
+            raise PermissionError("access denied")
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", fake_unlink_perm)
+    perm_res = run_camp_guard(tmp_path, _cfg(ttl_days=7), prune=True)
+    assert perm_res.status == "error"
+    assert perm_res.findings[0].rule == "camp-guard-error"
