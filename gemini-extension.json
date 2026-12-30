@@ -1,5 +1,5 @@
 {
   "name": "show-me-the-goat",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Bootstrap and operate Show Me The Goat (baa) Markdown-first context governance and deterministic checks with composable capabilities (specs, briefs, literature)."
 }

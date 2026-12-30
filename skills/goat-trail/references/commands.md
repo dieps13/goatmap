@@ -1,4 +1,4 @@
-# Show Me The Goat Launcher Reference (`0.8.1`)
+# Show Me The Goat Launcher Reference (`0.9.0`)
 
 ## Run via Plugin or GitHub Action
 
@@ -13,7 +13,10 @@ python "<skill-dir>/scripts/baa.py" -C "<repo>" check
 For GitHub Actions CI:
 
 ```yaml
-- uses: dieps13/show-me-the-goat@v0.8.1
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- uses: dieps13/show-me-the-goat@v0.9.0
 ```
 
 ## Global Flags
@@ -21,7 +24,7 @@ For GitHub Actions CI:
 - `-C <dir>`, `--directory <dir>`: run as if started in `<dir>`.
 - `--json`: emit a single ASCII JSON object.
 - `--debug`: print Python tracebacks on errors.
-- `--version`: print CLI name and version (`0.8.1`) and exit `0`.
+- `--version`: print CLI name and version (`0.9.0`) and exit `0`.
 
 ## Subcommands
 
@@ -39,4 +42,4 @@ For GitHub Actions CI:
 - `GOAT_ALLOW_PROTECTED=1`: environment equivalent to `--allow-protected`; require explicit human approval before setting it.
 - `GOAT_ALLOW_MAIN=1`: environment equivalent to `--allow-main`; require explicit human approval before setting it when `[git].protect_branches` is active.
 - `GOAT_ACTOR`: default actor label for `--record` when `--actor` is omitted (defaults to `agent`; invalid values exit `2`).
-- `GOAT_BASE_REF`: passed automatically to `goat/gear/*.py` when `--base <ref>` is set on `baa check`.
+- `GOAT_BASE_REF`: environment equivalent to `--base <ref>` for `baa check` (and passed automatically to `goat/gear/*.py` when `--base <ref>` is set).

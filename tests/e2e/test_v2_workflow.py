@@ -40,7 +40,7 @@ def _run_baa(capsys: pytest.CaptureFixture[str], argv: list[str]) -> tuple[int, 
 def test_version_and_exact_three_command_surface(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _err = _run_baa(capsys, ["--version"])
     assert code == 0
-    assert out.strip() == "baa 0.8.1"
+    assert out.strip() == "baa 0.9.0"
 
     help_text = build_parser().format_help()
     assert "{init,status,check}" in help_text
@@ -726,6 +726,17 @@ def test_check_base_goat_actor_concurrent_record_and_status_worktrees(
     assert (
         _run_baa(capsys, ["-C", str(repo), "check", "--base", "nonexistent-ref-xyz"])[0] == 2
     )
+
+    # GOAT_BASE_REF environment fallback matches --base behavior.
+    monkeypatch.setenv("GOAT_BASE_REF", "main")
+    env_fail, env_out, _ = _run_baa(
+        capsys, ["-C", str(repo), "check", "--only", "protected-files"]
+    )
+    assert env_fail == 1
+    assert "goat/LAWS.md" in env_out
+    monkeypatch.setenv("GOAT_BASE_REF", "nonexistent-ref-xyz")
+    assert _run_baa(capsys, ["-C", str(repo), "check"])[0] == 2
+    monkeypatch.delenv("GOAT_BASE_REF")
 
     # GOAT_ACTOR default and invalid validation.
     build_dir = repo / "goat" / "tracks" / "build" / "2026-12-30-race"

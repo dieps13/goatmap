@@ -18,7 +18,7 @@ Show Me The Goat exposes exactly 3 top-level subcommands invoked via the plugin 
 - `-C <dir>`, `--directory <dir>`: run as if started in `<dir>`.
 - `--json`: emit a single ASCII JSON object.
 - `--debug`: print Python tracebacks on errors.
-- `--version`: print CLI name and version (`0.8.1`) and exit `0`.
+- `--version`: print CLI name and version (`0.9.0`) and exit `0`.
 
 ## Exit Codes and Output
 
@@ -29,7 +29,7 @@ Show Me The Goat exposes exactly 3 top-level subcommands invoked via the plugin 
 - Honor `GOAT_ALLOW_PROTECTED=1` identically to `--allow-protected`.
 - Honor `GOAT_ALLOW_MAIN=1` identically to `--allow-main`.
 - Honor `GOAT_ACTOR` as the default actor label for `--record` when `--actor` is omitted (defaulting to `agent` when unset or empty; invalid values exit `2`).
-- Pass `GOAT_BASE_REF=<ref>` to `goat/gear/*.py` when `--base <ref>` is supplied to `baa check`.
+- Honor `GOAT_BASE_REF` as the environment equivalent to `--base <ref>` when `--base` is omitted, and pass `GOAT_BASE_REF=<ref>` to `goat/gear/*.py` whenever an effective base ref is set.
 
 ## Acceptance Criteria
 
