@@ -5,11 +5,9 @@
 
 ## Contract
 
-Show Me The Goat uses a single runtime-effective `goat/config.toml` (`version = 2`) with zero dead preset or mode labels:
+Show Me The Goat uses a single runtime-effective `goat/config.toml` with zero dead preset or mode labels:
 
 ```toml
-version = 2
-
 [capabilities]
 specs = true
 briefs = false
@@ -33,6 +31,7 @@ literature = false  # literature/{sources.bib,archive/,findings/} + default surv
 ```
 
 - When `[capabilities]` is omitted, defaults are `specs = true`, `briefs = false`, `literature = false`.
+- `version` is omitted by default; optional `version = 2` remains accepted for backwards compatibility, while any other value exits `2`.
 - Every configuration includes the core backbone (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `adrs/`, `rfcs/`, `craft/`, `gear/`, `camp/`, and the `debug` log track).
 - `--with <caps>` selects any subset of `specs,briefs,literature` (or `none` for core-only).
 - Default `literature/` scaffolds `sources.bib`, gitignored `archive/` (supporting optional topic subfolders), and flat `findings/` (`literature/surveys/` is no longer scaffolded by default).

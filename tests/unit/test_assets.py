@@ -101,7 +101,7 @@ def test_all_capability_mode_reviewer_combinations_render_validly(
 
     cfg_text = rendered_by_path["goat/config.toml"]
     parsed_cfg = tomllib.loads(cfg_text)
-    assert parsed_cfg["version"] == 2
+    assert "version" not in parsed_cfg
     assert "profile" not in parsed_cfg
     assert "mode" not in parsed_cfg
     assert "reviewer" not in parsed_cfg
@@ -118,6 +118,7 @@ def test_all_capability_mode_reviewer_combinations_render_validly(
     cfg_path.parent.mkdir(parents=True, exist_ok=True)
     cfg_path.write_text(cfg_text, encoding="utf-8")
     loaded = load_config(tmp_path)
+    assert loaded.version == 2
     assert loaded.dag.enforce is True
     assert loaded.capabilities.specs is ("specs" in caps)
     assert loaded.capabilities.briefs is ("briefs" in caps)

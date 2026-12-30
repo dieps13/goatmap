@@ -150,7 +150,7 @@ class CommandsConfig:
 
 @dataclass(frozen=True, slots=True)
 class BaaConfig:
-    """Validated top-level representation of goat/config.toml (version = 2)."""
+    """Validated top-level representation of goat/config.toml (optional version, defaults to 2)."""
 
     version: int
     budgets: BudgetsConfig
@@ -540,7 +540,7 @@ def _parse_commands_section(raw: object, *, fix: str) -> CommandsConfig:
 
 
 def load_config(repo_root: Path) -> BaaConfig:
-    """Load and validate goat/config.toml (schema version 2)."""
+    """Load and validate goat/config.toml (optional version key, defaults to 2)."""
     config_path = ensure_within_root(repo_root, Path(CONFIG_REL_PATH))
     if not config_path.exists():
         raise ConfigNotFoundError(
@@ -584,12 +584,16 @@ def load_config(repo_root: Path) -> BaaConfig:
             ),
         )
     _reject_unknown_keys(root_table, _ROOT_KEYS, context=CONFIG_REL_PATH, fix=fix_config)
-    version = root_table.get("version")
-    if not _is_strict_int(version) or version != 2:
+    raw_version = root_table.get("version")
+    if raw_version is None:
+        version = 2
+    elif not _is_strict_int(raw_version) or raw_version != 2:
         raise ConfigError(
-            f"Invalid 'version' in {CONFIG_REL_PATH}: expected integer 2.",
+            f"Invalid 'version' in {CONFIG_REL_PATH}: expected integer 2 when set.",
             fix=fix_config,
         )
+    else:
+        version = raw_version
 
     capabilities = _parse_capabilities_section(root_table.get("capabilities"), fix=fix_config)
 
