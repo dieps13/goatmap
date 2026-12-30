@@ -18,7 +18,7 @@ _VALID_LAB_OUTCOMES = frozenset({"confirmed", "disproved", "inconclusive"})
 _TERMINAL_STEP_TYPES = frozenset({"verified", "wontfix", "complete"})
 _COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 _HEADER_RE = re.compile(
-    r"^\s*(?:-\s*)?(?:\*\*)?([A-Za-z][A-Za-z0-9-]*)(?:\*\*)?:\s*(?:\*\*)?\s*(.*?)\s*$"
+    r"^\s*(?:-\s*)?(?:\*\*)?([A-Za-z][A-Za-z0-9-]*)(?:\*\*)?:\s*(.*?)\s*$"
 )
 _BOLD_HEADER_RE = re.compile(
     r"^\s*(?:-\s*)?\*\*([A-Za-z][A-Za-z0-9-]*):\*\*\s*(.*?)\s*$"
@@ -175,6 +175,10 @@ def _glob_variants(pattern: str) -> tuple[str, ...]:
     while idx < len(variants):
         cur = variants[idx]
         idx += 1
+        if cur.startswith("**/"):
+            trimmed = cur[3:]
+            if trimmed and trimmed not in variants:
+                variants.append(trimmed)
         pos = cur.find("/**/")
         while pos != -1:
             collapsed = f"{cur[:pos]}/{cur[pos + 4 :]}"

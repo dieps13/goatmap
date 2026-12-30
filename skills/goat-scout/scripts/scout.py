@@ -248,7 +248,11 @@ def _strip_code_comments(text: str) -> str:
 
 
 def _run_git_bytes(repo_root: Path, args: list[str], *, timeout: float = 15.0) -> bytes | None:
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    env = {
+        **os.environ,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+    }
     try:
         proc = subprocess.run(
             ["git", *args],

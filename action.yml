@@ -83,9 +83,15 @@ runs:
                 and not any(ord(ch) < 32 or ord(ch) == 127 for ch in gh_base_ref)
             ):
                 origin_ref = f"origin/{gh_base_ref}"
+                git_env = {
+                    **os.environ,
+                    "GIT_TERMINAL_PROMPT": "0",
+                    "GIT_OPTIONAL_LOCKS": "0",
+                }
                 probe = subprocess.run(
                     ["git", "rev-parse", "--verify", "--quiet", f"{origin_ref}^{{commit}}"],
                     cwd=target_dir,
+                    env=git_env,
                     shell=False,
                     stdin=subprocess.DEVNULL,
                     capture_output=True,

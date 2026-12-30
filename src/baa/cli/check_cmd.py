@@ -167,8 +167,11 @@ def run_check(
         )
 
     config = load_config(safe_root)
-    if base is not None and is_git_repo(safe_root):
-        validate_git_ref(safe_root, base)
+    effective_base = (
+        base if base is not None else (os.environ.get("GOAT_BASE_REF", "").strip() or None)
+    )
+    if effective_base is not None and is_git_repo(safe_root):
+        validate_git_ref(safe_root, effective_base)
 
     resolved_actor = actor if actor is not None else (os.environ.get("GOAT_ACTOR") or "agent")
     record_ctx: tuple[str, str, Path, Path, str] | None = (
@@ -193,7 +196,7 @@ def run_check(
         only=only,
         allow_protected=effective_allow_protected,
         allow_main=effective_allow_main,
-        base=base,
+        base=effective_base,
     )
     if any(result.status == "error" for result in results):
         exit_code = ExitCode.ERROR
