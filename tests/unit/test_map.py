@@ -489,3 +489,32 @@ def test_map_sets_git_terminal_prompt_zero(
     build_codebase_map(tmp_path)
     assert seen_envs
     assert seen_envs[0].get("GIT_TERMINAL_PROMPT") == "0"
+    assert seen_envs[0].get("GIT_OPTIONAL_LOCKS") == "0"
+
+
+def test_map_skips_vanished_file_and_errors_on_permission_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _init_git_repo(tmp_path)
+    _write(tmp_path, "src/keep.py", "def keep() -> None:\n    pass\n")
+    _write(tmp_path, "src/vanish.py", "def vanish() -> None:\n    pass\n")
+    real_read_bytes = Path.read_bytes
+
+    def fake_read_missing(self: Path) -> bytes:
+        if self.name == "vanish.py":
+            raise FileNotFoundError("deleted by peer")
+        return real_read_bytes(self)
+
+    monkeypatch.setattr(Path, "read_bytes", fake_read_missing)
+    result = build_codebase_map(tmp_path)
+    assert [entry.path for entry in result.entries] == ["src/keep.py"]
+
+    def fake_read_perm(self: Path) -> bytes:
+        if self.name == "vanish.py":
+            raise PermissionError("access denied")
+        return real_read_bytes(self)
+
+    monkeypatch.setattr(Path, "read_bytes", fake_read_perm)
+    with pytest.raises(SafetyError, match="Cannot read file"):
+        build_codebase_map(tmp_path)

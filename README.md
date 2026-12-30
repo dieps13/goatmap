@@ -229,7 +229,7 @@ SUMMARY: PASS (7 passed, 0 failed, 0 errors)
 
 - **`baa init`:** scaffold `goat/`, optional `literature/`, and minimal `goat/config.toml` (`--with`, `--mode`, `--reviewer`, `--local`, `--dry-run`).
 - **`baa status`:** read-only report of enabled `capabilities`, derived `goat/tracks/` states, git summary, and optional symbol map (`--all`, `--map`).
-- **`baa check`:** run the 7 core checks plus `[commands]`, exiting `0` (pass), `1` (violation), or `2` (config/tool/safety error). Pass `--record <track>` on full checks to write a verified receipt under `runs/`.
+- **`baa check`:** run the 7 core checks plus `[commands]`, exiting `0` (pass), `1` (violation), or `2` (config/tool/safety error). Pass `--base <ref>` for PR merge-base diffs (`protected-files` and `gear-checks`), and `--record <track>` on full checks to write a verified receipt under `runs/` (default actor from `GOAT_ACTOR`, checking `Owns:` overlaps across concurrent tracks).
 
 See [skills/goat-trail/references/commands.md](https://github.com/dieps13/show-me-the-goat/blob/main/skills/goat-trail/references/commands.md) for every flag, JSON output mode, and approval override (`GOAT_ALLOW_PROTECTED=1`, `GOAT_ALLOW_MAIN=1`).
 

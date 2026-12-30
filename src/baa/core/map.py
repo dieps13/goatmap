@@ -152,6 +152,7 @@ def _list_candidate_paths(safe_root: Path) -> list[str]:
     env = {
         **os.environ,
         "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
         "GIT_LITERAL_PATHSPECS": "0",
         "GIT_ICASE_PATHSPECS": "0",
     }
@@ -242,6 +243,8 @@ def _read_candidate_text(safe_root: Path, rel: str) -> str | None:
         return None
     try:
         raw = safe_file.read_bytes()
+    except FileNotFoundError:
+        return None
     except OSError as exc:
         raise SafetyError(
             f"Cannot read file {safe_file}: {exc}",

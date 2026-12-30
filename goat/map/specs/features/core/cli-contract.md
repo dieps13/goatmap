@@ -38,5 +38,5 @@ Show Me The Goat exposes exactly 3 top-level subcommands invoked via the plugin 
 - Passing checks return exit `0`; blocking findings return exit `1`.
 - `--json` emits valid ASCII JSON with strict exit code parity.
 - `skills/goat-trail/scripts/baa.py` provides the sole zero-dependency launcher invoking `baa.cli:main` using bundled `../../../src/baa/`, exiting `2` with `[ERR]` and `fix:` when `src/baa/` is absent.
-- Root `action.yml` runs `skills/goat-trail/scripts/baa.py` for `check` and `status` in GitHub Actions with zero PyPI or package installation.
+- Root `action.yml` runs `skills/goat-trail/scripts/baa.py` for `check` and `status` in GitHub Actions with zero PyPI or package installation, and exposes an optional `base` input (auto-detecting `origin/<GITHUB_BASE_REF>` on `pull_request` events when available).
 - `03_cli_docs_and_hooks.py` confirms docs, core specs, skills, and templates match `build_parser()`.

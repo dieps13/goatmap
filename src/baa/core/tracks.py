@@ -262,6 +262,21 @@ def _paths_overlap(left: str, right: str) -> bool:
     )
 
 
+def _glob_variants(pattern: str) -> tuple[str, ...]:
+    variants = [pattern]
+    idx = 0
+    while idx < len(variants):
+        cur = variants[idx]
+        idx += 1
+        pos = cur.find("/**/")
+        while pos != -1:
+            collapsed = f"{cur[:pos]}/{cur[pos + 4 :]}"
+            if collapsed not in variants:
+                variants.append(collapsed)
+            pos = cur.find("/**/", pos + 1)
+    return tuple(variants)
+
+
 def _owns_patterns_overlap(left: str, right: str) -> bool:
     a = left.lower()
     b = right.lower()
@@ -269,7 +284,13 @@ def _owns_patterns_overlap(left: str, right: str) -> bool:
     b_glob = _has_glob(b)
     if not a_glob and not b_glob:
         return _paths_overlap(a, b)
-    if fnmatch.fnmatchcase(a, b) or fnmatch.fnmatchcase(b, a):
+    a_variants = _glob_variants(a) if a_glob else (a,)
+    b_variants = _glob_variants(b) if b_glob else (b,)
+    if any(
+        fnmatch.fnmatchcase(av, bv) or fnmatch.fnmatchcase(bv, av)
+        for av in a_variants
+        for bv in b_variants
+    ):
         return True
     a_base = _static_glob_prefix(a) if a_glob else a
     b_base = _static_glob_prefix(b) if b_glob else b
@@ -505,13 +526,37 @@ def _inspect_plan_tracks(
             )
         is_lab = track in lab_tracks
 
+        item_dirs: list[Path] = []
+        by_lower: dict[str, list[str]] = {}
         for entry in sorted(safe_track.iterdir(), key=lambda path: path.name):
             item_dir = ensure_within_root(safe_root, entry)
             if not item_dir.is_dir():
                 continue
+            item_dirs.append(item_dir)
+            by_lower.setdefault(item_dir.name.lower(), []).append(item_dir.name)
+        colliding = {
+            name: sorted(names)
+            for names in by_lower.values()
+            if len(names) > 1
+            for name in names
+        }
+
+        for item_dir in item_dirs:
             item_id = item_dir.name
             key = f"{track}/{item_id}"
             ids_by_bare.setdefault(item_id, []).append(key)
+            if item_id in colliding:
+                raw_items[key] = (
+                    track,
+                    item_id,
+                    "ERROR",
+                    (),
+                    None,
+                    f"Case-colliding track item IDs: {', '.join(colliding[item_id])} "
+                    "(unsafe on Windows/macOS)",
+                    (),
+                )
+                continue
             plan_path = ensure_within_root(safe_root, item_dir / "plan.md")
             if not plan_path.exists() or not plan_path.is_file():
                 raw_items[key] = (track, item_id, "ERROR", (), None, "missing plan.md", ())
@@ -694,12 +739,37 @@ def _inspect_log_track(
             fix=f"Replace {TRACKS_DIR_REL_PATH}/{track} with a regular directory.",
         )
 
-    reports: list[TrackItemReport] = []
+    item_dirs: list[Path] = []
+    by_lower: dict[str, list[str]] = {}
     for entry in sorted(safe_track.iterdir(), key=lambda path: path.name):
         item_dir = ensure_within_root(safe_root, entry)
         if not item_dir.is_dir():
             continue
+        item_dirs.append(item_dir)
+        by_lower.setdefault(item_dir.name.lower(), []).append(item_dir.name)
+    colliding = {
+        name: sorted(names)
+        for names in by_lower.values()
+        if len(names) > 1
+        for name in names
+    }
+
+    reports: list[TrackItemReport] = []
+    for item_dir in item_dirs:
         item_id = item_dir.name
+        if item_id in colliding:
+            reports.append(
+                TrackItemReport(
+                    item_id=item_id,
+                    track=track,
+                    status="ERROR",
+                    detail=(
+                        f"Case-colliding track item IDs: {', '.join(colliding[item_id])} "
+                        "(unsafe on Windows/macOS)"
+                    ),
+                )
+            )
+            continue
         issue_path = ensure_within_root(safe_root, item_dir / "issue.md")
         topic_path = ensure_within_root(safe_root, item_dir / "topic.md")
         docs = [p for p in (issue_path, topic_path) if p.exists() and p.is_file()]

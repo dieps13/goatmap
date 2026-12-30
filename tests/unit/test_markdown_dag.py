@@ -4,6 +4,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from baa.core import (
     BaaConfig,
     BudgetsConfig,
@@ -12,6 +14,7 @@ from baa.core import (
     CommandsConfig,
     DagConfig,
     ProtectedConfig,
+    SafetyError,
     default_tracks_for_capabilities,
 )
 from baa.gates.markdown_dag import run_markdown_dag
@@ -625,3 +628,39 @@ def test_markdown_dag_rnd_allows_specs_briefs_and_literature_together(tmp_path: 
     all_res = run_markdown_dag(tmp_path, all_cfg)
     all_rules = {(f.path, f.rule) for f in all_res.findings}
     assert ("goat/map/specs/features/core/incomplete.md", "spec-missing-section") in all_rules
+
+
+def test_markdown_dag_skips_vanished_doc_and_errors_on_utf16(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import baa.gates.markdown_dag as md_mod
+
+    _seed_valid_tree(tmp_path)
+    _write(tmp_path, "docs/vanish.md", "# Gone\n")
+    real_read_text = md_mod.read_text_utf8
+
+    def fake_read_vanish(
+        path: Path,
+        *,
+        root: Path | None = None,
+        allow_bom: bool = False,
+        refuse_hardlink: bool = False,
+    ) -> str:
+        if path.name == "vanish.md":
+            path.unlink(missing_ok=True)
+            raise SafetyError("vanished") from FileNotFoundError("deleted")
+        return real_read_text(
+            path, root=root, allow_bom=allow_bom, refuse_hardlink=refuse_hardlink
+        )
+
+    monkeypatch.setattr(md_mod, "read_text_utf8", fake_read_vanish)
+    assert run_markdown_dag(tmp_path, _cfg()).status == "pass"
+
+    monkeypatch.setattr(md_mod, "read_text_utf8", real_read_text)
+    bad = tmp_path / "docs" / "utf16.md"
+    bad.parent.mkdir(parents=True, exist_ok=True)
+    bad.write_bytes(b"\xff\xfe" + "# Bad\n".encode("utf-16-le"))
+    res_err = run_markdown_dag(tmp_path, _cfg())
+    assert res_err.status == "error"
+    assert res_err.findings[0].rule == "markdown-dag-error"

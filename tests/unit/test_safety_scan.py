@@ -276,3 +276,41 @@ def test_safety_scan_streams_large_text_file_across_chunks(
     assert fake_aws not in json.dumps(result.to_dict())
     assert all(size > 0 for size in read_sizes)
     assert len(read_sizes) >= 3
+
+
+def test_safety_scan_skips_atomic_tmp_and_vanished_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _init_git_repo(tmp_path)
+    goat_dir = tmp_path / "goat"
+    goat_dir.mkdir()
+    fake_aws = "AKIA" + "0123456789ABCDEF"
+    (goat_dir / ".plan.md.abc123.tmp").write_text(
+        fake_aws + "\n", encoding="utf-8"
+    )
+    (tmp_path / ".app.py.xyz.tmp").write_text(
+        fake_aws + "\n", encoding="utf-8"
+    )
+    (tmp_path / "vanish.txt").write_text("clean\n", encoding="utf-8")
+
+    real_open = Path.open
+
+    def fake_open_missing(self: Path, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
+        if self.name == "vanish.txt" and "b" in mode:
+            raise FileNotFoundError("removed concurrently")
+        return real_open(self, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", fake_open_missing)
+    res_ok = run_safety_scan(tmp_path, _default_config())
+    assert res_ok.status == "pass"
+
+    def fake_open_perm(self: Path, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
+        if self.name == "vanish.txt" and "b" in mode:
+            raise PermissionError("access denied")
+        return real_open(self, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", fake_open_perm)
+    res_err = run_safety_scan(tmp_path, _default_config())
+    assert res_err.status == "error"
+    assert res_err.findings[0].rule == "safety-error"

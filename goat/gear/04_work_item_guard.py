@@ -169,12 +169,64 @@ def _parse_owns(raw: str) -> tuple[str, ...]:
     return tuple(owns)
 
 
+def _glob_variants(pattern: str) -> tuple[str, ...]:
+    variants = [pattern]
+    idx = 0
+    while idx < len(variants):
+        cur = variants[idx]
+        idx += 1
+        pos = cur.find("/**/")
+        while pos != -1:
+            collapsed = f"{cur[:pos]}/{cur[pos + 4 :]}"
+            if collapsed not in variants:
+                variants.append(collapsed)
+            pos = cur.find("/**/", pos + 1)
+    return tuple(variants)
+
+
 def _owns_matches_path(pattern: str, rel_path: str) -> bool:
     pat = pattern.lower()
     target = rel_path.lower()
     if any(ch in pat for ch in "*?["):
-        return fnmatch.fnmatchcase(target, pat)
+        return any(fnmatch.fnmatchcase(target, variant) for variant in _glob_variants(pat))
     return pat == "." or target == pat or target.startswith(f"{pat}/")
+
+
+def _collect_touched_track_owns(
+    tracks_root: Path,
+    changed: set[str],
+) -> list[tuple[str, tuple[str, ...]]]:
+    touched_keys: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for rel in sorted(changed):
+        if not rel.startswith(_TRACKS_PREFIX):
+            continue
+        parts = rel.split("/")
+        if len(parts) < 4:
+            continue
+        pair = (parts[2], parts[3])
+        if pair not in seen:
+            seen.add(pair)
+            touched_keys.append(pair)
+
+    items: list[tuple[str, tuple[str, ...]]] = []
+    for track_name, item_id in touched_keys:
+        item_dir = tracks_root / track_name / item_id
+        if not item_dir.is_dir():
+            continue
+        doc_path = next(
+            (
+                item_dir / name
+                for name in ("plan.md", "issue.md", "topic.md")
+                if (item_dir / name).is_file()
+            ),
+            None,
+        )
+        if doc_path is None:
+            continue
+        headers = _parse_headers(doc_path.read_text(encoding="utf-8-sig"))
+        items.append((f"{track_name}/{item_id}", _parse_owns(headers.get("owns", ""))))
+    return items
 
 
 def _collect_open_tracks(
@@ -317,17 +369,18 @@ def main() -> int:
     code_paths = sorted(path for path in changed if path.startswith(_CODE_PREFIXES))
     if len(code_paths) <= _MAX_UNTRACKED_CODE_FILES:
         return 0
-    if any(path.startswith(_TRACKS_PREFIX) for path in changed):
-        return 0
+    has_track_edit = any(path.startswith(_TRACKS_PREFIX) for path in changed)
     try:
         lab_tracks, commit_check = _load_repo_settings(ROOT)
         is_shallow = _is_shallow_repo()
+        tracks_root = ROOT / "goat" / "tracks"
         open_tracks = _collect_open_tracks(
-            ROOT / "goat" / "tracks",
+            tracks_root,
             lab_tracks,
             is_shallow=is_shallow,
             commit_check=commit_check,
         )
+        touched_tracks = _collect_touched_track_owns(tracks_root, changed)
     except (
         OSError,
         RuntimeError,
@@ -339,7 +392,14 @@ def main() -> int:
         print(f"[ERR] work-item-guard: {exc}", file=sys.stderr)
         return 2
 
-    if not open_tracks:
+    relevant_by_key: dict[str, tuple[str, ...]] = {}
+    for key, owns in (*open_tracks, *touched_tracks):
+        relevant_by_key.setdefault(key, owns)
+    relevant_tracks = list(relevant_by_key.items())
+
+    if not relevant_tracks:
+        if has_track_edit:
+            return 0
         sample = ", ".join(code_paths[:4])
         print(
             f"[FAIL] work-item-guard: {len(code_paths)} changed/untracked files under "
@@ -348,11 +408,11 @@ def main() -> int:
         )
         return 1
 
-    # Preserve backwards compatibility when any open track omits Owns:.
-    if any(not owns for _key, owns in open_tracks):
+    # Preserve backwards compatibility when any open or touched track omits Owns:.
+    if any(not owns for _key, owns in relevant_tracks):
         return 0
 
-    all_owns = tuple(pat for _key, owns in open_tracks for pat in owns)
+    all_owns = tuple(pat for _key, owns in relevant_tracks for pat in owns)
     uncovered = [
         path
         for path in code_paths
