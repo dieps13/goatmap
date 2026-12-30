@@ -1,5 +1,3 @@
-version = 2
-
 [capabilities]
 specs = true
 briefs = false

@@ -18,7 +18,7 @@ Show Me The Goat exposes exactly 3 top-level subcommands invoked via the plugin 
 - `-C <dir>`, `--directory <dir>`: run as if started in `<dir>`.
 - `--json`: emit a single ASCII JSON object.
 - `--debug`: print Python tracebacks on errors.
-- `--version`: print CLI name and version (`0.8.0`) and exit `0`.
+- `--version`: print CLI name and version (`0.8.1`) and exit `0`.
 
 ## Exit Codes and Output
 
