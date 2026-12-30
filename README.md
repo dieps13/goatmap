@@ -19,7 +19,7 @@
 
 <p align="center">
   <strong>Plugin-first &middot; 0 dependencies &middot; 7 core gates &middot; 20 playbooks &amp; 9 checks</strong><br />
-  <sub>No PyPI install &middot; Agent invokes Python 3.11+ stdlib automatically &middot; GitHub Action CI included</sub>
+  <sub>No package install &middot; Agent invokes Python 3.11+ stdlib automatically &middot; GitHub Action CI included</sub>
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@ Without a trail, agents free-solo into chaos: `AGENTS.md` swells into a 900-line
 
 ## 30-Second Climb
 
-No PyPI package, no manual CLI install, no virtualenv setup. Install the plugin once; your agent invokes `skills/goat-trail/scripts/baa.py` automatically using Python `>= 3.11` stdlib only.
+No manual CLI install, no virtualenv setup. Install the plugin once; your agent invokes `skills/goat-trail/scripts/baa.py` automatically using Python `>= 3.11` stdlib only.
 
 ### 1. Install the Plugin
 
@@ -265,7 +265,7 @@ python -m venv .venv
 **Why "Show Me The Goat"?**
 It riffs on *"Talk is cheap. Show me the code."* When AI agents write code in seconds, what matters is the trail left behind: not the sports acronym, but the mountain goat that tests safe ledges and leaves a trail that proves the climb and guides whoever climbs next.
 
-**Do I need PyPI or manual CLI commands?**
+**Do I need to install a CLI or run commands manually?**
 No. Install the plugin once and talk to your agent. The agent runs `skills/goat-trail/scripts/baa.py` automatically using Python `>= 3.11` stdlib only, and GitHub Actions CI runs `uses: dieps13/show-me-the-goat@v0.8.1`.
 
 **Why is the internal launcher called `baa`?**
