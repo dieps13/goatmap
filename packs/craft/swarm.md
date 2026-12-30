@@ -7,6 +7,7 @@ Read when two or more agents or contributors edit the repository concurrently.
 ## Standard
 
 - Issue every worker a concise brief stating `Goal`, strictly disjoint `Owns:` paths, `Read-only:` references, required verify commands, and a short report format.
+- Declare `Owns:` in each track doc (checked by `baa check` for overlaps), set `GOAT_ACTOR` per worker, and run `baa check --base origin/main` on PRs.
 - Isolate concurrent writers in separate `git worktree` checkouts; two writers editing different lines of the same file is still shared mutation.
 - Keep orchestration flat (`depth <= 1`): workers must not spawn sibling workers or sub-reviewers, and coordinators hand off file paths instead of pasting full chat history.
 - Forbid workers from editing outside `Owns:`, refactoring unrelated files (log base issues in one line), or running `git commit` or `git push`.
