@@ -15,7 +15,11 @@ def run_git(
     timeout: float = 10.0,
 ) -> subprocess.CompletedProcess[str]:
     """Run git without shell=True using UTF-8 output handling."""
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    env = {
+        **os.environ,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+    }
     try:
         return subprocess.run(
             ["git", *args],
@@ -212,14 +216,82 @@ def list_repo_files(repo_root: Path) -> list[str]:
     return sorted(seen)
 
 
+def is_path_tracked_clean(repo_root: Path, rel_path: str) -> bool:
+    """Return True when rel_path is committed in HEAD and clean relative to HEAD."""
+    norm = rel_path.replace("\\", "/").strip()
+    if (
+        not norm
+        or norm.startswith("-")
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in norm)
+    ):
+        return False
+    if not has_head_commit(repo_root):
+        return False
+    committed = run_git(repo_root, ["cat-file", "-e", f"HEAD:{norm}"])
+    if committed.returncode != 0:
+        return False
+    clean = run_git(repo_root, ["diff", "--quiet", "HEAD", "--", norm])
+    return clean.returncode == 0
+
+
+def list_worktrees(repo_root: Path) -> list[dict[str, str]]:
+    """Return git worktrees as list of dicts containing path, branch, and short head."""
+    if not is_git_repo(repo_root):
+        return []
+    proc = run_git(repo_root, ["worktree", "list", "--porcelain"])
+    if proc.returncode != 0:
+        return []
+    entries: list[dict[str, str]] = []
+    current: dict[str, str] = {}
+
+    def flush() -> None:
+        if "path" in current:
+            entries.append(
+                {
+                    "path": current["path"],
+                    "branch": current.get("branch", ""),
+                    "head": current.get("head", ""),
+                }
+            )
+        current.clear()
+
+    for line in proc.stdout.splitlines():
+        if not line.strip():
+            flush()
+            continue
+        if line.startswith("worktree "):
+            raw_path = line[len("worktree ") :].strip()
+            if raw_path:
+                current["path"] = Path(raw_path).resolve().as_posix()
+        elif line.startswith("HEAD "):
+            sha = line[len("HEAD ") :].strip()
+            current["head"] = sha[:7]
+        elif line.startswith("branch "):
+            ref = line[len("branch ") :].strip()
+            current["branch"] = ref.removeprefix("refs/heads/")
+        elif line == "detached":
+            current["branch"] = "(detached)"
+        elif line == "bare":
+            current["branch"] = "(bare)"
+    flush()
+    return entries
+
+
 def get_diff_name_status(
     repo_root: Path,
     base: str | None = None,
 ) -> list[tuple[str, str, str | None]]:
-    """Return (status, path, old_path) tuples for git diff against base, HEAD, or index."""
+    """Return (status, path, old_path) tuples for git diff against merge-base, HEAD, or index."""
     if base is not None:
         validate_git_ref(repo_root, base)
-        args = ["diff", "--name-status", "-z", base.strip(), "--"]
+        cleaned_base = base.strip()
+        effective_base = cleaned_base
+        if has_head_commit(repo_root):
+            mb_proc = run_git(repo_root, ["merge-base", cleaned_base, "HEAD"])
+            mb_sha = mb_proc.stdout.strip()
+            if mb_proc.returncode == 0 and mb_sha:
+                effective_base = mb_sha
+        args = ["diff", "--name-status", "-z", effective_base, "--"]
     elif has_head_commit(repo_root):
         args = ["diff", "--name-status", "-z", "HEAD", "--"]
     else:

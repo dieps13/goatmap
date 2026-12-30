@@ -23,6 +23,7 @@ from baa.core.config import (
     load_config,
 )
 from baa.core.fs import (
+    atomic_create_new_text,
     atomic_write_text,
     ensure_within_root,
     read_text_and_sha256,
@@ -43,6 +44,7 @@ from baa.core.git_utils import (
     is_git_repo,
     list_matching_tags,
     list_repo_files,
+    list_worktrees,
     resolve_git_path,
     run_git,
     set_hooks_path,
@@ -82,6 +84,7 @@ from baa.core.tracks import (
     TrackItemReport,
     TrackName,
     TrackStatus,
+    find_ownership_overlaps,
     inspect_tracks,
 )
 
@@ -128,6 +131,7 @@ __all__ = [
     "TrackStatus",
     "TracksConfig",
     "__version__",
+    "atomic_create_new_text",
     "atomic_write_text",
     "build_codebase_map",
     "commit_exists",
@@ -136,6 +140,7 @@ __all__ = [
     "default_tracks_for_capabilities",
     "elapsed_ms",
     "ensure_within_root",
+    "find_ownership_overlaps",
     "format_codebase_map_text",
     "get_current_branch",
     "get_diff_name_status",
@@ -148,6 +153,7 @@ __all__ = [
     "is_git_repo",
     "list_matching_tags",
     "list_repo_files",
+    "list_worktrees",
     "load_config",
     "read_text_and_sha256",
     "read_text_utf8",

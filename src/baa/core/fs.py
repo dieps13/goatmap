@@ -197,11 +197,83 @@ def read_text_and_sha256(
     root: Path | None = None,
     allow_bom: bool = False,
     refuse_hardlink: bool = False,
+    normalize_eol: bool = True,
 ) -> tuple[str, str]:
-    """Read UTF-8 text and compute lowercase SHA-256 from the exact same bytes."""
+    """Read UTF-8 text and compute lowercase SHA-256 (LF-normalized by default)."""
     safe_path, raw = _read_checked_bytes(path, root=root, refuse_hardlink=refuse_hardlink)
     text = _decode_checked_bytes(raw, safe_path, allow_bom=allow_bom)
-    return text, hashlib.sha256(raw).hexdigest()
+    digest_bytes = (
+        text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+        if normalize_eol
+        else raw
+    )
+    return text, hashlib.sha256(digest_bytes).hexdigest()
+
+
+def atomic_create_new_text(
+    path: Path,
+    content: str,
+    *,
+    root: Path | None = None,
+) -> bool:
+    """Exclusively create a UTF-8 LF file with O_CREAT | O_EXCL; return False if it exists."""
+    safe_path = _resolve_checked_path(path, root)
+    try:
+        safe_path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise SafetyError(
+            f"Cannot create parent directory for {safe_path}: {exc}",
+            fix="Verify directory permissions and path validity.",
+        ) from exc
+
+    data = content.replace("\r\n", "\n").encode("utf-8")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    flags |= int(getattr(os, "O_BINARY", 0))
+    flags |= int(getattr(os, "O_NOFOLLOW", 0))
+    try:
+        fd = os.open(safe_path, flags, 0o666)
+    except FileExistsError:
+        return False
+    except OSError as exc:
+        raise SafetyError(
+            f"Cannot exclusively create file {safe_path}: {exc}",
+            fix="Verify directory permissions and path validity.",
+        ) from exc
+
+    wrote_ok = False
+    try:
+        view = memoryview(data)
+        written = 0
+        while written < len(data):
+            count = os.write(fd, view[written:])
+            if count <= 0:
+                raise OSError("Short write while creating file")
+            written += count
+        wrote_ok = True
+    except OSError as exc:
+        raise SafetyError(
+            f"Failed to write file {safe_path}: {exc}",
+            fix="Verify disk space and permissions, then retry.",
+        ) from exc
+    finally:
+        with _suppress_close_oserror():
+            os.close(fd)
+        if not wrote_ok:
+            safe_path.unlink(missing_ok=True)
+    return True
+
+
+def _suppress_close_oserror() -> "_SuppressCloseOSError":
+    return _SuppressCloseOSError()
+
+
+class _SuppressCloseOSError:
+    def __enter__(self) -> None:
+        return None
+
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> bool:
+        del exc, tb
+        return isinstance(exc_type, type) and issubclass(exc_type, OSError)
 
 
 def atomic_write_text(
@@ -328,8 +400,50 @@ def _find_in_dir(directory: Path, name: str) -> str | None:
     return None
 
 
+def _linked_worktree_main_root(cwd: Path) -> Path | None:
+    """Resolve the main repository root when cwd is a linked git worktree."""
+    try:
+        dot_git = cwd / ".git"
+        _refuse_link(dot_git)
+        if not dot_git.is_file():
+            return None
+        with dot_git.open("rb") as handle:
+            raw = handle.read(4096)
+        text = raw.decode("utf-8-sig")
+        gitdir_value = ""
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("gitdir:"):
+                gitdir_value = stripped.split(":", 1)[1].strip()
+                break
+        if not gitdir_value:
+            return None
+        gitdir_path = Path(gitdir_value)
+        gitdir = gitdir_path if gitdir_path.is_absolute() else (cwd / gitdir_path)
+        _refuse_link(gitdir)
+        gitdir = gitdir.resolve()
+        commondir_file = gitdir / "commondir"
+        _refuse_link(commondir_file)
+        if commondir_file.is_file():
+            common_raw = commondir_file.read_text(encoding="utf-8-sig").strip()
+            if common_raw:
+                common_path = Path(common_raw)
+                common_git = (
+                    common_path if common_path.is_absolute() else (gitdir / common_path)
+                )
+                _refuse_link(common_git)
+                common_git = common_git.resolve()
+                if common_git.name == ".git" and common_git.is_dir():
+                    return common_git.parent
+        if gitdir.parent.name == "worktrees" and gitdir.parent.parent.name == ".git":
+            return gitdir.parent.parent.parent
+    except (OSError, UnicodeError, SafetyError):
+        return None
+    return None
+
+
 def resolve_executable(executable: str, *, cwd: Path | None = None) -> str | None:
-    """Resolve an executable preferring cwd/.venv and the active Python environment before PATH."""
+    """Resolve an executable preferring cwd/.venv, main worktree .venv, active env, then PATH."""
     cleaned = executable.strip()
     if not cleaned:
         return None
@@ -351,6 +465,16 @@ def resolve_executable(executable: str, *, cwd: Path | None = None) -> str | Non
             found = _find_in_dir(venv_bin, cleaned)
             if found is not None:
                 return found
+        main_root = _linked_worktree_main_root(cwd)
+        if main_root is not None and main_root != cwd.resolve():
+            try:
+                main_venv_bin = ensure_within_root(main_root, venv_rel)
+            except SafetyError:
+                main_venv_bin = None
+            if main_venv_bin is not None:
+                found = _find_in_dir(main_venv_bin, cleaned)
+                if found is not None:
+                    return found
 
     env_bin = Path(sys.executable).parent
     found = _find_in_dir(env_bin, cleaned)

@@ -1,16 +1,19 @@
 """Append-only goat/tracks/ inspection and derived work states."""
 
+import fnmatch
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from baa.core.config import TracksConfig
+from baa.core.config import CommitCheckPolicy, TracksConfig
 from baa.core.fs import ensure_within_root, read_text_and_sha256, read_text_utf8
 from baa.core.git_utils import (
     commit_exists,
     commit_is_ancestor,
     is_git_repo,
+    is_path_tracked_clean,
     is_shallow_repo,
 )
 from baa.core.models import TRACKS_DIR_REL_PATH, SafetyError
@@ -59,11 +62,32 @@ def _check_commit_status(
     commit: str,
     *,
     has_git: bool,
-    check_ancestor: bool,
+    is_shallow: bool,
+    commit_check: CommitCheckPolicy,
+    receipt_rel_path: str,
 ) -> tuple[bool, str]:
-    if not has_git or _COMMIT_SHA_RE.match(commit) is None or not commit_exists(safe_root, commit):
+    if not has_git or _COMMIT_SHA_RE.match(commit) is None:
         return (False, f"commit '{commit}' not found in git")
-    if check_ancestor and not commit_is_ancestor(safe_root, commit):
+    if commit_check == "tracked":
+        if (
+            not is_shallow
+            and commit_exists(safe_root, commit)
+            and commit_is_ancestor(safe_root, commit)
+        ) or is_path_tracked_clean(safe_root, receipt_rel_path):
+            return (True, "")
+        return (
+            False,
+            f"commit '{commit}' not found or receipt not committed cleanly in HEAD",
+        )
+    if is_shallow:
+        if commit_exists(safe_root, commit) or is_path_tracked_clean(
+            safe_root, receipt_rel_path
+        ):
+            return (True, "")
+        return (False, f"commit '{commit}' not found in git")
+    if not commit_exists(safe_root, commit):
+        return (False, f"commit '{commit}' not found in git")
+    if not commit_is_ancestor(safe_root, commit):
         return (False, f"commit '{commit}' is not an ancestor of HEAD")
     return (True, "")
 
@@ -78,6 +102,7 @@ class TrackItemReport:
     depends_on: tuple[str, ...] = ()
     latest_entry: str | None = None
     detail: str = ""
+    owns: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, object]:
         """Serialize track item report into a JSON-compatible dictionary."""
@@ -88,6 +113,7 @@ class TrackItemReport:
             "depends_on": list(self.depends_on),
             "latest_entry": self.latest_entry,
             "detail": self.detail,
+            "owns": list(self.owns),
         }
 
 
@@ -180,6 +206,134 @@ def _parse_depends_on(raw: str) -> tuple[str, ...]:
     return tuple(deps)
 
 
+def _parse_owns(raw: str) -> tuple[tuple[str, ...], str | None]:
+    cleaned = raw.strip().strip("`")
+    if cleaned.lower() in _EMPTY_MARKERS:
+        return ((), None)
+    owns: list[str] = []
+    for part in cleaned.split(","):
+        token = part.strip().strip("`")
+        if token.lower() in _EMPTY_MARKERS:
+            continue
+        norm = token.replace("\\", "/")
+        is_drive = len(norm) >= 2 and norm[0].isalpha() and norm[1] == ":"
+        if (
+            norm.startswith("/")
+            or is_drive
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in norm)
+        ):
+            return ((), f"invalid Owns path '{token}': must be repo-relative")
+        while norm.startswith("./"):
+            norm = norm[2:]
+        norm = norm.rstrip("/")
+        if not norm:
+            norm = "."
+        if ".." in PurePosixPath(norm).parts:
+            return ((), f"invalid Owns path '{token}': '..' is not allowed")
+        while norm.endswith("/**") or norm.endswith("/*"):
+            norm = norm.rsplit("/", 1)[0]
+        if norm in {"*", "**"}:
+            norm = "."
+        if norm not in owns:
+            owns.append(norm)
+    return (tuple(owns), None)
+
+
+def _has_glob(pattern: str) -> bool:
+    return any(ch in pattern for ch in "*?[")
+
+
+def _static_glob_prefix(pattern: str) -> str:
+    static: list[str] = []
+    for part in pattern.split("/"):
+        if _has_glob(part):
+            break
+        static.append(part)
+    return "/".join(static) if static else "."
+
+
+def _paths_overlap(left: str, right: str) -> bool:
+    return (
+        left == "."
+        or right == "."
+        or left == right
+        or left.startswith(f"{right}/")
+        or right.startswith(f"{left}/")
+    )
+
+
+def _owns_patterns_overlap(left: str, right: str) -> bool:
+    a = left.lower()
+    b = right.lower()
+    a_glob = _has_glob(a)
+    b_glob = _has_glob(b)
+    if not a_glob and not b_glob:
+        return _paths_overlap(a, b)
+    if fnmatch.fnmatchcase(a, b) or fnmatch.fnmatchcase(b, a):
+        return True
+    a_base = _static_glob_prefix(a) if a_glob else a
+    b_base = _static_glob_prefix(b) if b_glob else b
+    if a_glob and b_glob:
+        return _paths_overlap(a_base, b_base)
+    return _paths_overlap(a_base, b) if a_glob else _paths_overlap(a, b_base)
+
+
+def find_ownership_overlaps(
+    reports: Sequence[TrackItemReport],
+) -> list[tuple[str, str, str, str]]:
+    """Return overlapping Owns pairs across concurrent active non-serialized tracks."""
+    known_keys = {f"{item.track}/{item.item_id}" for item in reports}
+    ids_by_bare: dict[str, list[str]] = {}
+    for item in reports:
+        ids_by_bare.setdefault(item.item_id, []).append(f"{item.track}/{item.item_id}")
+
+    deps_by_key: dict[str, tuple[str, ...]] = {}
+    for item in reports:
+        key = f"{item.track}/{item.item_id}"
+        resolved: list[str] = []
+        for dep in item.depends_on:
+            target_key, _err = _resolve_dep_key(dep, item.track, known_keys, ids_by_bare)
+            if target_key is not None and target_key != key:
+                resolved.append(target_key)
+        deps_by_key[key] = tuple(resolved)
+
+    def transitive_deps(start: str) -> set[str]:
+        seen: set[str] = set()
+        stack = list(deps_by_key.get(start, ()))
+        while stack:
+            cur = stack.pop()
+            if cur in seen:
+                continue
+            seen.add(cur)
+            stack.extend(deps_by_key.get(cur, ()))
+        return seen
+
+    closures = {key: transitive_deps(key) for key in known_keys}
+    active = sorted(
+        (item for item in reports if item.status not in {"DONE", "ERROR"} and item.owns),
+        key=lambda item: (item.track, item.item_id),
+    )
+
+    overlaps: list[tuple[str, str, str, str]] = []
+    for idx, left in enumerate(active):
+        left_key = f"{left.track}/{left.item_id}"
+        for right in active[idx + 1 :]:
+            right_key = f"{right.track}/{right.item_id}"
+            if right_key in closures[left_key] or left_key in closures[right_key]:
+                continue
+            found: tuple[str, str] | None = None
+            for p_left in left.owns:
+                for p_right in right.owns:
+                    if _owns_patterns_overlap(p_left, p_right):
+                        found = (p_left, p_right)
+                        break
+                if found is not None:
+                    break
+            if found is not None:
+                overlaps.append((left_key, found[0], right_key, found[1]))
+    return overlaps
+
+
 def _list_sorted_md_files(safe_root: Path, directory: Path) -> list[Path]:
     if not directory.exists():
         return []
@@ -249,7 +403,9 @@ def _evaluate_plan_run(
     *,
     is_lab: bool,
     has_git: bool,
-    check_ancestor: bool,
+    is_shallow: bool,
+    commit_check: CommitCheckPolicy,
+    receipt_rel_path: str,
     plan_sha: str,
     headers: dict[str, str],
     latest_name: str,
@@ -276,7 +432,12 @@ def _evaluate_plan_run(
         if lab_outcome in {"confirmed", "disproved"}:
             if commit.lower() not in _EMPTY_MARKERS:
                 ok, reason = _check_commit_status(
-                    safe_root, commit, has_git=has_git, check_ancestor=check_ancestor
+                    safe_root,
+                    commit,
+                    has_git=has_git,
+                    is_shallow=is_shallow,
+                    commit_check=commit_check,
+                    receipt_rel_path=receipt_rel_path,
                 )
                 if ok:
                     return (
@@ -296,7 +457,12 @@ def _evaluate_plan_run(
         )
     if result == "pass" and commit.lower() not in _EMPTY_MARKERS:
         ok, reason = _check_commit_status(
-            safe_root, commit, has_git=has_git, check_ancestor=check_ancestor
+            safe_root,
+            commit,
+            has_git=has_git,
+            is_shallow=is_shallow,
+            commit_check=commit_check,
+            receipt_rel_path=receipt_rel_path,
         )
         if ok:
             return (
@@ -314,10 +480,13 @@ def _inspect_plan_tracks(
     plan_tracks: tuple[str, ...],
     lab_tracks: frozenset[str],
     has_git: bool,
-    check_ancestor: bool,
+    is_shallow: bool,
+    commit_check: CommitCheckPolicy,
     log_status_by_key: dict[str, TrackStatus] | None = None,
 ) -> list[TrackItemReport]:
-    raw_items: dict[str, tuple[str, str, TrackStatus, tuple[str, ...], str | None, str]] = {}
+    raw_items: dict[
+        str, tuple[str, str, TrackStatus, tuple[str, ...], str | None, str, tuple[str, ...]]
+    ] = {}
     ids_by_bare: dict[str, list[str]] = {}
     log_statuses = log_status_by_key if log_status_by_key is not None else {}
     for log_key in log_statuses:
@@ -345,7 +514,7 @@ def _inspect_plan_tracks(
             ids_by_bare.setdefault(item_id, []).append(key)
             plan_path = ensure_within_root(safe_root, item_dir / "plan.md")
             if not plan_path.exists() or not plan_path.is_file():
-                raw_items[key] = (track, item_id, "ERROR", (), None, "missing plan.md")
+                raw_items[key] = (track, item_id, "ERROR", (), None, "missing plan.md", ())
                 continue
 
             plan_text, full_sha = read_text_and_sha256(
@@ -359,16 +528,29 @@ def _inspect_plan_tracks(
                     (),
                     None,
                     "Status must not be written in plan.md; it is derived",
+                    (),
                 )
                 continue
 
             plan_sha = full_sha[:8].lower()
             plan_headers = _parse_headers(plan_text)
             depends_on = _parse_depends_on(plan_headers.get("depends-on", ""))
+            owns, owns_err = _parse_owns(plan_headers.get("owns", ""))
+            if owns_err is not None:
+                raw_items[key] = (track, item_id, "ERROR", depends_on, None, owns_err, ())
+                continue
 
             run_files = _list_sorted_md_files(safe_root, item_dir / "runs")
             if not run_files:
-                raw_items[key] = (track, item_id, "READY", depends_on, None, f"plan={plan_sha}")
+                raw_items[key] = (
+                    track,
+                    item_id,
+                    "READY",
+                    depends_on,
+                    None,
+                    f"plan={plan_sha}",
+                    owns,
+                )
                 continue
 
             latest_run = run_files[-1]
@@ -376,21 +558,32 @@ def _inspect_plan_tracks(
                 latest_run, root=safe_root, allow_bom=True, refuse_hardlink=True
             )
             headers = _parse_headers(run_text)
+            receipt_rel_path = latest_run.relative_to(safe_root).as_posix()
             status, detail = _evaluate_plan_run(
                 safe_root,
                 is_lab=is_lab,
                 has_git=has_git,
-                check_ancestor=check_ancestor,
+                is_shallow=is_shallow,
+                commit_check=commit_check,
+                receipt_rel_path=receipt_rel_path,
                 plan_sha=plan_sha,
                 headers=headers,
                 latest_name=latest_run.name,
             )
-            raw_items[key] = (track, item_id, status, depends_on, latest_run.name, detail)
+            raw_items[key] = (
+                track,
+                item_id,
+                status,
+                depends_on,
+                latest_run.name,
+                detail,
+                owns,
+            )
 
     known_keys = set(raw_items) | set(log_statuses)
     resolved_deps_by_key: dict[str, tuple[str, ...]] = {}
     dep_errors_by_key: dict[str, tuple[list[str], list[str]]] = {}
-    for key, (track, _item_id, _status, deps, _latest, _detail) in raw_items.items():
+    for key, (track, _item_id, _status, deps, _latest, _detail, _owns) in raw_items.items():
         resolved: list[str] = []
         unknown: list[str] = []
         ambiguous: list[str] = []
@@ -407,9 +600,11 @@ def _inspect_plan_tracks(
         dep_errors_by_key[key] = (unknown, ambiguous)
 
     cycle_keys = _detect_build_cycles(resolved_deps_by_key)
-    resolved_items: dict[str, tuple[str, str, TrackStatus, tuple[str, ...], str | None, str]] = {}
+    resolved_items: dict[
+        str, tuple[str, str, TrackStatus, tuple[str, ...], str | None, str, tuple[str, ...]]
+    ] = {}
     for key in sorted(raw_items):
-        track, item_id, status, deps, latest_entry, detail = raw_items[key]
+        track, item_id, status, deps, latest_entry, detail, owns = raw_items[key]
         if key in cycle_keys:
             resolved_items[key] = (
                 track,
@@ -418,6 +613,7 @@ def _inspect_plan_tracks(
                 deps,
                 latest_entry,
                 "Depends-On cycle detected",
+                owns,
             )
             continue
 
@@ -430,6 +626,7 @@ def _inspect_plan_tracks(
                 deps,
                 latest_entry,
                 f"unknown Depends-On: {', '.join(unknown)}",
+                owns,
             )
             continue
         if ambiguous:
@@ -440,13 +637,14 @@ def _inspect_plan_tracks(
                 deps,
                 latest_entry,
                 f"ambiguous Depends-On: {', '.join(ambiguous)}",
+                owns,
             )
             continue
-        resolved_items[key] = (track, item_id, status, deps, latest_entry, detail)
+        resolved_items[key] = (track, item_id, status, deps, latest_entry, detail, owns)
 
     reports: list[TrackItemReport] = []
     for key in sorted(resolved_items):
-        track, item_id, status, deps, latest_entry, detail = resolved_items[key]
+        track, item_id, status, deps, latest_entry, detail, owns = resolved_items[key]
         if status == "READY":
             unmet: list[str] = []
             for dep in deps:
@@ -472,6 +670,7 @@ def _inspect_plan_tracks(
                 depends_on=deps,
                 latest_entry=latest_entry,
                 detail=detail,
+                owns=owns,
             )
         )
     return reports
@@ -483,7 +682,8 @@ def _inspect_log_track(
     *,
     track: str,
     has_git: bool,
-    check_ancestor: bool,
+    is_shallow: bool,
+    commit_check: CommitCheckPolicy,
 ) -> list[TrackItemReport]:
     if not track_dir.exists():
         return []
@@ -515,6 +715,8 @@ def _inspect_log_track(
             continue
 
         bad_doc: str | None = None
+        owns: tuple[str, ...] = ()
+        owns_err: str | None = None
         for doc_path in docs:
             doc_text = read_text_utf8(
                 doc_path, root=safe_root, allow_bom=True, refuse_hardlink=True
@@ -522,6 +724,9 @@ def _inspect_log_track(
             if _has_forbidden_status_line(doc_text):
                 bad_doc = doc_path.name
                 break
+            if not owns and owns_err is None:
+                doc_headers = _parse_headers(doc_text)
+                owns, owns_err = _parse_owns(doc_headers.get("owns", ""))
         if bad_doc is not None:
             reports.append(
                 TrackItemReport(
@@ -529,6 +734,16 @@ def _inspect_log_track(
                     track=track,
                     status="ERROR",
                     detail=f"Status must not be written in {bad_doc}; it is derived",
+                )
+            )
+            continue
+        if owns_err is not None:
+            reports.append(
+                TrackItemReport(
+                    item_id=item_id,
+                    track=track,
+                    status="ERROR",
+                    detail=owns_err,
                 )
             )
             continue
@@ -541,6 +756,7 @@ def _inspect_log_track(
                     track=track,
                     status="OPEN",
                     detail="no steps yet",
+                    owns=owns,
                 )
             )
             continue
@@ -563,12 +779,19 @@ def _inspect_log_track(
                     status="ERROR",
                     latest_entry=latest_name,
                     detail=f"invalid or missing Type '{step_type}' in {latest_name}",
+                    owns=owns,
                 )
             )
         elif step_type in _TERMINAL_STEP_TYPES:
             if commit.lower() not in _EMPTY_MARKERS:
+                receipt_rel_path = latest_step.relative_to(safe_root).as_posix()
                 ok, reason = _check_commit_status(
-                    safe_root, commit, has_git=has_git, check_ancestor=check_ancestor
+                    safe_root,
+                    commit,
+                    has_git=has_git,
+                    is_shallow=is_shallow,
+                    commit_check=commit_check,
+                    receipt_rel_path=receipt_rel_path,
                 )
                 if ok:
                     reports.append(
@@ -578,6 +801,7 @@ def _inspect_log_track(
                             status="DONE",
                             latest_entry=latest_name,
                             detail=f"{step_type}, commit={commit[:7]}, actor={actor}",
+                            owns=owns,
                         )
                     )
                 else:
@@ -588,6 +812,7 @@ def _inspect_log_track(
                             status="INVESTIGATING",
                             latest_entry=latest_name,
                             detail=f"{step_type} step {reason}",
+                            owns=owns,
                         )
                     )
             else:
@@ -598,6 +823,7 @@ def _inspect_log_track(
                         status="DONE",
                         latest_entry=latest_name,
                         detail=f"{step_type}, actor={actor}",
+                        owns=owns,
                     )
                 )
         else:
@@ -608,6 +834,7 @@ def _inspect_log_track(
                     status="INVESTIGATING",
                     latest_entry=latest_name,
                     detail=f"type={step_type}, actor={actor}",
+                    owns=owns,
                 )
             )
     return reports
@@ -616,6 +843,8 @@ def _inspect_log_track(
 def inspect_tracks(
     repo_root: Path,
     tracks_config: TracksConfig | None = None,
+    *,
+    commit_check: CommitCheckPolicy = "ancestor",
 ) -> list[TrackItemReport]:
     """Inspect append-only goat/tracks/ tracks and derive current statuses."""
     cfg = tracks_config if tracks_config is not None else TracksConfig()
@@ -630,7 +859,7 @@ def inspect_tracks(
         )
 
     has_git = is_git_repo(safe_root)
-    check_ancestor = has_git and not is_shallow_repo(safe_root)
+    is_shallow = has_git and is_shallow_repo(safe_root)
     log_reports: list[TrackItemReport] = []
     for track in cfg.log_tracks:
         log_reports.extend(
@@ -639,7 +868,8 @@ def inspect_tracks(
                 tracks_root / track,
                 track=track,
                 has_git=has_git,
-                check_ancestor=check_ancestor,
+                is_shallow=is_shallow,
+                commit_check=commit_check,
             )
         )
     log_status_by_key: dict[str, TrackStatus] = {
@@ -651,7 +881,8 @@ def inspect_tracks(
         plan_tracks=cfg.plan_tracks,
         lab_tracks=frozenset(cfg.lab_tracks),
         has_git=has_git,
-        check_ancestor=check_ancestor,
+        is_shallow=is_shallow,
+        commit_check=commit_check,
         log_status_by_key=log_status_by_key,
     )
     reports.extend(log_reports)
