@@ -17,12 +17,14 @@ from baa.core import (
     build_codebase_map,
     elapsed_ms,
     ensure_within_root,
+    find_ownership_overlaps,
     get_current_branch,
     get_dirty_count,
     get_hooks_path,
     get_recent_commits,
     inspect_tracks,
     is_git_repo,
+    list_worktrees,
     load_config,
 )
 from baa.gates import run_camp_guard
@@ -120,6 +122,7 @@ def _inspect_repo_info(safe_root: Path, *, has_git: bool) -> dict[str, object]:
         "branch": get_current_branch(safe_root),
         "dirty": get_dirty_count(safe_root),
         "recent_commits": get_recent_commits(safe_root, limit=3),
+        "worktrees": list_worktrees(safe_root),
     }
 
 
@@ -205,9 +208,14 @@ def run_status(
     tracks_started = time.perf_counter()
     all_tracks: list[TrackItemReport] = []
     try:
-        all_tracks = inspect_tracks(safe_root, config.tracks if config is not None else None)
+        all_tracks = inspect_tracks(
+            safe_root,
+            config.tracks if config is not None else None,
+            commit_check=config.git.commit_check if config is not None else "ancestor",
+        )
         error_items = [item for item in all_tracks if item.status == "ERROR"]
         stale_items = [item for item in all_tracks if item.status == "STALE"]
+        overlaps = find_ownership_overlaps(all_tracks)
         track_findings: list[Finding] = [
             Finding(
                 path=f"goat/tracks/{item.track}/{item.item_id}",
@@ -228,11 +236,24 @@ def run_status(
             )
             for item in stale_items
         )
+        track_findings.extend(
+            Finding(
+                path=f"goat/tracks/{left_key}",
+                line=None,
+                rule="track-ownership-overlap",
+                message=(
+                    "Concurrent active tracks own overlapping paths: "
+                    f"{left_key} ({left_pat}) and {right_key} ({right_pat})"
+                ),
+                fix="Assign disjoint Owns paths or serialize with Depends-On",
+            )
+            for left_key, left_pat, right_key, right_pat in overlaps
+        )
         if error_items:
             results.append(
                 GateResult("tracks", "error", elapsed_ms(tracks_started), tuple(track_findings))
             )
-        elif stale_items:
+        elif stale_items or overlaps:
             results.append(
                 GateResult("tracks", "fail", elapsed_ms(tracks_started), tuple(track_findings))
             )

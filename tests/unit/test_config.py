@@ -228,6 +228,7 @@ def test_load_config_rejects_unknown_and_removed_legacy_keys(tmp_path: Path) -> 
         "version = 2\n[dag]\nenforced = true\n",
         'version = 2\n[protected]\nfile = ["goat/config.toml"]\n',
         'version = 2\n[git]\nprotected_branches = ["main"]\n',
+        'version = 2\n[git]\ncommit_check = "loose"\n',
         'version = 2\n[tracks]\nplan_track = ["build"]\n',
         "version = 2\n[camp]\nttl_day = 7\n",
         "version = 2\n[commands]\nslow = []\n",
@@ -235,5 +236,10 @@ def test_load_config_rejects_unknown_and_removed_legacy_keys(tmp_path: Path) -> 
     ]
     for raw in unknown_configs:
         _write_cfg(tmp_path, raw)
-        with pytest.raises(ConfigError, match="Unknown key"):
+        with pytest.raises(ConfigError):
             load_config(tmp_path)
+
+    _write_cfg(tmp_path, "version = 2\n[git]\n")
+    assert load_config(tmp_path).git.commit_check == "ancestor"
+    _write_cfg(tmp_path, 'version = 2\n[git]\ncommit_check = "tracked"\n')
+    assert load_config(tmp_path).git.commit_check == "tracked"

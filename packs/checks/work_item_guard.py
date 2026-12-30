@@ -1,5 +1,6 @@
-"""Pack check: require a goat/tracks/ entry or active track for larger code edits."""
+"""Pack check: require a goat/tracks/ entry or matching active track for larger code edits."""
 
+import fnmatch
 import os
 import re
 import subprocess
@@ -25,7 +26,11 @@ _BOLD_HEADER_RE = re.compile(
 
 
 def _run_git(args: list[str]) -> subprocess.CompletedProcess[str]:
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    env = {
+        **os.environ,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+    }
     return subprocess.run(
         ["git", *args],
         cwd=ROOT,
@@ -49,21 +54,80 @@ def _commit_exists(commit_ref: str) -> bool:
     return proc.returncode == 0
 
 
-def _load_lab_tracks(root: Path) -> frozenset[str]:
+def _commit_is_ancestor(commit_ref: str) -> bool:
+    cleaned = commit_ref.strip()
+    if _COMMIT_SHA_RE.match(cleaned) is None:
+        return False
+    proc = _run_git(["merge-base", "--is-ancestor", cleaned, "HEAD"])
+    return proc.returncode == 0
+
+
+def _is_shallow_repo() -> bool:
+    proc = _run_git(["rev-parse", "--is-shallow-repository"])
+    return proc.returncode == 0 and proc.stdout.strip().lower() == "true"
+
+
+def _is_path_tracked_clean(rel_path: str) -> bool:
+    norm = rel_path.replace("\\", "/").strip()
+    if not norm or norm.startswith("-"):
+        return False
+    committed = _run_git(["cat-file", "-e", f"HEAD:{norm}"])
+    if committed.returncode != 0:
+        return False
+    clean = _run_git(["diff", "--quiet", "HEAD", "--", norm])
+    return clean.returncode == 0
+
+
+def _commit_satisfies_policy(
+    commit_ref: str,
+    *,
+    is_shallow: bool,
+    commit_check: str,
+    receipt_rel_path: str,
+) -> bool:
+    cleaned = commit_ref.strip()
+    if _COMMIT_SHA_RE.match(cleaned) is None:
+        return False
+    if commit_check == "tracked":
+        return (
+            not is_shallow and _commit_exists(cleaned) and _commit_is_ancestor(cleaned)
+        ) or _is_path_tracked_clean(receipt_rel_path)
+    if is_shallow:
+        return _commit_exists(cleaned) or _is_path_tracked_clean(receipt_rel_path)
+    return _commit_exists(cleaned) and _commit_is_ancestor(cleaned)
+
+
+def _load_repo_settings(root: Path) -> tuple[frozenset[str], str]:
     config_path = root / "goat" / "config.toml"
     if not config_path.is_file():
-        return frozenset({"lab"})
+        return frozenset({"lab"}), "ancestor"
     parsed = tomllib.loads(config_path.read_text(encoding="utf-8-sig"))
     tracks = parsed.get("tracks")
     if isinstance(tracks, dict) and "lab_tracks" in tracks:
         raw_lab = tracks["lab_tracks"]
-        if isinstance(raw_lab, list):
-            return frozenset(str(name) for name in raw_lab)
-        return frozenset()
-    capabilities = parsed.get("capabilities")
-    if isinstance(capabilities, dict):
-        return frozenset({"lab"}) if bool(capabilities.get("briefs", False)) else frozenset()
-    return frozenset()
+        lab_tracks = (
+            frozenset(str(name) for name in raw_lab)
+            if isinstance(raw_lab, list)
+            else frozenset()
+        )
+    else:
+        capabilities = parsed.get("capabilities")
+        if isinstance(capabilities, dict):
+            lab_tracks = (
+                frozenset({"lab"}) if bool(capabilities.get("briefs", False)) else frozenset()
+            )
+        else:
+            lab_tracks = frozenset()
+
+    commit_check = "ancestor"
+    git_cfg = parsed.get("git")
+    if isinstance(git_cfg, dict) and "commit_check" in git_cfg:
+        raw_policy = git_cfg["commit_check"]
+        if raw_policy in ("ancestor", "tracked"):
+            commit_check = str(raw_policy)
+        else:
+            raise ValueError(f"Invalid git.commit_check: {raw_policy!r}")
+    return lab_tracks, commit_check
 
 
 def _parse_headers(text: str) -> dict[str, str]:
@@ -81,9 +145,48 @@ def _parse_headers(text: str) -> dict[str, str]:
     return headers
 
 
-def _has_active_open_track(tracks_root: Path, lab_tracks: frozenset[str]) -> bool:
+def _parse_owns(raw: str) -> tuple[str, ...]:
+    cleaned = raw.strip().strip("`")
+    if cleaned.lower() in _EMPTY_COMMIT_MARKERS:
+        return ()
+    owns: list[str] = []
+    for part in cleaned.split(","):
+        token = part.strip().strip("`")
+        if token.lower() in _EMPTY_COMMIT_MARKERS:
+            continue
+        norm = token.replace("\\", "/")
+        while norm.startswith("./"):
+            norm = norm[2:]
+        norm = norm.rstrip("/")
+        if not norm:
+            norm = "."
+        while norm.endswith("/**") or norm.endswith("/*"):
+            norm = norm.rsplit("/", 1)[0]
+        if norm in {"*", "**"}:
+            norm = "."
+        if norm not in owns:
+            owns.append(norm)
+    return tuple(owns)
+
+
+def _owns_matches_path(pattern: str, rel_path: str) -> bool:
+    pat = pattern.lower()
+    target = rel_path.lower()
+    if any(ch in pat for ch in "*?["):
+        return fnmatch.fnmatchcase(target, pat)
+    return pat == "." or target == pat or target.startswith(f"{pat}/")
+
+
+def _collect_open_tracks(
+    tracks_root: Path,
+    lab_tracks: frozenset[str],
+    *,
+    is_shallow: bool,
+    commit_check: str,
+) -> list[tuple[str, tuple[str, ...]]]:
     if not tracks_root.is_dir():
-        return False
+        return []
+    open_tracks: list[tuple[str, tuple[str, ...]]] = []
     for track_dir in sorted(tracks_root.iterdir()):
         if not track_dir.is_dir():
             continue
@@ -91,47 +194,78 @@ def _has_active_open_track(tracks_root: Path, lab_tracks: frozenset[str]) -> boo
         for item_dir in sorted(track_dir.iterdir()):
             if not item_dir.is_dir():
                 continue
+            item_key = f"{track_dir.name}/{item_dir.name}"
             plan_path = item_dir / "plan.md"
             if plan_path.is_file():
+                plan_headers = _parse_headers(plan_path.read_text(encoding="utf-8-sig"))
+                owns = _parse_owns(plan_headers.get("owns", ""))
                 runs_dir = item_dir / "runs"
                 runs = sorted(runs_dir.glob("*.md")) if runs_dir.is_dir() else []
                 if not runs:
-                    return True
-                headers = _parse_headers(runs[-1].read_text(encoding="utf-8-sig"))
+                    open_tracks.append((item_key, owns))
+                    continue
+                latest_run = runs[-1]
+                receipt_rel = latest_run.relative_to(ROOT).as_posix()
+                headers = _parse_headers(latest_run.read_text(encoding="utf-8-sig"))
                 outcome = headers.get("outcome", "").strip().lower()
                 result = headers.get("result", "").strip().lower()
                 commit = headers.get("commit", "").strip()
                 lab_outcome = outcome or (result if result in _VALID_LAB_OUTCOMES else "")
                 if is_lab and lab_outcome:
                     if lab_outcome not in {"confirmed", "disproved"}:
-                        return True
+                        open_tracks.append((item_key, owns))
+                        continue
                     if commit.lower() in _EMPTY_COMMIT_MARKERS:
                         continue
-                    if commit.lower() in {"pending", "tbd"} or not _commit_exists(commit):
-                        return True
+                    if commit.lower() in {"pending", "tbd"} or not _commit_satisfies_policy(
+                        commit,
+                        is_shallow=is_shallow,
+                        commit_check=commit_check,
+                        receipt_rel_path=receipt_rel,
+                    ):
+                        open_tracks.append((item_key, owns))
                     continue
                 if result != "pass":
-                    return True
-                if commit.lower() in _OPEN_COMMIT_MARKERS or not _commit_exists(commit):
-                    return True
+                    open_tracks.append((item_key, owns))
+                    continue
+                if commit.lower() in _OPEN_COMMIT_MARKERS or not _commit_satisfies_policy(
+                    commit,
+                    is_shallow=is_shallow,
+                    commit_check=commit_check,
+                    receipt_rel_path=receipt_rel,
+                ):
+                    open_tracks.append((item_key, owns))
                 continue
             issue_path = item_dir / "issue.md"
             topic_path = item_dir / "topic.md"
             if issue_path.is_file() or topic_path.is_file():
+                doc_path = issue_path if issue_path.is_file() else topic_path
+                doc_headers = _parse_headers(doc_path.read_text(encoding="utf-8-sig"))
+                owns = _parse_owns(doc_headers.get("owns", ""))
                 steps_dir = item_dir / "steps"
                 steps = sorted(steps_dir.glob("*.md")) if steps_dir.is_dir() else []
                 if not steps:
-                    return True
-                headers = _parse_headers(steps[-1].read_text(encoding="utf-8-sig"))
+                    open_tracks.append((item_key, owns))
+                    continue
+                latest_step = steps[-1]
+                step_rel = latest_step.relative_to(ROOT).as_posix()
+                headers = _parse_headers(latest_step.read_text(encoding="utf-8-sig"))
                 step_type = headers.get("type", "").strip().lower()
                 commit = headers.get("commit", "").strip()
                 if step_type not in _TERMINAL_STEP_TYPES:
-                    return True
+                    open_tracks.append((item_key, owns))
+                    continue
                 if commit.lower() in {"pending", "tbd"}:
-                    return True
-                if commit.lower() not in _EMPTY_COMMIT_MARKERS and not _commit_exists(commit):
-                    return True
-    return False
+                    open_tracks.append((item_key, owns))
+                    continue
+                if commit.lower() not in _EMPTY_COMMIT_MARKERS and not _commit_satisfies_policy(
+                    commit,
+                    is_shallow=is_shallow,
+                    commit_check=commit_check,
+                    receipt_rel_path=step_rel,
+                ):
+                    open_tracks.append((item_key, owns))
+    return open_tracks
 
 
 def _collect_changed_paths() -> set[str] | None:
@@ -142,7 +276,19 @@ def _collect_changed_paths() -> set[str] | None:
     if head.returncode != 0:
         return None
 
-    diff_proc = _run_git(["diff", "--name-only", "-z", "HEAD", "--"])
+    base_ref = os.environ.get("GOAT_BASE_REF", "").strip()
+    diff_target = "HEAD"
+    if base_ref:
+        if base_ref.startswith("-") or any(ord(ch) < 32 or ord(ch) == 127 for ch in base_ref):
+            raise RuntimeError(f"Invalid GOAT_BASE_REF: '{base_ref}'")
+        verify_proc = _run_git(["rev-parse", "--verify", "--quiet", f"{base_ref}^{{commit}}"])
+        if verify_proc.returncode != 0:
+            raise RuntimeError(f"GOAT_BASE_REF commit not found: '{base_ref}'")
+        mb_proc = _run_git(["merge-base", base_ref, "HEAD"])
+        mb_sha = mb_proc.stdout.strip()
+        diff_target = mb_sha if (mb_proc.returncode == 0 and mb_sha) else base_ref
+
+    diff_proc = _run_git(["diff", "--name-only", "-z", diff_target, "--"])
     if diff_proc.returncode != 0:
         detail = diff_proc.stderr.strip() or f"exit {diff_proc.returncode}"
         raise RuntimeError(f"git diff failed: {detail}")
@@ -174,23 +320,51 @@ def main() -> int:
     if any(path.startswith(_TRACKS_PREFIX) for path in changed):
         return 0
     try:
-        lab_tracks = _load_lab_tracks(ROOT)
-        if _has_active_open_track(ROOT / "goat" / "tracks", lab_tracks):
-            return 0
+        lab_tracks, commit_check = _load_repo_settings(ROOT)
+        is_shallow = _is_shallow_repo()
+        open_tracks = _collect_open_tracks(
+            ROOT / "goat" / "tracks",
+            lab_tracks,
+            is_shallow=is_shallow,
+            commit_check=commit_check,
+        )
     except (
         OSError,
         RuntimeError,
         UnicodeError,
+        ValueError,
         subprocess.TimeoutExpired,
         tomllib.TOMLDecodeError,
     ) as exc:
         print(f"[ERR] work-item-guard: {exc}", file=sys.stderr)
         return 2
 
-    sample = ", ".join(code_paths[:4])
+    if not open_tracks:
+        sample = ", ".join(code_paths[:4])
+        print(
+            f"[FAIL] work-item-guard: {len(code_paths)} changed/untracked files under "
+            f"src/ or skills/ ({sample}) with no goat/tracks/ update or active open track",
+            file=sys.stderr,
+        )
+        return 1
+
+    # Preserve backwards compatibility when any open track omits Owns:.
+    if any(not owns for _key, owns in open_tracks):
+        return 0
+
+    all_owns = tuple(pat for _key, owns in open_tracks for pat in owns)
+    uncovered = [
+        path
+        for path in code_paths
+        if not any(_owns_matches_path(pat, path) for pat in all_owns)
+    ]
+    if not uncovered:
+        return 0
+
+    sample = ", ".join(uncovered[:4])
     print(
-        f"[FAIL] work-item-guard: {len(code_paths)} changed/untracked files under "
-        f"src/ or skills/ ({sample}) with no goat/tracks/ update or active open track",
+        f"[FAIL] work-item-guard: {len(uncovered)} changed/untracked files under "
+        f"src/ or skills/ ({sample}) are outside active tracks' Owns paths",
         file=sys.stderr,
     )
     return 1

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from baa.core import SafetyError, TracksConfig, inspect_tracks, run_git
+from baa.core import SafetyError, TracksConfig, find_ownership_overlaps, inspect_tracks, run_git
 
 
 def _init_git_commit(repo_root: Path) -> str:
@@ -640,3 +640,173 @@ def test_commit_from_other_branch_not_ancestor_does_not_close_track(tmp_path: Pa
     after = {item.item_id: item for item in inspect_tracks(tmp_path)}
     assert after["side-check"].status == "DONE"
     assert after["side-bug"].status == "DONE"
+
+
+def test_crlf_plan_sha_matches_lf_receipt(tmp_path: Path) -> None:
+    sha = _init_git_commit(tmp_path)
+    lf_bytes = b"# Cross OS\n\n## Goal\nMatch SHA.\n"
+    lf_sha = hashlib.sha256(lf_bytes).hexdigest()[:8]
+    plan_path = tmp_path / "goat" / "tracks" / "build" / "01-crlf" / "plan.md"
+    plan_path.parent.mkdir(parents=True, exist_ok=True)
+    plan_path.write_bytes(lf_bytes.replace(b"\n", b"\r\n"))
+    _write_run(
+        tmp_path,
+        "01-crlf",
+        "01.md",
+        f"Plan-SHA: {lf_sha}\nActor: win\nResult: pass\nCommit: {sha}\n",
+    )
+    by_id = {item.item_id: item for item in inspect_tracks(tmp_path)}
+    assert by_id["01-crlf"].status == "DONE"
+
+
+def test_shallow_clone_and_tracked_commit_policy(tmp_path: Path) -> None:
+    origin = tmp_path / "origin"
+    origin.mkdir()
+
+    def git(cwd: Path, *args: str) -> str:
+        proc = subprocess.run(
+            ["git", *args],
+            cwd=cwd,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        return proc.stdout.strip()
+
+    old_sha = _init_git_commit(origin)
+    git(origin, "checkout", "-B", "main")
+    plan_sha = _write_plan(origin, "build", "hist", "# Hist\n")
+    _write_track_run(
+        origin,
+        "build",
+        "hist",
+        "01.md",
+        f"Plan-SHA: {plan_sha}\nActor: dev\nResult: pass\nCommit: {old_sha}\n",
+    )
+    git(origin, "add", ".")
+    git(origin, "commit", "-m", "record historical done")
+    (origin / "later.txt").write_text("later\n", encoding="utf-8")
+    git(origin, "add", "later.txt")
+    git(origin, "commit", "-m", "advance head")
+
+    shallow = tmp_path / "shallow"
+    git(tmp_path, "clone", "--depth", "1", origin.resolve().as_uri(), str(shallow))
+    assert git(shallow, "rev-parse", "--is-shallow-repository") == "true"
+
+    shallow_items = {item.item_id: item for item in inspect_tracks(shallow)}
+    assert shallow_items["hist"].status == "DONE"
+
+    # Uncommitted fake SHA and symbolic HEAD stay rejected on shallow clone.
+    fake_sha = _write_plan(shallow, "build", "uncommitted-fake", "# Fake\n")
+    _write_track_run(
+        shallow,
+        "build",
+        "uncommitted-fake",
+        "01.md",
+        f"Plan-SHA: {fake_sha}\nActor: dev\nResult: pass\nCommit: deadbeef1234\n",
+    )
+    sym_sha = _write_plan(shallow, "build", "sym-head", "# Sym\n")
+    _write_track_run(
+        shallow,
+        "build",
+        "sym-head",
+        "01.md",
+        f"Plan-SHA: {sym_sha}\nActor: dev\nResult: pass\nCommit: HEAD\n",
+    )
+    after_shallow = {item.item_id: item for item in inspect_tracks(shallow)}
+    assert after_shallow["uncommitted-fake"].status == "IN_PROGRESS"
+    assert after_shallow["sym-head"].status == "IN_PROGRESS"
+
+    # Squash-merge simulation: ancestor fails, tracked passes only when receipt is clean.
+    sq_repo = tmp_path / "squash"
+    sq_repo.mkdir()
+    _init_git_commit(sq_repo)
+    git(sq_repo, "checkout", "-B", "main")
+    git(sq_repo, "checkout", "-b", "feat/sq")
+    (sq_repo / "work.txt").write_text("work\n", encoding="utf-8")
+    git(sq_repo, "add", "work.txt")
+    git(sq_repo, "commit", "-m", "feat work")
+    orig_sha = git(sq_repo, "rev-parse", "--short=7", "HEAD")
+    sq_plan_sha = _write_plan(sq_repo, "build", "sq-item", "# Sq\n")
+    _write_track_run(
+        sq_repo,
+        "build",
+        "sq-item",
+        "01.md",
+        f"Plan-SHA: {sq_plan_sha}\nActor: dev\nResult: pass\nCommit: {orig_sha}\n",
+    )
+    git(sq_repo, "add", ".")
+    git(sq_repo, "commit", "-m", "record sq")
+    git(sq_repo, "checkout", "main")
+    git(sq_repo, "merge", "--squash", "feat/sq")
+    git(sq_repo, "commit", "-m", "feat: squashed merge")
+
+    ancestor_res = {item.item_id: item for item in inspect_tracks(sq_repo)}
+    assert ancestor_res["sq-item"].status == "IN_PROGRESS"
+    tracked_res = {
+        item.item_id: item for item in inspect_tracks(sq_repo, commit_check="tracked")
+    }
+    assert tracked_res["sq-item"].status == "DONE"
+
+    # Modified receipt fails even under commit_check="tracked".
+    run_file = sq_repo / "goat" / "tracks" / "build" / "sq-item" / "runs" / "01.md"
+    run_file.write_text(
+        run_file.read_text(encoding="utf-8") + "\nExtra note.\n",
+        encoding="utf-8",
+    )
+    dirty_tracked = {
+        item.item_id: item for item in inspect_tracks(sq_repo, commit_check="tracked")
+    }
+    assert dirty_tracked["sq-item"].status == "IN_PROGRESS"
+
+    # Symbolic HEAD remains rejected even when committed cleanly under commit_check="tracked".
+    sym_tracked_sha = _write_plan(sq_repo, "build", "sq-head", "# Sq Head\n")
+    _write_track_run(
+        sq_repo,
+        "build",
+        "sq-head",
+        "01.md",
+        f"Plan-SHA: {sym_tracked_sha}\nActor: dev\nResult: pass\nCommit: HEAD\n",
+    )
+    git(sq_repo, "add", "goat/tracks/build/sq-head")
+    git(sq_repo, "commit", "-m", "record symbolic head")
+    sym_tracked = {
+        item.item_id: item for item in inspect_tracks(sq_repo, commit_check="tracked")
+    }
+    assert sym_tracked["sq-head"].status == "IN_PROGRESS"
+
+
+def test_owns_parsing_validation_and_overlap_detection(tmp_path: Path) -> None:
+    sha = _init_git_commit(tmp_path)
+    _write_plan(tmp_path, "build", "a-foo", "# A\n\nOwns: src/foo, src/shared/*.py\n")
+    _write_plan(tmp_path, "build", "b-foobar", "# B\n\nOwns: src/foobar\n")
+    _write_plan(
+        tmp_path,
+        "build",
+        "c-serial",
+        "# C\n\nDepends-On: a-foo\nOwns: src/foo/sub.py\n",
+    )
+    done_sha = _write_plan(tmp_path, "build", "d-done", "# D\n\nOwns: src/foo\n")
+    _write_track_run(
+        tmp_path,
+        "build",
+        "d-done",
+        "01.md",
+        f"Plan-SHA: {done_sha}\nActor: dev\nResult: pass\nCommit: {sha}\n",
+    )
+    _write_plan(tmp_path, "build", "e-bad-rel", "# Bad\n\nOwns: ../outside\n")
+    _write_plan(tmp_path, "build", "f-bad-abs", "# Bad\n\nOwns: /etc/passwd\n")
+    _write_debug_issue(tmp_path, "g-dbg", "# Dbg\n\nOwns: src/shared/util.py\n")
+
+    reports = inspect_tracks(tmp_path)
+    by_id = {item.item_id: item for item in reports}
+    assert by_id["a-foo"].owns == ("src/foo", "src/shared/*.py")
+    assert by_id["e-bad-rel"].status == "ERROR"
+    assert by_id["f-bad-abs"].status == "ERROR"
+
+    overlaps = find_ownership_overlaps(reports)
+    assert overlaps == [
+        ("build/a-foo", "src/shared/*.py", "debug/g-dbg", "src/shared/util.py")
+    ]

@@ -16,6 +16,7 @@ from baa.core import (
     has_head_commit,
     is_git_repo,
     list_repo_files,
+    list_worktrees,
     run_git,
     set_hooks_path,
     validate_git_ref,
@@ -84,6 +85,7 @@ def test_run_git_disables_stdin_and_terminal_prompts(
     env = captured[0]["env"]
     assert isinstance(env, dict)
     assert env["GIT_TERMINAL_PROMPT"] == "0"
+    assert env["GIT_OPTIONAL_LOCKS"] == "0"
 
 
 def test_set_hooks_path_invalid_and_non_git_raise_git_error(tmp_path: Path) -> None:
@@ -199,3 +201,83 @@ def test_list_repo_files_and_diff_helpers(tmp_path: Path) -> None:
     assert ("R", "c_renamed.txt", "c.txt") in changes
     assert "ignored.txt" not in list_repo_files(tmp_path)
     assert "b.txt" not in list_repo_files(tmp_path)
+
+
+def test_get_diff_name_status_uses_merge_base_and_list_worktrees(tmp_path: Path) -> None:
+    assert list_worktrees(tmp_path) == []
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_repo_with_user(repo)
+    subprocess.run(
+        ["git", "checkout", "-B", "main"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (repo / "base.txt").write_text("base\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "base"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "checkout", "-b", "feat/work"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (repo / "feat.txt").write_text("feat\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "feat"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "checkout", "main"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (repo / "main_only.txt").write_text("other\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "main advance"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "checkout", "feat/work"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+
+    changes = get_diff_name_status(repo, base="main")
+    paths = {path for _status, path, _old in changes}
+    assert paths == {"feat.txt"}
+
+    wt_dir = tmp_path / "wt-side"
+    subprocess.run(
+        ["git", "worktree", "add", "-b", "feat/wt", str(wt_dir), "main"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    worktrees = list_worktrees(repo)
+    assert len(worktrees) == 2
+    wt_by_branch = {item["branch"]: item["path"] for item in worktrees}
+    assert wt_by_branch["feat/work"] == repo.resolve().as_posix()
+    assert wt_by_branch["feat/wt"] == wt_dir.resolve().as_posix()

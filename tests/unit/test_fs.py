@@ -1,9 +1,11 @@
 """Unit tests for baa.core.fs safety, atomic write, encoding, and fence primitives."""
 
 import errno
+import hashlib
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,6 +13,7 @@ import pytest
 
 from baa.core import (
     SafetyError,
+    atomic_create_new_text,
     atomic_write_text,
     elapsed_ms,
     ensure_within_root,
@@ -395,3 +398,102 @@ def test_refuse_reparse_chain_stops_at_boundary_and_rejects_links(
     monkeypatch.setattr(Path, "is_symlink", fake_is_symlink)
     with pytest.raises(SafetyError, match="Symlink or junction refused"):
         refuse_reparse_chain(nested, stop_at=tmp_path)
+
+
+def test_read_text_and_sha256_normalizes_eol_and_opt_out(tmp_path: Path) -> None:
+    lf = tmp_path / "lf.md"
+    crlf = tmp_path / "crlf.md"
+    cr = tmp_path / "cr.md"
+    bom_crlf = tmp_path / "bom_crlf.md"
+    lf.write_bytes(b"line1\nline2\n")
+    crlf.write_bytes(b"line1\r\nline2\r\n")
+    cr.write_bytes(b"line1\rline2\r")
+    bom_crlf.write_bytes(b"\xef\xbb\xbfline1\r\nline2\r\n")
+
+    expected = hashlib.sha256(b"line1\nline2\n").hexdigest()
+    for path in (lf, crlf, cr, bom_crlf):
+        _text, digest = read_text_and_sha256(path, root=tmp_path, allow_bom=True)
+        assert digest == expected
+
+    _raw_text, raw_digest = read_text_and_sha256(
+        crlf, root=tmp_path, allow_bom=True, normalize_eol=False
+    )
+    assert raw_digest == hashlib.sha256(b"line1\r\nline2\r\n").hexdigest()
+    assert raw_digest != expected
+
+
+def test_atomic_create_new_text_exclusive_safety_and_threads(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / "runs" / "receipt.md"
+    assert atomic_create_new_text(target, "first\r\n", root=tmp_path) is True
+    assert atomic_create_new_text(target, "second\n", root=tmp_path) is False
+    assert target.read_bytes() == b"first\n"
+
+    with pytest.raises(SafetyError, match="escapes repository root"):
+        atomic_create_new_text(tmp_path / ".." / "escape.md", "nope", root=tmp_path)
+
+    real_is_symlink = Path.is_symlink
+
+    def fake_is_symlink(self: Path) -> bool:
+        if self.name == "sym_runs":
+            return True
+        return real_is_symlink(self)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_is_symlink)
+    with pytest.raises(SafetyError, match="Symlink or junction refused"):
+        atomic_create_new_text(tmp_path / "sym_runs" / "a.md", "nope", root=tmp_path)
+    monkeypatch.undo()
+
+    contested = tmp_path / "runs" / "race.md"
+
+    def attempt(idx: int) -> bool:
+        return atomic_create_new_text(contested, f"worker-{idx}\n", root=tmp_path)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        outcomes = list(pool.map(attempt, range(8)))
+    assert outcomes.count(True) == 1
+    assert outcomes.count(False) == 7
+    assert contested.read_text(encoding="utf-8").startswith("worker-")
+
+
+def test_resolve_executable_falls_back_to_linked_worktree_main_venv(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ext = ".cmd" if os.name == "nt" else ""
+    main_repo = tmp_path / "main"
+    venv_bin = main_repo / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+    venv_bin.mkdir(parents=True)
+    main_tool = venv_bin / f"wttool{ext}"
+    main_tool.write_text("echo main\n", encoding="utf-8")
+    if os.name != "nt":
+        main_tool.chmod(0o755)
+
+    wt_gitdir = main_repo / ".git" / "worktrees" / "wt1"
+    wt_gitdir.mkdir(parents=True)
+    (wt_gitdir / "commondir").write_text("../..\n", encoding="utf-8")
+
+    wt_root = tmp_path / "wt1"
+    wt_root.mkdir()
+    (wt_root / ".git").write_text(f"gitdir: {wt_gitdir}\n", encoding="utf-8")
+
+    empty_bin = tmp_path / "empty_bin"
+    empty_bin.mkdir()
+    monkeypatch.setattr(sys, "executable", str(empty_bin / "python"))
+    monkeypatch.setenv("PATH", "")
+
+    found = resolve_executable("wttool", cwd=wt_root)
+    assert found is not None
+    assert Path(found).resolve() == main_tool.resolve()
+
+    real_is_symlink = Path.is_symlink
+
+    def fake_is_symlink(self: Path) -> bool:
+        if self.name == ".venv" and self.parent.resolve() == main_repo.resolve():
+            return True
+        return real_is_symlink(self)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_is_symlink)
+    assert resolve_executable("wttool", cwd=wt_root) is None

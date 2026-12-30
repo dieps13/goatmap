@@ -33,13 +33,14 @@ def run_protected_files(
     config: BaaConfig,
     *,
     allow_protected: bool = False,
+    base: str | None = None,
 ) -> GateResult:
     """Fail when protected files are modified, deleted, renamed, or type-changed."""
     started = time.perf_counter()
     try:
         safe_root = ensure_within_root(repo_root, repo_root)
         # Always compute diff status so non-git dirs or git errors fail closed.
-        changes = get_diff_name_status(safe_root)
+        changes = get_diff_name_status(safe_root, base=base)
     except (GitError, SafetyError, ConfigError) as exc:
         return GateResult(
             _CHECK_ID,

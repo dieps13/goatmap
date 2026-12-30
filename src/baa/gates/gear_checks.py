@@ -56,11 +56,13 @@ def run_gear_checks(
     config: BaaConfig,
     *,
     timeout: float = 30.0,
+    base: str | None = None,
 ) -> GateResult:
     """Discover and sequentially run goat/gear/*.py with containment and timeouts."""
     started = time.perf_counter()
     del config
     findings: list[Finding] = []
+    extra_env = {"GOAT_BASE_REF": base} if base is not None else None
     try:
         safe_root = ensure_within_root(repo_root, repo_root)
         scripts = _discover_scripts(safe_root)
@@ -87,6 +89,7 @@ def run_gear_checks(
                 [sys.executable, str(script)],
                 cwd=safe_root,
                 timeout=timeout,
+                extra_env=extra_env,
             )
         except OSError as exc:
             findings.append(

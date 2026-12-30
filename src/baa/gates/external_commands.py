@@ -30,9 +30,11 @@ def _sanitize_output_text(text: str) -> str:
     return _CONTROL_CHARS_RE.sub(" ", text).strip()
 
 
-def child_env() -> dict[str, str]:
+def child_env(extra_env: dict[str, str] | None = None) -> dict[str, str]:
     env = dict(os.environ)
     env.pop("PYTEST_CURRENT_TEST", None)
+    if extra_env:
+        env.update(extra_env)
     return env
 
 
@@ -74,9 +76,10 @@ def run_subprocess_tree(
     *,
     cwd: Path,
     timeout: float,
+    extra_env: dict[str, str] | None = None,
 ) -> tuple[int, str, str] | None:
     """Run cmd_argv in its own process group; return (rc, stdout, stderr) or None on timeout."""
-    proc_env = child_env()
+    proc_env = child_env(extra_env)
     if sys.platform == "win32":
         proc = subprocess.Popen(
             cmd_argv,

@@ -1,6 +1,7 @@
 """Unit tests for control-plane hardening: branch-guard, tracks-health, and work_item_guard."""
 
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -332,3 +333,86 @@ def test_work_item_guard_log_track_steps_open_and_closed(tmp_path: Path) -> None
     _git(repo, "add", "goat/tracks")
     _git(repo, "commit", "--no-verify", "-m", "docs: add legacy notes entry")
     assert run_guard().returncode == 1
+
+
+def test_tracks_health_fails_on_ownership_overlap(tmp_path: Path) -> None:
+    repo = tmp_path / "overlap"
+    _init_repo(repo)
+    cfg = _make_config()
+    p1 = repo / "goat" / "tracks" / "build" / "one" / "plan.md"
+    p2 = repo / "goat" / "tracks" / "build" / "two" / "plan.md"
+    p1.parent.mkdir(parents=True)
+    p2.parent.mkdir(parents=True)
+    p1.write_text("# One\n\nOwns: src/core/\n", encoding="utf-8")
+    p2.write_text("# Two\n\nOwns: src/core/fs.py\n", encoding="utf-8")
+
+    result = run_tracks_health(repo, cfg)
+    assert result.status == "fail"
+    assert any(f.rule == "track-ownership-overlap" for f in result.findings)
+
+
+def test_work_item_guard_base_ref_and_owns_scoping(tmp_path: Path) -> None:
+    assert PACK_WORK_ITEM_GUARD.read_bytes() == GEAR_WORK_ITEM_GUARD.read_bytes()
+
+    repo = tmp_path / "guard_owns"
+    _init_repo(repo, branch="main")
+    script = repo / "goat" / "gear" / "04_work_item_guard.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_bytes(PACK_WORK_ITEM_GUARD.read_bytes())
+    plan_a = repo / "goat" / "tracks" / "build" / "member-a" / "plan.md"
+    plan_a.parent.mkdir(parents=True, exist_ok=True)
+    plan_a.write_text("# Member A\n\nOwns: src/a/\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "chore: baseline with scoped open track")
+
+    def run_guard(*, base_ref: str | None = None) -> subprocess.CompletedProcess[str]:
+        env = dict(os.environ)
+        env.pop("GOAT_BASE_REF", None)
+        if base_ref is not None:
+            env["GOAT_BASE_REF"] = base_ref
+        return subprocess.run(
+            [sys.executable, str(script)],
+            cwd=repo,
+            env=env,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+    # Feature branch commits 3 files under src/b/ (outside member-a's Owns: src/a/).
+    _git(repo, "switch", "-c", "feat/member-b")
+    (repo / "src" / "b").mkdir(parents=True)
+    for name in ("1.py", "2.py", "3.py"):
+        (repo / "src" / "b" / name).write_text("x = 1\n", encoding="utf-8")
+    _git(repo, "add", "src/b")
+    _git(repo, "commit", "--no-verify", "-m", "feat: member b edits")
+
+    assert run_guard().returncode == 0
+    fail_pr = run_guard(base_ref="main")
+    assert fail_pr.returncode == 1
+    assert "outside active tracks' Owns paths" in fail_pr.stderr
+
+    # Files covered by member-a's Owns: pass even with GOAT_BASE_REF=main.
+    _git(repo, "switch", "main")
+    _git(repo, "switch", "-c", "feat/member-a")
+    (repo / "src" / "a").mkdir(parents=True)
+    for name in ("1.py", "2.py", "3.py"):
+        (repo / "src" / "a" / name).write_text("x = 1\n", encoding="utf-8")
+    _git(repo, "add", "src/a")
+    _git(repo, "commit", "--no-verify", "-m", "feat: member a edits")
+    assert run_guard(base_ref="main").returncode == 0
+
+    # Adding a legacy unscoped open track allows edits to src/b/ again.
+    _git(repo, "switch", "feat/member-b")
+    legacy_plan = repo / "goat" / "tracks" / "build" / "legacy" / "plan.md"
+    legacy_plan.parent.mkdir(parents=True, exist_ok=True)
+    legacy_plan.write_text("# Legacy unscoped\n", encoding="utf-8")
+    _git(repo, "add", "goat/tracks")
+    _git(repo, "commit", "--no-verify", "-m", "docs: add legacy track")
+    assert run_guard(base_ref="main").returncode == 0
+
+    # Invalid GOAT_BASE_REF returns exit 2.
+    assert run_guard(base_ref="--bad").returncode == 2
+    assert run_guard(base_ref="missing-ref-xyz").returncode == 2

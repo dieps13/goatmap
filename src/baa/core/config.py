@@ -27,6 +27,7 @@ CORE_CHECK_IDS: tuple[str, ...] = (
 )
 ControlMode = Literal["cruise", "guided", "strict"]
 ReviewerKind = Literal["human", "agent", "both"]
+CommitCheckPolicy = Literal["ancestor", "tracked"]
 
 _TRACK_NAME_RE = re.compile(r"^[a-z0-9_-]+$")
 
@@ -118,10 +119,11 @@ class ProtectedConfig:
 
 @dataclass(frozen=True, slots=True)
 class GitConfig:
-    """Opt-in branch and tag protection settings."""
+    """Opt-in branch, tag, and commit verification settings."""
 
     protect_branches: tuple[str, ...] = ()
     protect_after_tag: str = ""
+    commit_check: CommitCheckPolicy = "ancestor"
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,7 +188,9 @@ _BUDGETS_KEYS: frozenset[str] = frozenset({
 })
 _DAG_KEYS: frozenset[str] = frozenset({"enforce"})
 _PROTECTED_KEYS: frozenset[str] = frozenset({"files"})
-_GIT_KEYS: frozenset[str] = frozenset({"protect_branches", "protect_after_tag"})
+_GIT_KEYS: frozenset[str] = frozenset(
+    {"protect_branches", "protect_after_tag", "commit_check"}
+)
 _TRACKS_KEYS: frozenset[str] = frozenset({"plan_tracks", "log_tracks", "lab_tracks"})
 _CAMP_KEYS: frozenset[str] = frozenset({"ttl_days"})
 _COMMANDS_KEYS: frozenset[str] = frozenset({"fast", "full"})
@@ -350,9 +354,23 @@ def _parse_git_section(raw: object, *, fix: str) -> GitConfig:
             )
         protect_after_tag = raw_tag
 
+    commit_check: CommitCheckPolicy = "ancestor"
+    if "commit_check" in table:
+        raw_policy = table["commit_check"]
+        if raw_policy == "ancestor":
+            commit_check = "ancestor"
+        elif raw_policy == "tracked":
+            commit_check = "tracked"
+        else:
+            raise ConfigError(
+                "Invalid 'git.commit_check': expected 'ancestor' or 'tracked'.",
+                fix=fix,
+            )
+
     return GitConfig(
         protect_branches=protect_branches,
         protect_after_tag=protect_after_tag,
+        commit_check=commit_check,
     )
 
 
