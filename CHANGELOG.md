@@ -2,7 +2,7 @@
 
 All notable changes to Show Me The Goat (formerly Goatmap) are documented in this file.
 
-The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 tag `v0.5-legacy` belongs to the archived Vibe prototype prior to the GoatMap v2 architecture.
+The format follows Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
