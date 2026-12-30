@@ -20,6 +20,7 @@ def _dispatch_core_check(
     *,
     allow_protected: bool,
     allow_main: bool,
+    base: str | None = None,
 ) -> GateResult:
     if check_id == "markdown-dag":
         return run_markdown_dag(repo_root, config)
@@ -28,13 +29,18 @@ def _dispatch_core_check(
     if check_id == "safety":
         return run_safety_scan(repo_root, config)
     if check_id == "protected-files":
-        return run_protected_files(repo_root, config, allow_protected=allow_protected)
+        return run_protected_files(
+            repo_root,
+            config,
+            allow_protected=allow_protected,
+            base=base,
+        )
     if check_id == "tracks-health":
         return run_tracks_health(repo_root, config)
     if check_id == "branch-guard":
         return run_branch_guard(repo_root, config, allow_main=allow_main)
     if check_id == "gear-checks":
-        return run_gear_checks(repo_root, config)
+        return run_gear_checks(repo_root, config, base=base)
     raise ConfigError(
         f"Unknown check '{check_id}'.",
         fix=f"Use a valid check ID ({', '.join(CORE_CHECK_IDS)}).",
@@ -49,6 +55,7 @@ def run_checks(
     only: str | None = None,
     allow_protected: bool = False,
     allow_main: bool = False,
+    base: str | None = None,
 ) -> list[GateResult]:
     """Run baa v2 core checks and configured commands, or a single check/command by ID."""
     all_commands = (*config.commands.fast, *config.commands.full)
@@ -61,6 +68,7 @@ def run_checks(
                     config,
                     allow_protected=allow_protected,
                     allow_main=allow_main,
+                    base=base,
                 )
             ]
         cmd_spec = next((spec for spec in all_commands if spec.id == only), None)
@@ -91,6 +99,7 @@ def run_checks(
             config,
             allow_protected=allow_protected,
             allow_main=allow_main,
+            base=base,
         )
         for check_id in core_ids
     ]

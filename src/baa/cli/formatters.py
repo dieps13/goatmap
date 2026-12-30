@@ -130,6 +130,17 @@ def format_status_text(
         if isinstance(recent_obj, list):
             for commit_line in cast(list[object], recent_obj):
                 lines.append(f"  commit: {_sanitize_line(str(commit_line))}")
+        worktrees_obj = repo_info.get("worktrees")
+        if isinstance(worktrees_obj, list):
+            wt_items = cast(list[object], worktrees_obj)
+            if len(wt_items) > 1:
+                lines.append("  worktrees:")
+                for entry in wt_items:
+                    if isinstance(entry, dict):
+                        wt = cast(dict[object, object], entry)
+                        wt_branch = _sanitize_line(str(wt.get("branch", ""))) or "(unknown)"
+                        wt_path = _sanitize_line(str(wt.get("path", "")))
+                        lines.append(f"    {wt_branch} -> {wt_path}")
     else:
         lines.append("  not a git repository")
 
@@ -139,8 +150,14 @@ def format_status_text(
     else:
         for item in tracks:
             detail_part = f" ({_sanitize_line(item.detail)})" if item.detail else ""
+            owns_part = (
+                f" [owns: {', '.join(_sanitize_line(p) for p in item.owns)}]"
+                if item.owns
+                else ""
+            )
             lines.append(
-                f"  [{item.status}] {item.track}/{_sanitize_line(item.item_id)}{detail_part}"
+                f"  [{item.status}] {item.track}/{_sanitize_line(item.item_id)}"
+                f"{detail_part}{owns_part}"
             )
 
     if codebase_map is not None:

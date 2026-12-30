@@ -14,7 +14,7 @@ from baa.core import (
     GateResult,
     SafetyError,
     TracksConfig,
-    atomic_write_text,
+    atomic_create_new_text,
     elapsed_ms,
     ensure_within_root,
     get_current_branch,
@@ -23,6 +23,7 @@ from baa.core import (
     is_git_repo,
     load_config,
     read_text_and_sha256,
+    validate_git_ref,
 )
 from baa.gates import run_checks
 
@@ -92,15 +93,23 @@ def _resolve_record_target(
     return f"{track_name}/{item_id}", clean_actor, runs_dir, plan_path, full_sha[:8].lower()
 
 
-def _allocate_run_path(runs_dir: Path, actor: str) -> Path:
+def _write_unique_run_receipt(
+    runs_dir: Path,
+    actor: str,
+    content: str,
+    safe_root: Path,
+) -> Path:
     stamp = datetime.now(UTC).strftime("%Y-%m-%d_%H%M%S")
     base = f"{stamp}_{actor}"
-    candidate = runs_dir / f"{base}.md"
-    idx = 1
-    while candidate.exists():
-        candidate = runs_dir / f"{base}_{idx}.md"
-        idx += 1
-    return candidate
+    for idx in range(10_000):
+        name = f"{base}.md" if idx == 0 else f"{base}_{idx}.md"
+        candidate = ensure_within_root(safe_root, runs_dir / name)
+        if atomic_create_new_text(candidate, content, root=safe_root):
+            return candidate
+    raise SafetyError(
+        f"Could not allocate unique run receipt filename in {runs_dir}.",
+        fix="Remove excessive same-second receipts and retry.",
+    )
 
 
 def _render_run_receipt(
@@ -146,7 +155,8 @@ def run_check(
     allow_protected: bool = False,
     allow_main: bool = False,
     record: str | None = None,
-    actor: str = "agent",
+    actor: str | None = None,
+    base: str | None = None,
 ) -> tuple[ExitCode, list[GateResult]]:
     """Load goat/config.toml and run the 7 core checks plus configured commands."""
     safe_root = ensure_within_root(repo_root, repo_root)
@@ -157,11 +167,15 @@ def run_check(
         )
 
     config = load_config(safe_root)
+    if base is not None and is_git_repo(safe_root):
+        validate_git_ref(safe_root, base)
+
+    resolved_actor = actor if actor is not None else (os.environ.get("GOAT_ACTOR") or "agent")
     record_ctx: tuple[str, str, Path, Path, str] | None = (
         _resolve_record_target(
             safe_root,
             record,
-            actor,
+            resolved_actor,
             config.tracks,
             fast=fast,
             only=only,
@@ -179,6 +193,7 @@ def run_check(
         only=only,
         allow_protected=effective_allow_protected,
         allow_main=effective_allow_main,
+        base=base,
     )
     if any(result.status == "error" for result in results):
         exit_code = ExitCode.ERROR
@@ -205,7 +220,6 @@ def run_check(
         )
         result_val = "pass" if exit_code == ExitCode.PASS else "fail"
         runs_dir.mkdir(parents=True, exist_ok=True)
-        run_path = ensure_within_root(safe_root, _allocate_run_path(runs_dir, clean_actor))
         content = _render_run_receipt(
             target_label=target_label,
             plan_sha=plan_sha,
@@ -216,7 +230,7 @@ def run_check(
             dirty=dirty,
             results=results,
         )
-        atomic_write_text(run_path, content, root=safe_root)
+        run_path = _write_unique_run_receipt(runs_dir, clean_actor, content, safe_root)
         rel_run = run_path.relative_to(safe_root).as_posix()
         results.append(
             GateResult(

@@ -42,6 +42,7 @@ _VALUE_FLAGS = frozenset(
         "--protect-after-tag",
         "--record",
         "--actor",
+        "--base",
     }
 )
 _VALID_CAPABILITY_ORDER = ("specs", "briefs", "literature")
@@ -203,9 +204,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Record full check results to a plan track (e.g. build/<id>).",
     )
     check_parser.add_argument(
+        "--base",
+        default=None,
+        help="Git base ref for PR/branch diff checks (protected-files and gear-checks).",
+    )
+    check_parser.add_argument(
         "--actor",
-        default="agent",
-        help="Actor label recorded with --record (default: agent).",
+        default=None,
+        help="Actor label recorded with --record (default: GOAT_ACTOR or agent).",
     )
     return root_parser
 
@@ -372,7 +378,10 @@ def main(argv: list[str] | None = None) -> int:
             allow_main = bool(getattr(ns, "allow_main", False))
             record_obj: object = getattr(ns, "record", None)
             record = record_obj if isinstance(record_obj, str) else None
-            actor = str(getattr(ns, "actor", "agent"))
+            actor_obj: object = getattr(ns, "actor", None)
+            actor = actor_obj if isinstance(actor_obj, str) else None
+            base_obj: object = getattr(ns, "base", None)
+            base = base_obj if isinstance(base_obj, str) else None
             exit_code, results = run_check(
                 target_dir,
                 fast=fast,
@@ -381,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
                 allow_main=allow_main,
                 record=record,
                 actor=actor,
+                base=base,
             )
             stage = "fast" if fast else "full"
             if wants_json:
