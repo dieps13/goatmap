@@ -190,8 +190,6 @@ Start with the lean core backbone (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `adrs/`, 
 | **`literature`** | `literature/{sources.bib,archive/,findings/}` + `survey` log track for papers |
 
 ```toml
-version = 2
-
 [capabilities]
 specs = true
 briefs = false

@@ -6,6 +6,10 @@ The format follows Keep a Changelog and Semantic Versioning. Note: the pre-v2 ta
 
 ## [Unreleased]
 
+### Changed
+
+- Omitted `version = 2` from newly generated `goat/config.toml` files and made `version` optional in `load_config` (defaults to `2`; existing `version = 2` configs stay valid while invalid values still fail).
+
 ## [0.8.0] - 2026-12-30
 
 ### Why This Shift

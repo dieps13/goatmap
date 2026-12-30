@@ -15,7 +15,7 @@
   - `literature`: adds `literature/{sources.bib,findings/_template.md,archive/}` (`literature/.gitignore` ignores `archive/`; under `goat/literature/` in `--local`) and `goat/tracks/survey/`. `literature/surveys/` is no longer scaffolded by default.
   - `none`: scaffolds the shared backbone and `goat/tracks/debug/` only.
   - Optional topic playbooks and checks are pulled on demand from `packs/{craft,checks}/` with zero hard links from `LAWS.md` or `TRAIL.md`.
-- **Minimal generated config:** `goat/config.toml` writes only runtime-effective keys (`version = 2`, `[capabilities]`, `[protected]`, optional `[git]`, and `[commands]`). Init-time `--mode` and `--reviewer` render `LAWS.md`, `TRAIL.md`, and initial `[protected].files`, and are not stored in `goat/config.toml`.
+- **Minimal generated config:** `goat/config.toml` writes only runtime-effective keys (`[capabilities]`, `[protected]`, optional `[git]`, and `[commands]`). Optional `version = 2` remains accepted for backwards compatibility. Init-time `--mode` and `--reviewer` render `LAWS.md`, `TRAIL.md`, and initial `[protected].files`, and are not stored in `goat/config.toml`.
 - **Composable snippet rendering:** Renders `goat/LAWS.md` and `goat/TRAIL.md` by composing reusable `mode_*` and `reviewer_*` snippets, keeping output within `[budgets]`.
 - **`strict` protection defaults:** Adds `goat/TRAIL.md` to `[protected].files` alongside `goat/config.toml` and `goat/LAWS.md`.
 - **Local mode (`--local`):** Requires a git repo. Writes strictly inside `goat/`, adds `goat/` to git `info/exclude`, and leaves root `AGENTS.md`, `README.md`, `.gitignore`, and git hooks untouched.

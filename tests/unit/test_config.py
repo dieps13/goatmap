@@ -28,9 +28,13 @@ def _write_cfg(root: Path, text: str) -> Path:
 
 
 def test_load_config_defaults_and_custom_values(tmp_path: Path) -> None:
-    _write_cfg(tmp_path, "version = 2\n")
+    _write_cfg(tmp_path, "")
     cfg = load_config(tmp_path)
     assert cfg.version == 2
+    _write_cfg(tmp_path, "[capabilities]\nspecs = true\n")
+    assert load_config(tmp_path).version == 2
+    _write_cfg(tmp_path, "version = 2\n")
+    assert load_config(tmp_path).version == 2
     assert cfg.budgets.agents_max_lines == 80
     assert cfg.budgets.laws_max_lines == 100
     assert cfg.budgets.trail_max_lines == 120
@@ -97,6 +101,7 @@ def test_load_config_missing_and_invalid_cases(tmp_path: Path) -> None:
     bad_configs = [
         "version = 1\n",
         "version = true\n",
+        'version = "0.8.0"\n',
         "version = 2\n[budgets\n",
         "version = 2\n[budgets]\nagents_max_lines = 0\n",
         "version = 2\n[budgets]\nagents_max_lines = true\n",
