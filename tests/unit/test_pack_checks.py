@@ -109,6 +109,58 @@ def test_packs_floor_guard_pass_and_fail(tmp_path: Path) -> None:
     untracked.unlink()
 
 
+def test_packs_floor_guard_base_ref_pr_diff_and_invalid(tmp_path: Path) -> None:
+    import os
+
+    _git(tmp_path, "init", "-b", "main")
+    _git(tmp_path, "config", "user.email", "test@example.com")
+    _git(tmp_path, "config", "user.name", "Test User")
+    app = tmp_path / "src" / "app.py"
+    app.parent.mkdir(parents=True)
+    app.write_text("def ok() -> int:\n    return 1\n", encoding="utf-8")
+    script = _install_check(tmp_path, "floor_guard.py")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-m", "chore: baseline")
+
+    # Feature branch commits a suppression; fails only when GOAT_BASE_REF=main is set.
+    _git(tmp_path, "switch", "-c", "feat/noqa")
+    app.write_text("def ok() -> int:\n    x = 1  # noqa: F841\n    return 1\n", "utf-8")
+    _git(tmp_path, "add", "src/app.py")
+    _git(tmp_path, "commit", "-m", "feat: add suppression")
+
+    # Advance main with an unrelated suppression to confirm merge-base scoping.
+    _git(tmp_path, "switch", "main")
+    main_mod = tmp_path / "src" / "main_only.py"
+    main_mod.write_text("Y = 1  # type: ignore\n", encoding="utf-8")
+    _git(tmp_path, "add", "src/main_only.py")
+    _git(tmp_path, "commit", "-m", "chore: main suppression")
+    _git(tmp_path, "switch", "feat/noqa")
+
+    def run_with_base(base_ref: str | None) -> subprocess.CompletedProcess[str]:
+        env = dict(os.environ)
+        env.pop("GOAT_BASE_REF", None)
+        if base_ref is not None:
+            env["GOAT_BASE_REF"] = base_ref
+        return subprocess.run(
+            [sys.executable, str(script)],
+            cwd=tmp_path,
+            env=env,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+    assert run_with_base(None).returncode == 0
+    pr_fail = run_with_base("main")
+    assert pr_fail.returncode == 1
+    assert "src/app.py:2: noqa-suppression" in pr_fail.stderr
+    assert "main_only.py" not in pr_fail.stderr
+    assert run_with_base("--bad").returncode == 2
+    assert run_with_base("missing-ref-xyz").returncode == 2
+
+
 def test_packs_floor_guard_timeout_returns_exit_2(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -376,7 +428,10 @@ def test_packs_archive_naming_pass_fail_and_error(tmp_path: Path) -> None:
     assert _run_check(sub_script).returncode == 1
 
 
-@pytest.mark.parametrize("script_name", ("no_emoji_ascii.py", "ipynb_clean.py"))
+@pytest.mark.parametrize(
+    "script_name",
+    ("no_emoji_ascii.py", "ipynb_clean.py", "no_emoji.py", "no_local_paths.py", "floor_guard.py"),
+)
 def test_packs_git_prompt_disabled_and_timeout_returns_exit_2(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -401,3 +456,4 @@ def test_packs_git_prompt_disabled_and_timeout_returns_exit_2(
     assert module.main() == 2
     assert seen_envs
     assert seen_envs[0].get("GIT_TERMINAL_PROMPT") == "0"
+    assert seen_envs[0].get("GIT_OPTIONAL_LOCKS") == "0"

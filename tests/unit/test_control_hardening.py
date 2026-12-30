@@ -491,3 +491,17 @@ def test_work_item_guard_enforces_owns_on_track_creating_pr_and_doublestar(
     _git(repo, "add", ".")
     _git(repo, "commit", "--no-verify", "-m", "feat: glob covered files")
     assert run_guard().returncode == 0
+
+    # Leading **/ glob matches root-depth and nested targets.
+    _git(repo, "switch", "main")
+    _git(repo, "switch", "-c", "feat/leading-glob")
+    plan_a.write_text("# Member A\n\nOwns: **/target.py\n", encoding="utf-8")
+    (repo / "src" / "target.py").parent.mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "target.py").write_text("x = 1\n", encoding="utf-8")
+    (repo / "src" / "x").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "x" / "target.py").write_text("x = 2\n", encoding="utf-8")
+    (repo / "src" / "y").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "y" / "target.py").write_text("x = 3\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "feat: leading doublestar glob")
+    assert run_guard().returncode == 0
