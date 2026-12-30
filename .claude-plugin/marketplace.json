@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "show-me-the-goat",
-  "description": "Show Me The Goat context governance and deterministic checks plugin for AI coding and research agents.",
+  "description": "Show Me The Goat context governance and deterministic checks plugin for AI agents.",
   "owner": {
     "name": "dieps13",
     "url": "https://github.com/dieps13"
