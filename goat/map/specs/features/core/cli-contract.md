@@ -11,7 +11,7 @@ Show Me The Goat exposes exactly 3 top-level subcommands invoked via the plugin 
 | :--- | :--- | :--- |
 | `baa init` | `--with <caps>`, `--mode {cruise,guided,strict}`, `--reviewer {human,agent,both}`, `--protect-main`, `--protect-after-tag <glob>`, `--local`, `--dry-run`, `--force` | Scaffold composable capabilities (`specs,briefs,literature` or `none`; default `specs`), minimal `goat/config.toml`, and rendered `LAWS.md`/`TRAIL.md`. |
 | `baa status` | `--all`, `--map` | Read-only health report showing enabled `capabilities`, derived `goat/tracks/` states, git summary, and optional symbol map. |
-| `baa check` | `--fast`, `--only <id>`, `--base <ref>`, `--allow-protected`, `--allow-main`, `--record <track>`, `--actor <name>` | Run the 7 core checks and configured `[commands]` (`fast` skips `gear-checks` and `[commands].full`; `--base` diffs against merge-base of `<ref>` and `HEAD` for `protected-files` and `gear-checks` via `GOAT_BASE_REF`; `--record` writes a verified receipt under `runs/` for full checks only). |
+| `baa check` | `--fast`, `--only <id>`, `--base <ref>`, `--allow-protected`, `--allow-main`, `--record <track>`, `--actor <name>` | Run the 7 core checks and configured `[commands]` (`fast` skips `gear-checks` and `[commands].full`; `--base` diffs against merge-base of `<ref>` and `HEAD` for `protected-files`, `tracks-health`, and `gear-checks` via `GOAT_BASE_REF`; `--record` writes a verified receipt under `runs/` for full checks only). |
 
 ## Global Flags
 
@@ -28,7 +28,7 @@ Show Me The Goat exposes exactly 3 top-level subcommands invoked via the plugin 
 - Reconfigure `sys.stdout` and `sys.stderr` to UTF-8 (`errors="replace"`) and emit ASCII status tags (`[PASS]`, `[FAIL]`, `[ERR]`, `[SKIP]`).
 - Honor `GOAT_ALLOW_PROTECTED=1` identically to `--allow-protected`.
 - Honor `GOAT_ALLOW_MAIN=1` identically to `--allow-main`.
-- Honor `GOAT_ACTOR` as the default actor label for `--record` when `--actor` is omitted (defaulting to `agent` when unset or empty; invalid values exit `2`).
+- Honor `GOAT_ACTOR` as the default actor label for `--record` when `--actor` is omitted (falling back to slugified `git config user.name`, then `agent`; invalid explicit/env values exit `2`).
 - Honor `GOAT_BASE_REF` as the environment equivalent to `--base <ref>` when `--base` is omitted, and pass `GOAT_BASE_REF=<ref>` to `goat/gear/*.py` whenever an effective base ref is set.
 
 ## Acceptance Criteria
@@ -38,5 +38,5 @@ Show Me The Goat exposes exactly 3 top-level subcommands invoked via the plugin 
 - Passing checks return exit `0`; blocking findings return exit `1`.
 - `--json` emits valid ASCII JSON with strict exit code parity.
 - `skills/goat-trail/scripts/baa.py` provides the sole zero-dependency launcher invoking `baa.cli:main` using bundled `../../../src/baa/`, exiting `2` with `[ERR]` and `fix:` when `src/baa/` is absent.
-- Root `action.yml` runs `skills/goat-trail/scripts/baa.py` for `check` and `status` in GitHub Actions with zero PyPI or package installation, and exposes an optional `base` input (auto-detecting `origin/<GITHUB_BASE_REF>` on `pull_request` events when available).
+- Root `action.yml` runs `skills/goat-trail/scripts/baa.py` for `check` and `status` in GitHub Actions with zero PyPI or package installation, and exposes an optional `base` input (auto-detecting `origin/<base>` on `pull_request` and `merge_group` events and failing closed with exit `2` when the base ref cannot be resolved).
 - `03_cli_docs_and_hooks.py` confirms docs, core specs, skills, and templates match `build_parser()`.

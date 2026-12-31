@@ -44,7 +44,10 @@ Stop at the first rung that solves the task (deletion beats addition):
 
 ## 6. Multi-Agent, Scope & Context
 
-- Declare disjoint `Owns:` paths per track (enforced by `baa check`), set `GOAT_ACTOR` per worker, and isolate concurrent writers in separate git worktrees.
+- Declare disjoint `Owns:` paths per track (enforced by `baa check`; `[tracks].require_owns = true` also checks edited paths), set `GOAT_ACTOR` per worker, and isolate concurrent writers in separate git worktrees created before spawning agents.
+- Never run bare `git stash pop`, `drop`, or `clear` across shared worktrees (use WIP commits on the task branch); workers must not edit paths outside their worktree via absolute paths or mutate a shared main `.venv`.
+- Coordinator creates worktrees before spawning workers, freezes shared interfaces first, serializes heavy host checks (full tests or GPU jobs), integrates waves and runs `baa check --record` after rebase/integration (or sets `[git].commit_check = "tracked"`), and escalates design or protected-file conflicts to the human.
+- If `baa status` shows `dirty > 0` or another active track on the current branch, open a new branch or `git worktree` instead of editing over an active working tree.
 - Bounded scope: the approved plan is the whole bar; add no unasked gates or unrelated refactors and note pre-existing base issues in one line.
 - Guard context: route heavy logs and broad searches out of the main thread and keep concise summaries with paths.
 - Restartable sessions: anchor every fresh or resumed session in `baa status`, `git status`, and on-disk work artifacts, never conversation memory.

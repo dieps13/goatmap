@@ -10,19 +10,21 @@ The format follows Keep a Changelog and Semantic Versioning.
 
 ### Added
 
+- Optional `[tracks].require_owns = true` config flag (default `false`) enforcing `Owns:` declarations (`track-missing-owns`, exit `1`) in `tracks-health` and `baa status`, plus diff-vs-`Owns:` enforcement (`track-owns-violation`, exit `1`, honoring `--base`/`GOAT_BASE_REF`) in `tracks-health` across `--fast` and full checks.
+- Automatic `--record` actor fallback to slugified ASCII `git config user.name` when `--actor` and `GOAT_ACTOR` are unset (falling back cleanly to `"agent"` when empty or non-ASCII-only).
 - Optional `Owns:` header on `plan.md`, `issue.md`, and `topic.md` with `find_ownership_overlaps()` and `track-ownership-overlap` enforcement in `tracks-health` and `baa status`, including `/**/` and leading `**/` glob support.
-- `baa check --base <ref>` (and `GOAT_BASE_REF` environment equivalent) using `git merge-base <base> HEAD` for PR diff checks in `protected-files` and `gear-checks`, plus `action.yml` optional `base` input auto-detecting `origin/<GITHUB_BASE_REF>` on `pull_request` events.
+- `baa check --base <ref>` (and `GOAT_BASE_REF` environment equivalent) using `git merge-base <base> HEAD` for PR diff checks in `protected-files`, `tracks-health`, and `gear-checks`, plus `action.yml` optional `base` input auto-detecting `origin/<base>` on `pull_request` and `merge_group` events (failing closed with exit `2` if missing, e.g. shallow checkout without `fetch-depth: 0`).
 - `GOAT_ACTOR` default for `baa check --record --actor` and OS-level exclusive receipt creation via `atomic_create_new_text()` (`O_CREAT | O_EXCL`).
-- Linked `git worktree` visibility (`list_worktrees()`) in `baa status` and `<main-repo>/.venv/{Scripts,bin}` fallback in `resolve_executable()`.
+- Linked `git worktree` visibility (`list_worktrees()`, including `current`, `locked`, and `prunable` flags) in `baa status`, plus `<main-repo>/.venv/{Scripts,bin}` fallback (including relative `.venv/{Scripts,bin}/...` commands and `.githooks/pre-commit`) in `resolve_executable()` and `VIRTUAL_ENV`/`PATH` propagation in `external_commands.py`.
 - Opt-in `[git].commit_check = "ancestor" | "tracked"` (default `"ancestor"`) for squash/rebase merge workflows, plus clean shallow-clone receipt handling.
-- `pull_request`-only `Run baa PR diff checks` step in `.github/workflows/ci.yml` (`shell: bash`, label-gated `allow-protected`) and `fetch-depth: 0` checkout.
+- `pull_request`-only `Run baa PR diff checks` step in `.github/workflows/ci.yml` (`shell: bash`, label-gated `allow-protected`) checking `protected-files`, `tracks-health`, and `gear-checks`, plus `fetch-depth: 0` checkout.
 
 ### Changed
 
 - Broadened marketplace plugin description to AI agents and removed obsolete PyPI and legacy tag notes from docs and `CHANGELOG.md`.
-- Updated `packs/checks/work_item_guard.py` (and self-hosted `goat/gear/04_work_item_guard.py`) to honor `GOAT_BASE_REF`, `[git].commit_check`, `/**/` and leading `**/` globs, and `Owns:` scoping even on PRs touching `goat/tracks/`.
+- Updated `packs/checks/work_item_guard.py` (and self-hosted `goat/gear/04_work_item_guard.py`) to honor `GOAT_BASE_REF`, `[git].commit_check`, `/**/` and leading `**/` globs, scope `Owns:` checks to `touched_tracks` when present (so untouched teammates' tracks cannot widen or bypass scope), and enforce `Owns:` on 1-2 file `src/`/`skills/` edits when governed.
 - Updated `packs/checks/floor_guard.py` to support `GOAT_BASE_REF` merge-base PR diffing.
-- Synced `goat/craft/swarm.md`, `packs/craft/swarm.md`, `TRAIL.md.tmpl`, `lab_TRAIL.md.tmpl`, `README.md`, `skills/goat-trail/`, and core specs with `Owns:`, `GOAT_ACTOR`, `--base`/`GOAT_BASE_REF`, and `fetch-depth: 0` CI setup.
+- Synced `goat/craft/swarm.md`, `packs/craft/swarm.md`, `goat/TRAIL.md`, `TRAIL.md.tmpl`, `lab_TRAIL.md.tmpl`, `goat_config.toml.tmpl`, `README.md`, `skills/goat-trail/` (including a `Team / multi-agent repo` matrix row in `setup-interview.md` and dirty/active-track branch/worktree boot guidance), and core specs with `Owns:`, `require_owns`, `track-owns-violation`, shared `git stash` bans, worker boundaries, coordinator conflict/rebase rules, `GOAT_ACTOR`, `--base`/`GOAT_BASE_REF`, and `fetch-depth: 0` CI setup.
 
 ### Fixed
 

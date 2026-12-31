@@ -7,6 +7,18 @@ fi
 if [ -x ".venv/bin/python" ]; then
   exec ".venv/bin/python" skills/goat-trail/scripts/baa.py check --fast
 fi
+common_dir="$(GIT_OPTIONAL_LOCKS=0 git rev-parse --git-common-dir 2>/dev/null || true)"
+if [ -n "$common_dir" ] && [ -d "$common_dir" ]; then
+  main_root="$(cd "$common_dir/.." 2>/dev/null && pwd || true)"
+  if [ -n "$main_root" ] && [ ! -L "$main_root/.venv" ]; then
+    if [ -x "$main_root/.venv/Scripts/python.exe" ]; then
+      exec "$main_root/.venv/Scripts/python.exe" skills/goat-trail/scripts/baa.py check --fast
+    fi
+    if [ -x "$main_root/.venv/bin/python" ]; then
+      exec "$main_root/.venv/bin/python" skills/goat-trail/scripts/baa.py check --fast
+    fi
+  fi
+fi
 if command -v python3 >/dev/null 2>&1; then
   exec python3 skills/goat-trail/scripts/baa.py check --fast
 fi

@@ -211,7 +211,7 @@ def build_parser() -> argparse.ArgumentParser:
     check_parser.add_argument(
         "--actor",
         default=None,
-        help="Actor label recorded with --record (default: GOAT_ACTOR or agent).",
+        help="Actor label recorded with --record (default: GOAT_ACTOR, git user.name, or agent).",
     )
     return root_parser
 

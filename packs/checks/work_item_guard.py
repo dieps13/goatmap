@@ -371,7 +371,7 @@ def main() -> int:
         return 0
 
     code_paths = sorted(path for path in changed if path.startswith(_CODE_PREFIXES))
-    if len(code_paths) <= _MAX_UNTRACKED_CODE_FILES:
+    if not code_paths:
         return 0
     has_track_edit = any(path.startswith(_TRACKS_PREFIX) for path in changed)
     try:
@@ -396,13 +396,10 @@ def main() -> int:
         print(f"[ERR] work-item-guard: {exc}", file=sys.stderr)
         return 2
 
-    relevant_by_key: dict[str, tuple[str, ...]] = {}
-    for key, owns in (*open_tracks, *touched_tracks):
-        relevant_by_key.setdefault(key, owns)
-    relevant_tracks = list(relevant_by_key.items())
+    governing_tracks = touched_tracks if touched_tracks else open_tracks
 
-    if not relevant_tracks:
-        if has_track_edit:
+    if not governing_tracks:
+        if len(code_paths) <= _MAX_UNTRACKED_CODE_FILES or has_track_edit:
             return 0
         sample = ", ".join(code_paths[:4])
         print(
@@ -412,11 +409,11 @@ def main() -> int:
         )
         return 1
 
-    # Preserve backwards compatibility when any open or touched track omits Owns:.
-    if any(not owns for _key, owns in relevant_tracks):
+    # Preserve backwards compatibility when any governing track omits Owns:.
+    if any(not owns for _key, owns in governing_tracks):
         return 0
 
-    all_owns = tuple(pat for _key, owns in relevant_tracks for pat in owns)
+    all_owns = tuple(pat for _key, owns in governing_tracks for pat in owns)
     uncovered = [
         path
         for path in code_paths

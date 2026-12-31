@@ -234,23 +234,37 @@ def is_path_tracked_clean(repo_root: Path, rel_path: str) -> bool:
     return clean.returncode == 0
 
 
-def list_worktrees(repo_root: Path) -> list[dict[str, str]]:
-    """Return git worktrees as list of dicts containing path, branch, and short head."""
+def list_worktrees(repo_root: Path) -> list[dict[str, object]]:
+    """Return git worktrees with path, branch, short head, current, locked, and prunable flags."""
     if not is_git_repo(repo_root):
         return []
+    if (repo_root / ".git").exists():
+        current_raw = str(repo_root)
+    else:
+        top_proc = run_git(repo_root, ["rev-parse", "--show-toplevel"])
+        current_raw = (
+            top_proc.stdout.strip()
+            if top_proc.returncode == 0 and top_proc.stdout.strip()
+            else str(repo_root)
+        )
+    current_norm = os.path.normcase(Path(current_raw).resolve().as_posix())
     proc = run_git(repo_root, ["worktree", "list", "--porcelain"])
     if proc.returncode != 0:
         return []
-    entries: list[dict[str, str]] = []
-    current: dict[str, str] = {}
+    entries: list[dict[str, object]] = []
+    current: dict[str, object] = {}
 
     def flush() -> None:
         if "path" in current:
+            wt_path = str(current["path"])
             entries.append(
                 {
-                    "path": current["path"],
-                    "branch": current.get("branch", ""),
-                    "head": current.get("head", ""),
+                    "path": wt_path,
+                    "branch": str(current.get("branch", "")),
+                    "head": str(current.get("head", "")),
+                    "current": os.path.normcase(wt_path) == current_norm,
+                    "locked": bool(current.get("locked", False)),
+                    "prunable": bool(current.get("prunable", False)),
                 }
             )
         current.clear()
@@ -273,6 +287,10 @@ def list_worktrees(repo_root: Path) -> list[dict[str, str]]:
             current["branch"] = "(detached)"
         elif line == "bare":
             current["branch"] = "(bare)"
+        elif line == "locked" or line.startswith("locked "):
+            current["locked"] = True
+        elif line == "prunable" or line.startswith("prunable "):
+            current["prunable"] = True
     flush()
     return entries
 

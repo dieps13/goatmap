@@ -36,7 +36,7 @@ def _dispatch_core_check(
             base=base,
         )
     if check_id == "tracks-health":
-        return run_tracks_health(repo_root, config)
+        return run_tracks_health(repo_root, config, base=base)
     if check_id == "branch-guard":
         return run_branch_guard(repo_root, config, allow_main=allow_main)
     if check_id == "gear-checks":

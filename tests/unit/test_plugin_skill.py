@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import venv
 from pathlib import Path
 from typing import cast
@@ -307,7 +308,9 @@ def test_plugin_baa_runner_in_empty_venv_without_pip(tmp_path: Path) -> None:
     assert "fix:" in missing_proc.stderr
 
 
-def test_action_yml_and_no_pypi_or_packaging() -> None:
+def test_action_yml_and_no_pypi_or_packaging(tmp_path: Path) -> None:
+    import textwrap
+
     assert not (REPO_ROOT / ".github" / "workflows" / "publish.yml").exists()
 
     pyproject_text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -323,6 +326,100 @@ def test_action_yml_and_no_pypi_or_packaging() -> None:
     assert "pip install" not in text
     assert "  base:" in text
     assert "GOAT_BASE: ${{ inputs.base }}" in text
+    assert "GOAT_MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}" in text
+    assert "merge_group" in text
     assert "run: |" in text
     run_block = text.split("run: |", 1)[1]
     assert "${{ inputs." not in run_block
+
+    py_block = run_block.split("python - <<'EOF'\n", 1)[1].rsplit("\n        EOF", 1)[0]
+    py_script = textwrap.dedent(py_block)
+
+    fake_action = tmp_path / "fake_action"
+    fake_runner = fake_action / "skills" / "goat-trail" / "scripts" / "baa.py"
+    fake_runner.parent.mkdir(parents=True)
+    fake_runner.write_text(
+        "import sys; print('ARGS=' + ' '.join(sys.argv[1:]))\n",
+        encoding="utf-8",
+    )
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init"], cwd=repo, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.name", "Test User"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    (repo / "README.md").write_text("# Demo\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, shell=False, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "init"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+
+    def run_action(extra_env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        env = {
+            **os.environ,
+            "GOAT_ACTION_PATH": str(fake_action),
+            "GOAT_CMD": "check",
+            "GOAT_DIR": str(repo),
+            "GOAT_ARGS": "",
+            "GOAT_BASE": "",
+            "GITHUB_EVENT_NAME": "",
+            "GITHUB_BASE_REF": "",
+            "GOAT_MERGE_GROUP_BASE_REF": "",
+            **extra_env,
+        }
+        return subprocess.run(
+            [sys.executable, "-c", py_script],
+            env=env,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+    # Missing origin/main fails closed with exit 2 and fetch-depth guidance.
+    shallow_pr = run_action({"GITHUB_EVENT_NAME": "pull_request", "GITHUB_BASE_REF": "main"})
+    assert shallow_pr.returncode == 2
+    assert "fetch-depth: 0" in shallow_pr.stderr
+
+    # With origin/main present, both pull_request and merge_group pass --base origin/main.
+    head_sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    subprocess.run(
+        ["git", "update-ref", "refs/remotes/origin/main", head_sha],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    ok_pr = run_action({"GITHUB_EVENT_NAME": "pull_request", "GITHUB_BASE_REF": "main"})
+    assert ok_pr.returncode == 0
+    assert "--base origin/main" in ok_pr.stdout
+
+    ok_mg = run_action(
+        {"GITHUB_EVENT_NAME": "merge_group", "GOAT_MERGE_GROUP_BASE_REF": "refs/heads/main"}
+    )
+    assert ok_mg.returncode == 0
+    assert "--base origin/main" in ok_mg.stdout

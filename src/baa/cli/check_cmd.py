@@ -3,6 +3,7 @@
 import os
 import re
 import time
+import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from baa.core import (
     ExitCode,
     Finding,
     GateResult,
+    GitError,
     SafetyError,
     TracksConfig,
     atomic_create_new_text,
@@ -23,11 +25,42 @@ from baa.core import (
     is_git_repo,
     load_config,
     read_text_and_sha256,
+    run_git,
     validate_git_ref,
 )
 from baa.gates import run_checks
 
 _ACTOR_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+def _slugify_actor(raw: str) -> str | None:
+    replaced = raw.replace("\u0111", "d").replace("\u0110", "D")
+    decomposed = unicodedata.normalize("NFKD", replaced)
+    ascii_only = decomposed.encode("ascii", "ignore").decode("ascii").lower()
+    slug = re.sub(r"[^a-z0-9._-]+", "-", ascii_only).strip("-._")[:32].rstrip("-._")
+    if slug and _ACTOR_RE.match(slug) is not None:
+        return slug
+    return None
+
+
+def _resolve_default_actor(safe_root: Path, explicit_actor: str | None) -> str:
+    if explicit_actor is not None:
+        return explicit_actor
+    env_actor = os.environ.get("GOAT_ACTOR")
+    if env_actor:
+        return env_actor
+    if is_git_repo(safe_root):
+        try:
+            proc = run_git(safe_root, ["config", "--get", "user.name"])
+        except GitError:
+            proc = None
+        if proc is not None and proc.returncode == 0:
+            raw_name = proc.stdout.strip()
+            if raw_name:
+                slug = _slugify_actor(raw_name)
+                if slug is not None:
+                    return slug
+    return "agent"
 
 
 def _resolve_record_target(
@@ -173,7 +206,7 @@ def run_check(
     if effective_base is not None and is_git_repo(safe_root):
         validate_git_ref(safe_root, effective_base)
 
-    resolved_actor = actor if actor is not None else (os.environ.get("GOAT_ACTOR") or "agent")
+    resolved_actor = _resolve_default_actor(safe_root, actor)
     record_ctx: tuple[str, str, Path, Path, str] | None = (
         _resolve_record_target(
             safe_root,

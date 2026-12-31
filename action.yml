@@ -15,7 +15,7 @@ inputs:
     required: false
     default: ""
   base:
-    description: Optional git base ref for PR diff checks (defaults to origin/<GITHUB_BASE_REF> on pull_request).
+    description: Optional git base ref for PR diff checks (defaults to origin/<base> on pull_request and merge_group).
     required: false
     default: ""
   python-version:
@@ -41,6 +41,7 @@ runs:
         GOAT_BASE: ${{ inputs.base }}
         GITHUB_EVENT_NAME: ${{ github.event_name }}
         GITHUB_BASE_REF: ${{ github.base_ref }}
+        GOAT_MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
       run: |
         python - <<'EOF'
         import os
@@ -74,31 +75,41 @@ runs:
             explicit_base = os.environ.get("GOAT_BASE", "").strip()
             event_name = os.environ.get("GITHUB_EVENT_NAME", "").strip()
             gh_base_ref = os.environ.get("GITHUB_BASE_REF", "").strip()
+            mg_base_ref = os.environ.get("GOAT_MERGE_GROUP_BASE_REF", "").strip()
             if explicit_base:
                 extra_args.extend(["--base", explicit_base])
-            elif (
-                event_name == "pull_request"
-                and gh_base_ref
-                and not gh_base_ref.startswith("-")
-                and not any(ord(ch) < 32 or ord(ch) == 127 for ch in gh_base_ref)
-            ):
-                origin_ref = f"origin/{gh_base_ref}"
-                git_env = {
-                    **os.environ,
-                    "GIT_TERMINAL_PROMPT": "0",
-                    "GIT_OPTIONAL_LOCKS": "0",
-                }
-                probe = subprocess.run(
-                    ["git", "rev-parse", "--verify", "--quiet", f"{origin_ref}^{{commit}}"],
-                    cwd=target_dir,
-                    env=git_env,
-                    shell=False,
-                    stdin=subprocess.DEVNULL,
-                    capture_output=True,
-                    check=False,
-                )
-                if probe.returncode == 0:
-                    extra_args.extend(["--base", origin_ref])
+            elif event_name in ("pull_request", "merge_group"):
+                raw_base = (gh_base_ref or mg_base_ref).strip().removeprefix("refs/heads/")
+                if (
+                    raw_base
+                    and not raw_base.startswith("-")
+                    and not any(ord(ch) < 32 or ord(ch) == 127 for ch in raw_base)
+                ):
+                    origin_ref = f"origin/{raw_base}"
+                    git_env = {
+                        **os.environ,
+                        "GIT_TERMINAL_PROMPT": "0",
+                        "GIT_OPTIONAL_LOCKS": "0",
+                    }
+                    probe = subprocess.run(
+                        ["git", "rev-parse", "--verify", "--quiet", f"{origin_ref}^{{commit}}"],
+                        cwd=target_dir,
+                        env=git_env,
+                        shell=False,
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        check=False,
+                    )
+                    if probe.returncode == 0:
+                        extra_args.extend(["--base", origin_ref])
+                    else:
+                        print(
+                            f"[ERR] Cannot resolve PR base ref '{origin_ref}'; configure "
+                            "actions/checkout with 'fetch-depth: 0' or pass an explicit "
+                            "'base' input.",
+                            file=sys.stderr,
+                        )
+                        raise SystemExit(2)
 
         proc = subprocess.run(
             [sys.executable, str(runner), "-C", target_dir, cmd, *extra_args],

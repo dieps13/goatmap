@@ -21,6 +21,7 @@ from baa.core import (
     GitConfig,
     GitError,
     ProtectedConfig,
+    TracksConfig,
     list_matching_tags,
     load_config,
 )
@@ -351,6 +352,50 @@ def test_tracks_health_fails_on_ownership_overlap(tmp_path: Path) -> None:
     assert any(f.rule == "track-ownership-overlap" for f in result.findings)
 
 
+def test_tracks_health_require_owns_flags_active_missing_only(tmp_path: Path) -> None:
+    repo = tmp_path / "req_owns"
+    head_sha = _init_repo(repo)
+    cfg = BaaConfig(
+        version=2,
+        budgets=BudgetsConfig(),
+        dag=DagConfig(),
+        protected=ProtectedConfig(),
+        camp=CampConfig(),
+        commands=CommandsConfig(),
+        tracks=TracksConfig(require_owns=True),
+    )
+
+    done_dir = repo / "goat" / "tracks" / "build" / "done-no-owns"
+    (done_dir / "runs").mkdir(parents=True)
+    done_plan = b"# Done\n"
+    (done_dir / "plan.md").write_bytes(done_plan)
+    done_sha = hashlib.sha256(done_plan).hexdigest()[:8]
+    (done_dir / "runs" / "01.md").write_text(
+        f"Plan-SHA: {done_sha}\nResult: pass\nActor: dev\nCommit: {head_sha}\n",
+        encoding="utf-8",
+    )
+    assert run_tracks_health(repo, cfg).status == "pass"
+
+    open_plan = repo / "goat" / "tracks" / "build" / "active-plan" / "plan.md"
+    open_plan.parent.mkdir(parents=True)
+    open_plan.write_text("# Active\n", encoding="utf-8")
+    open_issue = repo / "goat" / "tracks" / "debug" / "active-bug" / "issue.md"
+    open_issue.parent.mkdir(parents=True)
+    open_issue.write_text("# Bug\n", encoding="utf-8")
+
+    failed = run_tracks_health(repo, cfg)
+    assert failed.status == "fail"
+    missing_paths = {f.path for f in failed.findings if f.rule == "track-missing-owns"}
+    assert missing_paths == {
+        "goat/tracks/build/active-plan",
+        "goat/tracks/debug/active-bug",
+    }
+
+    open_plan.write_text("# Active\n\nOwns: src/a/\n", encoding="utf-8")
+    open_issue.write_text("# Bug\n\nOwns: src/b/\n", encoding="utf-8")
+    assert run_tracks_health(repo, cfg).status == "pass"
+
+
 def test_work_item_guard_base_ref_and_owns_scoping(tmp_path: Path) -> None:
     assert PACK_WORK_ITEM_GUARD.read_bytes() == GEAR_WORK_ITEM_GUARD.read_bytes()
 
@@ -505,3 +550,183 @@ def test_work_item_guard_enforces_owns_on_track_creating_pr_and_doublestar(
     _git(repo, "add", ".")
     _git(repo, "commit", "--no-verify", "-m", "feat: leading doublestar glob")
     assert run_guard().returncode == 0
+
+
+def test_work_item_guard_scopes_to_touched_track_and_blocks_small_escape(
+    tmp_path: Path,
+) -> None:
+    assert PACK_WORK_ITEM_GUARD.read_bytes() == GEAR_WORK_ITEM_GUARD.read_bytes()
+
+    repo = tmp_path / "guard_scoped"
+    _init_repo(repo, branch="main")
+    script = repo / "goat" / "gear" / "04_work_item_guard.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_bytes(PACK_WORK_ITEM_GUARD.read_bytes())
+    plan_a = repo / "goat" / "tracks" / "build" / "member-a" / "plan.md"
+    plan_a.parent.mkdir(parents=True, exist_ok=True)
+    plan_a.write_text("# Member A\n\nOwns: src/a/\n", encoding="utf-8")
+    legacy = repo / "goat" / "tracks" / "build" / "legacy" / "plan.md"
+    legacy.parent.mkdir(parents=True, exist_ok=True)
+    legacy.write_text("# Legacy unscoped\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "chore: baseline with member-a and legacy")
+
+    def run_guard(*, base_ref: str = "main") -> subprocess.CompletedProcess[str]:
+        env = dict(os.environ)
+        env["GOAT_BASE_REF"] = base_ref
+        return subprocess.run(
+            [sys.executable, str(script)],
+            cwd=repo,
+            env=env,
+            shell=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+    # PR touches member-b (Owns: src/b/) and edits 1 file inside member-a's src/a/ -> FAIL.
+    _git(repo, "switch", "-c", "feat/member-b-escape")
+    plan_b = repo / "goat" / "tracks" / "build" / "member-b" / "plan.md"
+    plan_b.parent.mkdir(parents=True, exist_ok=True)
+    plan_b.write_text("# Member B\n\nOwns: src/b/\n", encoding="utf-8")
+    (repo / "src" / "a").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "a" / "leak.py").write_text("x = 1\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "feat: cross-owner 1-file edit")
+    fail_proc = run_guard()
+    assert fail_proc.returncode == 1
+    assert "src/a/leak.py" in fail_proc.stderr
+
+    # Replace leak with 1 file inside src/b/ -> PASS.
+    _git(repo, "rm", "src/a/leak.py")
+    (repo / "src" / "b").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "b" / "ok.py").write_text("x = 1\n", encoding="utf-8")
+    _git(repo, "add", "src/b/ok.py")
+    _git(repo, "commit", "--no-verify", "-m", "fix: keep edit inside src/b")
+    assert run_guard().returncode == 0
+
+
+def test_tracks_health_require_owns_enforces_diff_scope(tmp_path: Path) -> None:
+    repo = tmp_path / "core_owns"
+    _init_repo(repo, branch="main")
+    cfg = BaaConfig(
+        version=2,
+        budgets=BudgetsConfig(),
+        dag=DagConfig(),
+        protected=ProtectedConfig(),
+        camp=CampConfig(),
+        commands=CommandsConfig(),
+        tracks=TracksConfig(require_owns=True),
+    )
+
+    # No active/touched tracks: <= 2 files pass (tiny edit), > 2 files fail.
+    (repo / "experiments").mkdir()
+    (repo / "experiments" / "one.py").write_text("x = 1\n", encoding="utf-8")
+    (repo / "experiments" / "two.py").write_text("x = 2\n", encoding="utf-8")
+    assert run_tracks_health(repo, cfg).status == "pass"
+    (repo / "experiments" / "three.py").write_text("x = 3\n", encoding="utf-8")
+    tiny_fail = run_tracks_health(repo, cfg)
+    assert tiny_fail.status == "fail"
+    assert any(f.rule == "track-owns-violation" for f in tiny_fail.findings)
+    for name in ("one.py", "two.py", "three.py"):
+        (repo / "experiments" / name).unlink()
+
+    # Commit main with member-a (Owns: src/a/) and legacy (no Owns:).
+    plan_a = repo / "goat" / "tracks" / "build" / "member-a" / "plan.md"
+    plan_a.parent.mkdir(parents=True, exist_ok=True)
+    plan_a.write_text("# Member A\n\nOwns: src/a/\n", encoding="utf-8")
+    legacy = repo / "goat" / "tracks" / "build" / "legacy" / "plan.md"
+    legacy.parent.mkdir(parents=True, exist_ok=True)
+    legacy.write_text("# Legacy unscoped\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "chore: baseline tracks")
+
+    # Branch PR touches member-b (Owns: src/b/) and edits 1 file in src/a/ -> FAIL.
+    _git(repo, "switch", "-c", "feat/member-b")
+    plan_b = repo / "goat" / "tracks" / "build" / "member-b" / "plan.md"
+    plan_b.parent.mkdir(parents=True, exist_ok=True)
+    plan_b.write_text("# Member B\n\nOwns: src/b/\n", encoding="utf-8")
+    (repo / "src" / "a").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "a" / "leak.py").write_text("x = 1\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "feat: out of scope edit")
+    cross_fail = run_tracks_health(repo, cfg, base="main")
+    assert cross_fail.status == "fail"
+    assert any(
+        f.rule == "track-owns-violation" and f.path == "src/a/leak.py"
+        for f in cross_fail.findings
+    )
+
+    # Also catches 1-file out-of-scope edit in non-src/ path (experiments/run.py).
+    (repo / "experiments" / "run.py").write_text("y = 1\n", encoding="utf-8")
+    non_src_fail = run_tracks_health(repo, cfg, base="main")
+    assert any(
+        f.rule == "track-owns-violation" and f.path == "experiments/run.py"
+        for f in non_src_fail.findings
+    )
+    (repo / "experiments" / "run.py").unlink()
+
+    # Keep edit inside src/b/ -> zero track-owns-violation (legacy still emits missing-owns).
+    _git(repo, "rm", "src/a/leak.py")
+    (repo / "src" / "b").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "b" / "ok.py").write_text("x = 1\n", encoding="utf-8")
+    _git(repo, "add", "src/b/ok.py")
+    _git(repo, "commit", "--no-verify", "-m", "fix: keep inside src/b")
+    scoped_ok = run_tracks_health(repo, cfg, base="main")
+    assert not any(f.rule == "track-owns-violation" for f in scoped_ok.findings)
+    assert any(
+        f.rule == "track-missing-owns" and f.path == "goat/tracks/build/legacy"
+        for f in scoped_ok.findings
+    )
+
+    # Closing a track without Owns: in a PR fails track-owns-violation; with Owns: passes.
+    _git(repo, "switch", "main")
+    _git(repo, "switch", "-c", "feat/close-no-owns")
+    closed_plan = repo / "goat" / "tracks" / "build" / "closed-no-owns" / "plan.md"
+    closed_plan.parent.mkdir(parents=True, exist_ok=True)
+    closed_bytes = b"# Closed without owns\n"
+    closed_plan.write_bytes(closed_bytes)
+    (repo / "experiments").mkdir(parents=True, exist_ok=True)
+    (repo / "experiments" / "exp.py").write_text("z = 1\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "feat: work for closed track")
+    c_sha = _git(repo, "rev-parse", "HEAD").stdout.strip()
+    closed_run = closed_plan.parent / "runs" / "2026-12-31_000000_000001_dev.md"
+    closed_run.parent.mkdir(parents=True, exist_ok=True)
+    p_hash = hashlib.sha256(closed_bytes).hexdigest()[:8]
+    closed_run.write_text(
+        f"Plan-SHA: {p_hash}\nActor: dev\nResult: pass\nCommit: {c_sha}\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "docs: close unscoped track")
+    close_fail = run_tracks_health(repo, cfg, base="main")
+    assert close_fail.status == "fail"
+    assert any(
+        f.rule == "track-owns-violation" and f.path == "experiments/exp.py"
+        for f in close_fail.findings
+    )
+
+    _git(repo, "switch", "main")
+    _git(repo, "switch", "-c", "feat/close-with-owns")
+    scoped_plan = repo / "goat" / "tracks" / "build" / "closed-with-owns" / "plan.md"
+    scoped_plan.parent.mkdir(parents=True, exist_ok=True)
+    scoped_bytes = b"# Closed with owns\n\nOwns: experiments/\n"
+    scoped_plan.write_bytes(scoped_bytes)
+    (repo / "experiments").mkdir(parents=True, exist_ok=True)
+    (repo / "experiments" / "exp.py").write_text("z = 2\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "feat: work for scoped closed track")
+    s_sha = _git(repo, "rev-parse", "HEAD").stdout.strip()
+    scoped_run = scoped_plan.parent / "runs" / "2026-12-31_000000_000001_dev.md"
+    scoped_run.parent.mkdir(parents=True, exist_ok=True)
+    s_hash = hashlib.sha256(scoped_bytes).hexdigest()[:8]
+    scoped_run.write_text(
+        f"Plan-SHA: {s_hash}\nActor: dev\nResult: pass\nCommit: {s_sha}\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--no-verify", "-m", "docs: close scoped track")
+    close_ok = run_tracks_health(repo, cfg, base="main")
+    assert not any(f.rule == "track-owns-violation" for f in close_ok.findings)

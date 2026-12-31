@@ -68,8 +68,9 @@ Never cut trust-boundary validation, data-loss error handling, Windows/UTF-8 saf
 
 For parallel tasks with strictly disjoint ownership, follow [swarm.md](craft/swarm.md):
 
-- Coordinator owns Gate 1 alignment, wave integration, merged-tree verification, and Gate 2 presentation.
-- Workers own strictly disjoint file sets and report exact edits and checks run.
+- If `baa status` shows `dirty > 0` or another active track on the current branch, open a new branch or `git worktree` instead of editing over an active working tree.
+- Coordinator owns Gate 1 alignment, creating worktrees before spawning workers, freezing shared contracts first, serializing heavy host checks, wave integration, running `baa check --record <track>/<id>` after rebase/integration (or setting `[git].commit_check = "tracked"`), merged-tree verification, escalating design/protected-file conflicts, and Gate 2 presentation.
+- Workers own strictly disjoint file sets, never run bare `git stash pop`, `drop`, or `clear` (use WIP commits; stash is shared across worktrees), never write outside their worktree via absolute paths or mutate a shared main `.venv`, and report exact edits and checks run.
 - Reviewers run read-only with fresh context, checking the contract, diff, and callers outside the diff.
 
 ## 8. Closing a Batch

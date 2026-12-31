@@ -453,6 +453,23 @@ def resolve_executable(executable: str, *, cwd: Path | None = None) -> str | Non
         found = _find_in_dir(base.parent, base.name)
         if found is not None:
             return found
+        if not exe_path.is_absolute() and cwd is not None:
+            rel_parts = tuple(part for part in exe_path.parts if part != ".")
+            if (
+                len(rel_parts) >= 3
+                and rel_parts[:2] in {(".venv", "Scripts"), (".venv", "bin")}
+                and ".." not in rel_parts
+            ):
+                main_root = _linked_worktree_main_root(cwd)
+                if main_root is not None and main_root != cwd.resolve():
+                    try:
+                        main_venv_dir = ensure_within_root(main_root, exe_path.parent)
+                    except SafetyError:
+                        main_venv_dir = None
+                    if main_venv_dir is not None:
+                        found = _find_in_dir(main_venv_dir, exe_path.name)
+                        if found is not None:
+                            return found
         return shutil.which(str(base)) if exe_path.is_absolute() else None
 
     if cwd is not None:

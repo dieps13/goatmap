@@ -140,7 +140,17 @@ def format_status_text(
                         wt = cast(dict[object, object], entry)
                         wt_branch = _sanitize_line(str(wt.get("branch", ""))) or "(unknown)"
                         wt_path = _sanitize_line(str(wt.get("path", "")))
-                        lines.append(f"    {wt_branch} -> {wt_path}")
+                        flags = [
+                            label
+                            for key, label in (
+                                ("current", "current"),
+                                ("locked", "locked"),
+                                ("prunable", "prunable"),
+                            )
+                            if wt.get(key) is True
+                        ]
+                        suffix = f" [{' '.join(flags)}]" if flags else ""
+                        lines.append(f"    {wt_branch} -> {wt_path}{suffix}")
     else:
         lines.append("  not a git repository")
 

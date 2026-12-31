@@ -1,5 +1,6 @@
 """Unit tests for baa.core.git_utils git helpers."""
 
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -278,6 +279,33 @@ def test_get_diff_name_status_uses_merge_base_and_list_worktrees(tmp_path: Path)
     )
     worktrees = list_worktrees(repo)
     assert len(worktrees) == 2
-    wt_by_branch = {item["branch"]: item["path"] for item in worktrees}
-    assert wt_by_branch["feat/work"] == repo.resolve().as_posix()
-    assert wt_by_branch["feat/wt"] == wt_dir.resolve().as_posix()
+    wt_by_branch = {str(item["branch"]): item for item in worktrees}
+    assert wt_by_branch["feat/work"]["path"] == repo.resolve().as_posix()
+    assert wt_by_branch["feat/work"]["current"] is True
+    assert wt_by_branch["feat/work"]["locked"] is False
+    assert wt_by_branch["feat/work"]["prunable"] is False
+    assert wt_by_branch["feat/wt"]["path"] == wt_dir.resolve().as_posix()
+    assert wt_by_branch["feat/wt"]["current"] is False
+    assert wt_by_branch["feat/wt"]["locked"] is False
+    assert wt_by_branch["feat/wt"]["prunable"] is False
+
+    subprocess.run(
+        ["git", "worktree", "lock", str(wt_dir)],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    locked_by_branch = {str(item["branch"]): item for item in list_worktrees(repo)}
+    assert locked_by_branch["feat/wt"]["locked"] is True
+
+    subprocess.run(
+        ["git", "worktree", "unlock", str(wt_dir)],
+        cwd=repo,
+        shell=False,
+        check=True,
+        capture_output=True,
+    )
+    shutil.rmtree(wt_dir)
+    prunable_by_branch = {str(item["branch"]): item for item in list_worktrees(repo)}
+    assert prunable_by_branch["feat/wt"]["prunable"] is True

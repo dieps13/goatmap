@@ -30,5 +30,5 @@ fast = [
 ]
 full = [
   { id = "pyright", cmd = ["pyright"], timeout = 120 },
-  { id = "pytest", cmd = ["pytest", "-q"], timeout = 180 },
+  { id = "pytest", cmd = ["pytest", "-q"], timeout = 300 },
 ]
