@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dieps13/show-me-the-goat/main/.github/assets/mascot.png" alt="Show Me The Goat Mascot" width="210" />
+  <img src=".github/assets/mascot.png" alt="Show Me The Goat Mascot" width="210" />
 </p>
 
 <h1 align="center">Show Me The Goat</h1>
@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dieps13/show-me-the-goat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dieps13/show-me-the-goat/ci.yml?branch=main&amp;style=flat-square&amp;label=ci&amp;labelColor=071e26&amp;color=129692" alt="CI status" /></a>
-  <img src="https://img.shields.io/badge/python-3.11%2B-0b5f66?style=flat-square&amp;labelColor=071e26" alt="Python 3.11+" />
-  <img src="https://img.shields.io/badge/dependencies-0%20stdlib%20only-129692?style=flat-square&amp;labelColor=071e26" alt="Zero runtime dependencies" />
-  <img src="https://img.shields.io/badge/works%20with-5%2B%20agents-0b5f66?style=flat-square&amp;labelColor=071e26" alt="Works with 5+ agents" />
-  <a href="https://github.com/dieps13/show-me-the-goat/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b5f66?style=flat-square&amp;labelColor=071e26" alt="MIT license" /></a>
+  <a href="https://github.com/dieps13/show-me-the-goat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dieps13/show-me-the-goat/ci.yml?branch=main&amp;style=flat-square&amp;label=ci&amp;labelColor=081b29&amp;color=00a6b4" alt="CI status" /></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-167db8?style=flat-square&amp;labelColor=081b29" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/dependencies-0%20stdlib%20only-00a6b4?style=flat-square&amp;labelColor=081b29" alt="Zero runtime dependencies" />
+  <img src="https://img.shields.io/badge/works%20with-5%2B%20agents-167db8?style=flat-square&amp;labelColor=081b29" alt="Works with 5+ agents" />
+  <a href="https://github.com/dieps13/show-me-the-goat/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-167db8?style=flat-square&amp;labelColor=081b29" alt="MIT license" /></a>
 </p>
 
 <p align="center">
@@ -191,6 +191,8 @@ Start with the lean core backbone (`LAWS.md`, `TRAIL.md`, `LEGEND.md`, `adrs/`, 
 | **`specs`** *(default on)* | `goat/map/specs/` + `build` plan track for software delivery |
 | **`briefs`** | `goat/map/briefs/` + `lab` and `deliver` tracks for experiments and deliverables |
 | **`literature`** | `literature/{sources.bib,archive/,findings/}` + `survey` log track for papers |
+
+<sub>Note: <code>briefs</code> and <code>literature</code> remain supported in <code>v0.9.0</code>, while dedicated scientific research workflows are evolving in sister project <a href="https://github.com/dieps13/goat-beyond-the-obvious">Goat Beyond the Obvious</a>.</sub>
 
 ```toml
 [capabilities]
