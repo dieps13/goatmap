@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -40,7 +41,7 @@ def _run_baa(capsys: pytest.CaptureFixture[str], argv: list[str]) -> tuple[int, 
 def test_version_and_exact_three_command_surface(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _err = _run_baa(capsys, ["--version"])
     assert code == 0
-    assert out.strip() == "baa 0.8.1"
+    assert out.strip() == "baa 0.9.0"
 
     help_text = build_parser().format_help()
     assert "{init,status,check}" in help_text
@@ -727,6 +728,17 @@ def test_check_base_goat_actor_concurrent_record_and_status_worktrees(
         _run_baa(capsys, ["-C", str(repo), "check", "--base", "nonexistent-ref-xyz"])[0] == 2
     )
 
+    # GOAT_BASE_REF environment fallback matches --base behavior.
+    monkeypatch.setenv("GOAT_BASE_REF", "main")
+    env_fail, env_out, _ = _run_baa(
+        capsys, ["-C", str(repo), "check", "--only", "protected-files"]
+    )
+    assert env_fail == 1
+    assert "goat/LAWS.md" in env_out
+    monkeypatch.setenv("GOAT_BASE_REF", "nonexistent-ref-xyz")
+    assert _run_baa(capsys, ["-C", str(repo), "check"])[0] == 2
+    monkeypatch.delenv("GOAT_BASE_REF")
+
     # GOAT_ACTOR default and invalid validation.
     build_dir = repo / "goat" / "tracks" / "build" / "2026-12-30-race"
     build_dir.mkdir(parents=True)
@@ -848,3 +860,87 @@ def test_record_receipt_microsecond_and_zero_padded_ordering(
     assert bot_names[1].endswith("_bot_0001.md")
     assert bot_names[10].endswith("_bot_0010.md")
     assert sorted(bot_names)[-1] == bot_names[10]
+
+
+def test_status_require_owns_and_record_git_username_actor_fallback(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = tmp_path / "autorepo"
+    repo.mkdir()
+    _init_git_repo(repo)
+    _git(repo, "checkout", "-B", "main")
+    assert _run_baa(capsys, ["-C", str(repo), "init"])[0] == 0
+    cfg_path = repo / "goat" / "config.toml"
+    cfg_path.write_text(
+        cfg_path.read_text(encoding="utf-8") + "\n[tracks]\nrequire_owns = true\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "chore: baseline init")
+
+    plan_path = repo / "goat" / "tracks" / "build" / "2026-12-31-auto" / "plan.md"
+    plan_path.parent.mkdir(parents=True)
+    plan_path.write_text("# Auto\n", encoding="utf-8")
+    st_fail, st_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
+    assert st_fail == 1
+    tracks_health = next(h for h in json.loads(st_out)["health"] if h["id"] == "tracks")
+    assert any(f["rule"] == "track-missing-owns" for f in tracks_health["findings"])
+
+    plan_path.write_text("# Auto\n\nOwns: src/auto/\n", encoding="utf-8")
+    assert _run_baa(capsys, ["-C", str(repo), "status"])[0] == 0
+
+    monkeypatch.delenv("GOAT_ACTOR", raising=False)
+    for git_name, expected_actor in (
+        ("\u0110i\u1ec7p Q.", "diep-q"),
+        ("\u4e2d\u6587", "agent"),
+    ):
+        _git(repo, "config", "user.name", git_name)
+        code, out, _ = _run_baa(
+            capsys,
+            ["-C", str(repo), "check", "--record", "build/2026-12-31-auto", "--json"],
+        )
+        assert code == 0
+        rec = next(c for c in json.loads(out)["checks"] if c["id"] == "record")
+        rec_path = repo / rec["findings"][0]["path"]
+        assert rec_path.name.endswith(f"_{expected_actor}.md")
+        assert f"- **Actor:** {expected_actor}" in rec_path.read_text(encoding="utf-8")
+
+    # Both --fast and --base enforce track-owns-violation when require_owns = true.
+    leak_file = repo / "other" / "leak.py"
+    leak_file.parent.mkdir(parents=True)
+    leak_file.write_text("x = 1\n", encoding="utf-8")
+    fast_code, fast_out, _ = _run_baa(
+        capsys, ["-C", str(repo), "check", "--fast", "--json"]
+    )
+    assert fast_code == 1
+    fast_th = next(c for c in json.loads(fast_out)["checks"] if c["id"] == "tracks-health")
+    assert any(f["rule"] == "track-owns-violation" for f in fast_th["findings"])
+
+    _git(repo, "switch", "-c", "feat/leak")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "feat: out of scope edit")
+    base_code, base_out, _ = _run_baa(
+        capsys, ["-C", str(repo), "check", "--fast", "--base", "main", "--json"]
+    )
+    assert base_code == 1
+    base_th = next(c for c in json.loads(base_out)["checks"] if c["id"] == "tracks-health")
+    assert any(
+        f["rule"] == "track-owns-violation" and f["path"] == "other/leak.py"
+        for f in base_th["findings"]
+    )
+
+    # Linked worktrees report current, locked, and prunable flags in status output.
+    wt_dir = tmp_path / "wt-auto"
+    _git(repo, "worktree", "add", "-b", "feat/wt-auto", str(wt_dir), "main")
+    _git(repo, "worktree", "lock", str(wt_dir))
+    st_wt_code, st_wt_out, _ = _run_baa(capsys, ["-C", str(repo), "status"])
+    assert st_wt_code == 0
+    assert "[current]" in st_wt_out
+    assert "[locked]" in st_wt_out
+    _git(repo, "worktree", "unlock", str(wt_dir))
+    shutil.rmtree(wt_dir)
+    _st_pr_code, st_pr_out, _ = _run_baa(capsys, ["-C", str(repo), "status", "--json"])
+    wt_entries = json.loads(st_pr_out)["repo"]["worktrees"]
+    assert any(entry["prunable"] is True for entry in wt_entries)

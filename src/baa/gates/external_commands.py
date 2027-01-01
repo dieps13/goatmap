@@ -38,6 +38,27 @@ def child_env(extra_env: dict[str, str] | None = None) -> dict[str, str]:
     return env
 
 
+def _venv_env_for_executable(resolved: str) -> dict[str, str] | None:
+    exe_path = Path(resolved)
+    bin_dir = exe_path.parent
+    venv_dir = bin_dir.parent
+    if bin_dir.name not in {"Scripts", "bin"}:
+        return None
+    if venv_dir.name != ".venv" and not (venv_dir / "pyvenv.cfg").is_file():
+        return None
+    bin_str = str(bin_dir)
+    cur_path = os.environ.get("PATH", "")
+    first_entry = cur_path.split(os.pathsep, 1)[0].strip('"') if cur_path else ""
+    if first_entry and (
+        os.path.normcase(os.path.normpath(first_entry))
+        == os.path.normcase(os.path.normpath(bin_str))
+    ):
+        new_path = cur_path
+    else:
+        new_path = f"{bin_str}{os.pathsep}{cur_path}" if cur_path else bin_str
+    return {"VIRTUAL_ENV": str(venv_dir), "PATH": new_path}
+
+
 def terminate_process_tree(proc: subprocess.Popen[str]) -> None:
     if sys.platform == "win32":
         system_root = os.environ.get("SystemRoot", r"C:\Windows")
@@ -191,6 +212,7 @@ def run_external_command(
             [resolved, *spec.cmd[1:]],
             cwd=safe_root,
             timeout=effective_timeout,
+            extra_env=_venv_env_for_executable(resolved),
         )
     except OSError as exc:
         return GateResult(

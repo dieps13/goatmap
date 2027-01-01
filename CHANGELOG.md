@@ -6,6 +6,35 @@ The format follows Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-31
+
+### Added
+
+- Optional `[tracks].require_owns = true` config flag (default `false`) enforcing `Owns:` declarations (`track-missing-owns`, exit `1`) in `tracks-health` and `baa status`, plus diff-vs-`Owns:` enforcement (`track-owns-violation`, exit `1`, honoring `--base`/`GOAT_BASE_REF`) in `tracks-health` across `--fast` and full checks.
+- Automatic `--record` actor fallback to slugified ASCII `git config user.name` when `--actor` and `GOAT_ACTOR` are unset (falling back cleanly to `"agent"` when empty or non-ASCII-only).
+- Optional `Owns:` header on `plan.md`, `issue.md`, and `topic.md` with `find_ownership_overlaps()` and `track-ownership-overlap` enforcement in `tracks-health` and `baa status`, including `/**/` and leading `**/` glob support.
+- `baa check --base <ref>` (and `GOAT_BASE_REF` environment equivalent) using `git merge-base <base> HEAD` for PR diff checks in `protected-files`, `tracks-health`, and `gear-checks`, plus `action.yml` optional `base` input auto-detecting `origin/<base>` on `pull_request` and `merge_group` events (failing closed with exit `2` if missing, e.g. shallow checkout without `fetch-depth: 0`).
+- `GOAT_ACTOR` default for `baa check --record --actor` and OS-level exclusive receipt creation via `atomic_create_new_text()` (`O_CREAT | O_EXCL`).
+- Linked `git worktree` visibility (`list_worktrees()`, including `current`, `locked`, and `prunable` flags) in `baa status`, plus `<main-repo>/.venv/{Scripts,bin}` fallback (including relative `.venv/{Scripts,bin}/...` commands and `.githooks/pre-commit`) in `resolve_executable()` and `VIRTUAL_ENV`/`PATH` propagation in `external_commands.py`.
+- Opt-in `[git].commit_check = "ancestor" | "tracked"` (default `"ancestor"`) for squash/rebase merge workflows, plus clean shallow-clone receipt handling.
+- `pull_request`-only `Run baa PR diff checks` step in `.github/workflows/ci.yml` (`shell: bash`, label-gated `allow-protected`) checking `protected-files`, `tracks-health`, and `gear-checks`, plus `fetch-depth: 0` checkout.
+
+### Changed
+
+- Broadened marketplace plugin description to AI agents and removed obsolete PyPI and legacy tag notes from docs and `CHANGELOG.md`.
+- Updated `packs/checks/work_item_guard.py` (and self-hosted `goat/gear/04_work_item_guard.py`) to honor `GOAT_BASE_REF`, `[git].commit_check`, `/**/` and leading `**/` globs, scope `Owns:` checks to `touched_tracks` when present (so untouched teammates' tracks cannot widen or bypass scope), and enforce `Owns:` on 1-2 file `src/`/`skills/` edits when governed.
+- Updated `packs/checks/floor_guard.py` to support `GOAT_BASE_REF` merge-base PR diffing.
+- Synced `goat/craft/swarm.md`, `packs/craft/swarm.md`, `goat/TRAIL.md`, `TRAIL.md.tmpl`, `lab_TRAIL.md.tmpl`, `goat_config.toml.tmpl`, `README.md`, `skills/goat-trail/` (including a `Team / multi-agent repo` matrix row in `setup-interview.md` and dirty/active-track branch/worktree boot guidance), and core specs with `Owns:`, `require_owns`, `track-owns-violation`, shared `git stash` bans, worker boundaries, coordinator conflict/rebase rules, `GOAT_ACTOR`, `--base`/`GOAT_BASE_REF`, and `fetch-depth: 0` CI setup.
+
+### Fixed
+
+- Disabled optional Git index locks (`GIT_OPTIONAL_LOCKS=0`) across `run_git()`, `map.py`, `scout.py`, `action.yml`, `goat/gear/`, and `packs/checks/` to avoid `.git/index.lock` contention during concurrent runs.
+- Normalized `\r\n` and `\r` to `\n` before hashing in `read_text_and_sha256(..., normalize_eol=True)` so Windows CRLF and POSIX LF checkouts compute identical `Plan-SHA` digests.
+- Used microsecond receipt timestamps (`%Y-%m-%d_%H%M%S_%f`) and zero-padded collision suffixes (`_0001`) so `latest_run` orders chronologically across actors and `> 9` collisions.
+- Tolerated concurrent `FileNotFoundError` (and transient Windows `WinError 5` delete-pending retries in `camp-guard`) and skipped atomic `.*.tmp` files across `camp-guard`, `map.py`, `safety_scan.py`, and `markdown_dag.py` while failing closed on permission and encoding errors.
+- Flagged case-colliding item IDs inside the same track as `ERROR` to protect Windows/macOS checkouts.
+- Set `shell: bash` for the `Run baa PR diff checks` step in `.github/workflows/ci.yml` on Windows runners.
+
 ## [0.8.1] - 2026-12-30
 
 ### Changed

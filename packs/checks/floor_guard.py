@@ -21,7 +21,11 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 
 def _run_git(args: list[str]) -> subprocess.CompletedProcess[str]:
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    env = {
+        **os.environ,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+    }
     return subprocess.run(
         ["git", *args],
         cwd=ROOT,
@@ -54,11 +58,28 @@ def _should_scan(rel: str) -> bool:
 def main() -> int:
     try:
         head_proc = _run_git(["rev-parse", "--verify", "--quiet", "HEAD"])
-        diff_args = (
-            ["diff", "--unified=0", "HEAD", "--"]
-            if head_proc.returncode == 0
-            else ["diff", "--cached", "--unified=0", "--"]
-        )
+        base_ref = os.environ.get("GOAT_BASE_REF", "").strip()
+        if base_ref and head_proc.returncode == 0:
+            if base_ref.startswith("-") or any(ord(ch) < 32 or ord(ch) == 127 for ch in base_ref):
+                print(f"floor_guard: invalid GOAT_BASE_REF: '{base_ref}'", file=sys.stderr)
+                return 2
+            verify_proc = _run_git(["rev-parse", "--verify", "--quiet", f"{base_ref}^{{commit}}"])
+            if verify_proc.returncode != 0:
+                print(
+                    f"floor_guard: GOAT_BASE_REF commit not found: '{base_ref}'",
+                    file=sys.stderr,
+                )
+                return 2
+            mb_proc = _run_git(["merge-base", base_ref, "HEAD"])
+            mb_sha = mb_proc.stdout.strip()
+            diff_target = mb_sha if (mb_proc.returncode == 0 and mb_sha) else base_ref
+            diff_args = ["diff", "--unified=0", diff_target, "--"]
+        else:
+            diff_args = (
+                ["diff", "--unified=0", "HEAD", "--"]
+                if head_proc.returncode == 0
+                else ["diff", "--cached", "--unified=0", "--"]
+            )
         diff_proc = _run_git(diff_args)
         untracked_proc = _run_git(["ls-files", "-z", "--others", "--exclude-standard"])
     except (OSError, subprocess.TimeoutExpired) as exc:

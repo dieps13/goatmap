@@ -55,6 +55,7 @@ class TracksConfig:
     plan_tracks: tuple[str, ...] = ("build",)
     log_tracks: tuple[str, ...] = ("debug",)
     lab_tracks: tuple[str, ...] = ()
+    require_owns: bool = False
 
 
 def default_tracks_for_capabilities(capabilities: CapabilitiesConfig) -> TracksConfig:
@@ -191,7 +192,9 @@ _PROTECTED_KEYS: frozenset[str] = frozenset({"files"})
 _GIT_KEYS: frozenset[str] = frozenset(
     {"protect_branches", "protect_after_tag", "commit_check"}
 )
-_TRACKS_KEYS: frozenset[str] = frozenset({"plan_tracks", "log_tracks", "lab_tracks"})
+_TRACKS_KEYS: frozenset[str] = frozenset(
+    {"plan_tracks", "log_tracks", "lab_tracks", "require_owns"}
+)
 _CAMP_KEYS: frozenset[str] = frozenset({"ttl_days"})
 _COMMANDS_KEYS: frozenset[str] = frozenset({"fast", "full"})
 _COMMAND_ENTRY_KEYS: frozenset[str] = frozenset({"id", "cmd", "timeout"})
@@ -456,10 +459,20 @@ def _parse_tracks_section(
             f"lab_tracks must be a subset of plan_tracks: {', '.join(invalid_lab)}.",
             fix=fix,
         )
+    require_owns = False
+    if "require_owns" in table:
+        raw_require_owns = table["require_owns"]
+        if not isinstance(raw_require_owns, bool):
+            raise ConfigError(
+                "Invalid 'tracks.require_owns': expected boolean.",
+                fix=fix,
+            )
+        require_owns = raw_require_owns
     return TracksConfig(
         plan_tracks=plan_tracks,
         log_tracks=log_tracks,
         lab_tracks=lab_tracks,
+        require_owns=require_owns,
     )
 
 

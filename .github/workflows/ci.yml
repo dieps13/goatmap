@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -84,6 +85,15 @@ jobs:
           ]
           if os.environ.get("PR_ALLOW_PROTECTED") == "true":
               prot_cmd.append("--allow-protected")
+          tracks_cmd = [
+              sys.executable,
+              "skills/goat-trail/scripts/baa.py",
+              "check",
+              "--only",
+              "tracks-health",
+              "--base",
+              origin_ref,
+          ]
           gear_cmd = [
               sys.executable,
               "skills/goat-trail/scripts/baa.py",
@@ -95,6 +105,7 @@ jobs:
           ]
           codes = [
               subprocess.run(prot_cmd, check=False).returncode,
+              subprocess.run(tracks_cmd, check=False).returncode,
               subprocess.run(gear_cmd, check=False).returncode,
           ]
           raise SystemExit(2 if 2 in codes else (1 if 1 in codes else 0))

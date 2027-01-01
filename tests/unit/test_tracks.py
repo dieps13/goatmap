@@ -827,6 +827,21 @@ def test_owns_doublestar_glob_and_case_colliding_track_ids(
         ("build/glob-a", "src/a/**/*.py", "build/glob-b", "src/a/foo.py")
     ]
 
+    lead_root = tmp_path / "lead_glob"
+    _write_plan(lead_root, "build", "lead-pat", "# Lead\n\nOwns: **/serve.py\n")
+    _write_plan(lead_root, "build", "lead-root-file", "# Root\n\nOwns: serve.py\n")
+    _write_plan(lead_root, "build", "lead-nested", "# Nested\n\nOwns: src/harness/serve.py\n")
+    _write_plan(lead_root, "build", "lead-other", "# Other\n\nOwns: src/other.py\n")
+    lead_overlaps = find_ownership_overlaps(inspect_tracks(lead_root))
+    assert ("build/lead-pat", "**/serve.py", "build/lead-root-file", "serve.py") in lead_overlaps
+    assert (
+        "build/lead-nested",
+        "src/harness/serve.py",
+        "build/lead-pat",
+        "**/serve.py",
+    ) in lead_overlaps
+    assert all("lead-other" not in pair for pair in lead_overlaps)
+
     # Simulate case-colliding directory names inside the same track (Linux -> Windows hazard).
     colliding_root = tmp_path / "case_repo"
     build_dir = colliding_root / "goat" / "tracks" / "build"

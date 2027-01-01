@@ -216,6 +216,15 @@ def run_status(
         error_items = [item for item in all_tracks if item.status == "ERROR"]
         stale_items = [item for item in all_tracks if item.status == "STALE"]
         overlaps = find_ownership_overlaps(all_tracks)
+        missing_owns = (
+            [
+                item
+                for item in all_tracks
+                if item.status not in {"DONE", "ERROR"} and not item.owns
+            ]
+            if config is not None and config.tracks.require_owns
+            else []
+        )
         track_findings: list[Finding] = [
             Finding(
                 path=f"goat/tracks/{item.track}/{item.item_id}",
@@ -249,11 +258,27 @@ def run_status(
             )
             for left_key, left_pat, right_key, right_pat in overlaps
         )
+        track_findings.extend(
+            Finding(
+                path=f"goat/tracks/{item.track}/{item.item_id}",
+                line=None,
+                rule="track-missing-owns",
+                message=(
+                    f"Active track {item.track}/{item.item_id} is missing "
+                    "required Owns header"
+                ),
+                fix=(
+                    "Add '- **Owns:** <path1>, <path2>' to plan.md, "
+                    "issue.md, or topic.md"
+                ),
+            )
+            for item in missing_owns
+        )
         if error_items:
             results.append(
                 GateResult("tracks", "error", elapsed_ms(tracks_started), tuple(track_findings))
             )
-        elif stale_items or overlaps:
+        elif stale_items or overlaps or missing_owns:
             results.append(
                 GateResult("tracks", "fail", elapsed_ms(tracks_started), tuple(track_findings))
             )

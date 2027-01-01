@@ -14,7 +14,11 @@ ICON_PATTERN = re.compile(r"[\u231a-\u231b\u23e9-\u23fa\u2600-\u27bf\ufe0f\U0001
 
 
 def _list_candidate_paths() -> list[str]:
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    env = {
+        **os.environ,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+    }
     proc = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=ROOT,

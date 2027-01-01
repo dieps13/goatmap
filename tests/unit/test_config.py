@@ -127,6 +127,7 @@ def test_load_config_missing_and_invalid_cases(tmp_path: Path) -> None:
         'version = 2\n[tracks]\nlab_tracks = ["a", "a"]\nplan_tracks = ["a"]\n',
         'version = 2\n[tracks]\nplan_tracks = ["shared"]\nlog_tracks = ["shared"]\n',
         'version = 2\n[tracks]\nplan_tracks = ["build"]\nlab_tracks = ["lab"]\n',
+        'version = 2\n[tracks]\nrequire_owns = "yes"\n',
     ]
     for raw in bad_configs:
         _write_cfg(tmp_path, raw)
@@ -241,5 +242,8 @@ def test_load_config_rejects_unknown_and_removed_legacy_keys(tmp_path: Path) -> 
 
     _write_cfg(tmp_path, "version = 2\n[git]\n")
     assert load_config(tmp_path).git.commit_check == "ancestor"
+    assert load_config(tmp_path).tracks.require_owns is False
     _write_cfg(tmp_path, 'version = 2\n[git]\ncommit_check = "tracked"\n')
     assert load_config(tmp_path).git.commit_check == "tracked"
+    _write_cfg(tmp_path, "version = 2\n[tracks]\nrequire_owns = true\n")
+    assert load_config(tmp_path).tracks.require_owns is True

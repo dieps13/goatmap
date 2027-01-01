@@ -488,6 +488,11 @@ def test_resolve_executable_falls_back_to_linked_worktree_main_venv(
     assert found is not None
     assert Path(found).resolve() == main_tool.resolve()
 
+    rel_tool = f".venv/{'Scripts' if os.name == 'nt' else 'bin'}/wttool{ext}"
+    found_rel = resolve_executable(rel_tool, cwd=wt_root)
+    assert found_rel is not None
+    assert Path(found_rel).resolve() == main_tool.resolve()
+
     real_is_symlink = Path.is_symlink
 
     def fake_is_symlink(self: Path) -> bool:
@@ -497,3 +502,6 @@ def test_resolve_executable_falls_back_to_linked_worktree_main_venv(
 
     monkeypatch.setattr(Path, "is_symlink", fake_is_symlink)
     assert resolve_executable("wttool", cwd=wt_root) is None
+    assert resolve_executable(rel_tool, cwd=wt_root) is None
+    escape_rel = f".venv/{'Scripts' if os.name == 'nt' else 'bin'}/../wttool{ext}"
+    assert resolve_executable(escape_rel, cwd=wt_root) is None

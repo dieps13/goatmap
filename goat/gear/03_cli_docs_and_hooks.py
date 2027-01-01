@@ -1,6 +1,7 @@
 """Self-hosted custom check for CLI-in-docs drift and pre-commit git exec bit."""
 
 import argparse
+import os
 import re
 import shlex
 import subprocess
@@ -315,9 +316,15 @@ def check_docs_cli_drift(root: Path) -> list[str]:
 def check_pre_commit_exec_mode(root: Path) -> list[str]:
     """Ensure tracked .githooks/pre-commit has git index mode 100755."""
     try:
+        env = {
+            **os.environ,
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_OPTIONAL_LOCKS": "0",
+        }
         proc = subprocess.run(
             ["git", "ls-files", "--stage", "--", HOOK_PATH],
             cwd=root,
+            env=env,
             shell=False,
             stdin=subprocess.DEVNULL,
             capture_output=True,

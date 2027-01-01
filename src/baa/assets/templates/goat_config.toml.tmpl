@@ -1,7 +1,13 @@
 {{CAPABILITIES_TOML}}[protected]
 files = {{PROTECTED_FILES_TOML}}
 
-{{GIT_SECTION_TOML}}[commands]
+{{GIT_SECTION_TOML}}# Optional team settings:
+# [tracks]
+# require_owns = true
+# [git]
+# commit_check = "tracked"
+
+[commands]
 fast = []
 full = []
 # Example:

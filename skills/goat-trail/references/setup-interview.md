@@ -31,6 +31,7 @@ Skip any question already answered by the repository or the user prompt:
 | :--- | :--- |
 | Fast solo software prototyping | `baa init --with specs --mode cruise --reviewer human` |
 | Standard software team/repo | `baa init --with specs --mode guided --reviewer both` |
+| Team / multi-agent repo | Add `--protect-main`, set `[tracks].require_owns = true` (enforces `track-missing-owns` and `track-owns-violation`; add `[git].commit_check = "tracked"` for squash/rebase merges), copy `packs/craft/swarm.md` (and optional `packs/checks/work_item_guard.py`), and wire `actions/checkout@v4` (`fetch-depth: 0`) + `dieps13/show-me-the-goat@v0.9.0` (action fails closed with exit `2` on `pull_request`/`merge_group` if base ref cannot be resolved) |
 | High-rigor production repo | `baa init --with specs --mode strict --reviewer both` |
 | Core-only lightweight trial (`debug` track only) | `baa init --with none --mode guided --reviewer both` |
 | Protect `main`/`master` after a release tag | Add `--protect-main` (and optional `--protect-after-tag "v*"`) to `baa init` |
